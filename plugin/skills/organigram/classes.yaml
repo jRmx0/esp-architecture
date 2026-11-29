@@ -1,0 +1,14 @@
+# Classes of the organigram: name -> Mermaid classDef style and what it marks.
+# Read by this skill and by generate_diagrams.py. Add a class when a new kind of box needs one.
+main:
+  style: "stroke-width:3px"
+  use: The top of the hierarchy.
+driver:
+  style: "stroke:#3fb950,stroke-width:2px"
+  use: A device's driver.
+bus:
+  style: "stroke:#58a6ff,stroke-width:2px"
+  use: A communication box.
+shared:
+  style: "stroke:#d98e04,stroke-width:2px"
+  use: A box directed by more than one box.

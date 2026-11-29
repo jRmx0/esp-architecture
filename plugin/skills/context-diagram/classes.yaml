@@ -1,0 +1,14 @@
+# Classes of the context diagram: name -> Mermaid classDef style and what it marks.
+# Read by this skill and by generate_diagrams.py. Add a class when a new kind of box needs one.
+subject:
+  style: "stroke-width:3px"
+  use: The device being designed.
+person:
+  style: "fill:none,stroke:#888"
+  use: A person (actor kind person).
+system:
+  style: "fill:none,stroke:#58a6ff,stroke-width:2px"
+  use: A server or service (actor kind system).
+device:
+  style: "fill:none,stroke:#3fb950,stroke-width:2px"
+  use: Another device (actor kind device).

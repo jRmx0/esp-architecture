@@ -166,7 +166,7 @@ Rules come from published embedded-systems design guidance and the ESP-IDF docum
 The skills take a project from what it builds to architecture as code, one step at a time. Each runs in its own session: the developer starts a skill, works with it until satisfied, and starts the next one. There are no approval gates. Skills, not agents, because every step is a conversation with the developer.
 
 1. **`brief`**: what the project builds. The only skill that reads the world: it asks the developer and may read the project's code.
-2. **Diagram skills**, one per diagram (planned in [#8](https://github.com/jRmx0/esp-architecture/issues/8)): they read only the brief and their own rules.
+2. **Diagram skills**, one per diagram (§9.2): they read only the brief and their own rules, and draw by hand with the developer.
 3. **`manifest`** (planned): writes the manifest from the hand-drawn diagrams and compares the generated diagrams with them.
 
 ### 9.1 The brief: `.esp-architecture/brief/`
@@ -191,4 +191,12 @@ python plugin/tools/validate_brief.py --project <project root>
 ```
 
 Exit 0 when the brief is well formed, 1 with one error per line: `world.yaml` against its schema, ids unique, references declared (a device's buses, a flow's actors, an interface's `between`), hardware with devices or `open: true`; `brief.md`'s four sections and unique scenario IDs; requirement rows present and unique; each open question with both lines.
+
+### 9.2 Diagram skills: `.esp-architecture/draft/`
+
+Each diagram has its own skill, with its own self-contained rules (`plugin/skills/<skill>/rules.md`, each rule `### ABC-nn Title`, the rule and a `**Why:**` line) and its own classes (`plugin/skills/<skill>/classes.yaml`: class name → Mermaid `classDef` style and what it marks; a new kind of box gets a new class, never an inline style). A skill reads only the brief, draws with the developer using the mermaid-helper plugin, and on approval copies the final Mermaid source into `.esp-architecture/draft/<skill>.md`, the place for hand-written content before it is formalized. Information the brief lacks becomes an open question (§9.1), never an invented fact. Rule sources are kept like the catalog's (§3): `tools/check_sources.py` covers every skill's `rules.md`.
+
+| Skill | Draws | Rules |
+|---|---|---|
+| `context-diagram` | The device as one box, the parties around it and what flows between them | `CTX-nn` |
 

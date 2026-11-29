@@ -8,7 +8,7 @@ AI agents that write ESP-IDF firmware tend to ignore architecture. The plugin ma
 
 ## 2. Current state
 
-The plugin installs in Claude Code and has no skills or hooks yet. It ships the manifest schema and its validator (§4), the checker that compares the code with the manifest (§5), the diagram generator (§6), the records lint (§7) and the rule catalog (§8). The skills and hooks are planned in the epic's sub-issues.
+The plugin installs in Claude Code. Its skills (§9) take a project from what it builds to architecture as code; it has no hooks yet. It ships the manifest schema and its validator (§4), the checker that compares the code with the manifest (§5), the diagram generator (§6), the records lint (§7) and the rule catalog (§8). The skills and hooks are planned in the epic's sub-issues.
 
 ## 3. Rule sources
 
@@ -20,7 +20,7 @@ A project keeps its architecture in `.esp-architecture/`, which holds only folde
 
 | Folder | Holds | Written by |
 |---|---|---|
-| `requirements/` | `requirements.md` (§7) | people |
+| `brief/` | what the project builds: `brief.md`, `world.yaml`, `requirements.md` (§7), `open-questions.md` (§9) | the `brief` skill |
 | `decisions/` | `DEC-nnn-slug.md`, one per decision (§7) | people |
 | `manifest/` | `architecture.yaml` (this section) | people |
 | `diagrams/` | `diagrams.md` (§6) | `generate_diagrams.py` |
@@ -125,7 +125,7 @@ Every subsystem, layer and component in the manifest exists because of a decisio
 
 | File | Format |
 |---|---|
-| `.esp-architecture/requirements/requirements.md` | Tables with the columns `ID \| Title \| Requirement`, one row per requirement: its ID in the first cell: `F-REQ-nnn` for a functional requirement (what the system does) or `NF-REQ-nnn` for a non-functional one (how well it does it, and the limits it fits in), a short title, and what is required and why (the outcome, not how it is built). `##` headings may group the tables by area |
+| `.esp-architecture/brief/requirements.md` | Tables with the columns `ID \| Title \| Requirement`, one row per requirement: its ID in the first cell: `F-REQ-nnn` for a functional requirement (what the system does) or `NF-REQ-nnn` for a non-functional one (how well it does it, and the limits it fits in), a short title, and what is required and why (the outcome, not how it is built). `##` headings may group the tables by area |
 | `.esp-architecture/decisions/DEC-nnn-slug.md` | One file per decision. First heading `# DEC-nnn Title`, then the sections `## Context` (the problem), `## Decision` (what was chosen), `## Alternatives` (what else was considered and why not) and `## Requirements` (the requirement IDs it serves), and optionally `## Rules` (the `RULE-nnn` IDs it applies, §8) |
 
 The manifest cites them: `decisions` on each subsystem, layer and component, and optional `requirements` on a component.
@@ -160,3 +160,35 @@ The gateway example has no records: it is not a reviewed design, and the pilot (
 | concurrency | 040 short interrupt handlers that hand work to tasks, 041 interrupts only when timing needs them, 042 shared data protected, 043 priorities follow importance | review |
 
 Rules come from published embedded-systems design guidance and the ESP-IDF documentation; the exact sources are in the maintainers' local map (§3).
+
+## 9. Skills
+
+The skills take a project from what it builds to architecture as code, one step at a time. Each runs in its own session: the developer starts a skill, works with it until satisfied, and starts the next one. There are no approval gates. Skills, not agents, because every step is a conversation with the developer.
+
+1. **`brief`**: what the project builds. The only skill that reads the world: it asks the developer and may read the project's code.
+2. **Diagram skills**, one per diagram (planned in [#8](https://github.com/jRmx0/esp-architecture/issues/8)): they read only the brief and their own rules.
+3. **`manifest`** (planned): writes the manifest from the hand-drawn diagrams and compares the generated diagrams with them.
+
+### 9.1 The brief: `.esp-architecture/brief/`
+
+The brief is the ground truth. A project's existing code is an example that saves questions, not truth: nothing is checked against it, and a fact needs no reference to its source. A line belongs in the brief when the developer could say it without any design in mind; everything about how the project is built is design.
+
+| File | Holds |
+|---|---|
+| `brief.md` | `## Purpose`, `## Scenarios` (`### SC-nn Title`, start to end, failures included), `## Out of scope`, `## Glossary` |
+| `world.yaml` | `system`; `context` (actors and flows); `hardware` as given (processor, buses, devices; `open: true` while not chosen); `interfaces` that cross the device's edge. Schema: `plugin/schema/world.schema.json` |
+| `requirements.md` | Functions (`F-REQ-nnn`) and qualities and limits (`NF-REQ-nnn`), format in §7 |
+| `open-questions.md` | Questions later skills could not answer from the brief |
+
+**Interfaces** carry how far the design may change them: `change: fixed` when a third party defines them (the design adapts), `change: evolving` when we define them with the rest of the system (a change is proposed as an open question). `owner` says who defines one and `other_side` who else must change with it. Interfaces between the device's own blocks are design, not brief.
+
+**Open questions.** Only the brief skill writes `brief/`, with one exception: any skill may add a question to `open-questions.md`, as `## <question>` with the lines `- Asked by: <skill>` and `- Blocks: <what it cannot finish>`. Only the brief skill removes one: in one commit that changes the brief and deletes the question, its message quoting the question, so `git log -- .esp-architecture/brief` keeps the trail. The file holds only unanswered questions.
+
+Check:
+
+```
+python plugin/tools/validate_brief.py --project <project root>
+```
+
+Exit 0 when the brief is well formed, 1 with one error per line: `world.yaml` against its schema, ids unique, references declared (a device's buses, a flow's actors, an interface's `between`), hardware with devices or `open: true`; `brief.md`'s four sections and unique scenario IDs; requirement rows present and unique; each open question with both lines.
+

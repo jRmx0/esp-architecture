@@ -199,4 +199,5 @@ Each diagram has its own skill, with its own self-contained rules (`plugin/skill
 | Skill | Draws | Rules |
 |---|---|---|
 | `context-diagram` | The device as one box, the parties around it and what flows between them | `CTX-nn` |
+| `hardware-block-diagram` | The processor and the devices wired to it, one line per bus; no software | `HWB-nn` |
 

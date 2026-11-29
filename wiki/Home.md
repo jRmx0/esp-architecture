@@ -21,21 +21,20 @@ A project keeps its architecture in `.esp-architecture/`, which holds only folde
 | Folder | Holds | Written by |
 |---|---|---|
 | `brief/` | what the project builds: `brief.md`, `world.yaml`, `requirements.md` (§7), `open-questions.md` (§9) | the `brief` skill |
-| `decisions/` | `DEC-nnn-slug.md`, one per decision (§7) | people |
-| `manifest/` | `architecture.yaml` (this section) | people |
-| `diagrams/` | `diagrams.md` (§6) | `generate_diagrams.py` |
+| `draft/` | hand-written content before it is formalized: the hand-drawn diagrams, `<skill>.md` (§9.2) | the diagram skills |
+| `design-decisions/` | `DEC-nnn-slug.md`, one per design decision (§7) | the diagram and manifest skills |
+| `manifest/` | `architecture.yaml` (this section) | the `manifest` skill |
+| `diagrams/` | `<diagram>.md`, one per diagram skill (§6) | `generate_diagrams.py` |
 | `baseline/` | `baseline.txt`, accepted violations (§5) | `check_architecture.py --write-baseline` |
 
-One file per project describes the architecture. The checker and the diagram generator read only this file. Schema: `plugin/schema/architecture.schema.json` (editors with the YAML language server pick it up from a `# yaml-language-server: $schema=...` first line). Example: `examples/gateway/architecture.yaml`, transcribed from rmx-mower-gateway; not a reviewed design.
+One file per project describes the design; what the project builds (system, context, hardware, interfaces) is in the brief's `world.yaml` (§9.1), and the manifest refers to its ids. The checker reads only the manifest; the validator and the diagram generator read both. Schema: `plugin/schema/architecture.schema.json` (editors with the YAML language server pick it up from a `# yaml-language-server: $schema=...` first line). Example: `examples/gateway/world.yaml` and `examples/gateway/architecture.yaml`, transcribed from rmx-mower-gateway; not a reviewed design.
 
 | Section | Holds | Feeds |
 |---|---|---|
-| `system` | Name and purpose | Every diagram's title |
-| `context` | `actors` (person, system, device) and `flows` between two parties: `system` (the device) and an actor, or two actors; a flow's `data` is an optional short label | Context diagram |
-| `hardware` | `processor` (the chip or module, e.g. ESP32-WROVER-E; optional); `description` (what the processor or module has inside, e.g. integrated flash and PSRAM; optional, shown as text above the block diagram); `buses` inside the chip, each with an optional `peripheral` (e.g. UART2) that labels it; `devices`, each on one `bus` or a list of them (a modem on UART and GPIO), with an optional `name` shown in diagram boxes (the id when absent) and optional `holds` (what it stores, a software decision, to be shown at level 3) | Block diagram |
-| `subsystems` | Mandatory, at least one (a small project may have a single one): the few bundles the components fall into, each an `id`, `description` and `decisions` (`DEC-nnn`) | Block level 2 |
+| `aspects` | Per device and bus of the brief, the `names` of what the firmware stores, exchanges, switches or senses there, with a `title` when more than one | Software block diagram |
+| `subsystems` | Mandatory, at least one: the blocks of the software block diagram, each an `id`, optional `name` (its label) and `class` (from the software block diagram skill's `classes.yaml`), `description` and `decisions` (`DEC-nnn`). A subsystem with several components is a container of them; with one it is one box | Software block diagram |
 | `layers` | Ordered from the top (application) to the bottom (platform), each with `decisions` (`DEC-nnn`) | Layering diagram |
-| `components` | `subsystem` (mandatory, a declared subsystem), layer, `path` (the ESP-IDF component directory), `sources` (globs of the files it owns; default all sources under `path`), `depends_on` (other components), `idf_requires` (ESP-IDF or managed components), `hardware`, `interfaces` (public headers), `requirements` (`F-REQ-nnn` or `NF-REQ-nnn`), `decisions` (`DEC-nnn`) | `depends_on` is the organigram |
+| `components` | `subsystem` (mandatory, a declared subsystem), optional `name` and `lines` (contents shown as lines in its box), layer, `path` (the ESP-IDF component directory), `sources` (globs of the files it owns; default all sources under `path`), `depends_on` (other components), `idf_requires` (ESP-IDF or managed components), `hardware` (buses or devices of the brief), `interfaces` (public headers), `requirements` (`F-REQ-nnn` or `NF-REQ-nnn`), `decisions` (`DEC-nnn`) | `depends_on` is the organigram and the lines of the block and layering diagrams |
 | `allow_sideways` | Whether a component may depend on one in its own layer (default true) | Validator |
 | `tasks`, `isrs` | Owner component, priority, stack, source | Task table under the organigram, the checker |
 
@@ -43,13 +42,13 @@ Validate:
 
 ```
 pip install -r requirements.txt
-python plugin/tools/validate_manifest.py .esp-architecture/manifest/architecture.yaml
+python plugin/tools/validate_manifest.py .esp-architecture/manifest/architecture.yaml [--world .esp-architecture/brief/world.yaml]
 ```
 
 Exit 0 when valid, 1 with one error per line. Besides the schema it checks:
 
-- every id is unique across subsystems, layers, components, actors, buses and devices; `system` is reserved
-- every reference exists: a component's subsystem, layer, `depends_on`, `hardware`; each of a device's buses; a flow's actor; a task's or ISR's component
+- every id is unique across subsystems, layers, components and the brief's actors, buses, devices and interfaces; `system` is reserved
+- every reference exists: a component's subsystem, layer, `depends_on`, `hardware` (in the brief); an aspect's device and that device's bus; a subsystem's class; a task's or ISR's component
 - dependencies go down or sideways, never up; sideways only with `allow_sideways`
 - no dependency cycles
 - every subsystem has at least one component
@@ -92,27 +91,29 @@ The gap is mostly between the sketch and a manifest precise enough to enforce. C
 ## 6. Diagrams
 
 ```
-python plugin/tools/generate_diagrams.py --project <project root> [--out FILE] [--level N]
+python plugin/tools/generate_diagrams.py --project <project root> [--world FILE] [--manifest FILE] [--out DIR]
 python plugin/tools/generate_diagrams.py --project <project root> --check
 python plugin/tools/generate_diagrams.py --project <project root> --as-is
+python plugin/tools/compare_diagrams.py --project <project root> [DIAGRAM ...]
 ```
 
-Writes six Mermaid diagrams (block: levels 1a, 1b and 2), which GitHub renders, into a marked section of `--out` (default `.esp-architecture/diagrams/diagrams.md`). Text outside the markers is kept, so the section can sit inside a wiki page; `--level` sets its heading level.
-
-Colour key, the same in every diagram: **amber** = shared (a bus with several devices, a component with several callers): not an error, check contention. **Red** = breaks a rule (an upward dependency; in `--as-is`, an include the manifest does not declare).
+The generator writes one Mermaid flowchart per diagram skill (§9.2) into `--out` (default `.esp-architecture/diagrams/`), each file named after its skill: `context-diagram.md`, `hardware-block-diagram.md`, `software-block-diagram.md`, `organigram.md`, `layering-diagram.md`. It reads the brief's `world.yaml` for the system, context and hardware, and the manifest for the design. Styles come only from each skill's `classes.yaml` (class name → `classDef`); nothing is styled inline, so the generated and the hand-drawn diagram use the same classes.
 
 | Diagram | Drawn from | Shows |
 |---|---|---|
-| Context | `system`, `context` | How the device fits into the world: the device as one box, the actors around it and the flows between them, including flows between two actors. Boxes hold names only (descriptions stay in the manifest); an arrow carries its flow's short `data` label, or none. |
-| Block | `hardware`, `subsystems` | Levels 1 and 2, three Mermaid flowcharts. **1a, hardware:** one processor box titled with `hardware.processor` (or the system name), showing nothing else, and each device as its own box outside it, showing its `name` (or id), joined by one line per bus the device uses, labelled with the bus's `peripheral` (or the kind in capitals), so a modem on UART and GPIO gets two lines. **1b, software:** the same hardware, but each bus is a box inside the processor, labelled the same way, because it is driver code to write; each device is joined to the bus boxes it uses. Level 1 shows only devices outside the processor or module: memory inside the module (e.g. a WROVER's flash and PSRAM) is not a device, and `hardware.description` mentions it in the text above 1a instead. A device's `holds` are not shown: how a memory is used is a software decision, so level 3 will show it. **Sharing rule:** a bus with more than one device is amber in both diagrams (its lines, and in 1b its box), because the devices share its lines: check contention (one transfer at a time, locking, the slowest device sets the speed); buses of kind `gpio`, `adc` or `pwm` are exempt, because each device there uses its own pins or channels. **Level 2, subsystems:** the processor holds one box per subsystem and the bus boxes of 1b (shared buses amber, as in 1b); devices sit outside on their buses. A line joins a subsystem to each bus its components drive (`hardware`; a device there stands for the buses it is on). A plain line, with no arrowhead, joins two subsystems when a component of one depends on a component of the other, either way; who calls whom is the organigram's job. A table lists each subsystem's components. **Layout:** Mermaid places the boxes; the generator sets no positions, only general rules derived from the manifest. 1a needs none: every line runs from the one processor box to a device. 1b and level 2 have several boxes inside the processor, and without rules Mermaid ranks them by line order, so the hardware edge is lost: in 1b, devices sharing their first bus stay on one side and groups go largest first to the side with fewer lines; at level 2, lines run inside out (subsystem → bus → device, and between subsystems from one that drives no bus to one that does), subsystems that drive a bus sit at the processor's edge, and those that drive none one column further in, with invisible links only where no real line places them. Components themselves come at level 3, planned in its own issue, not yet generated. Flowcharts rather than `block-beta`, because `block-beta` cannot draw boxes that touch only when connected: it has no row span, one padding value is both the margin inside a box and the gap between boxes, and it gives all children of a group the same size. |
-| Organigram | `depends_on`, `tasks`, `isrs` | Who calls whom from the top down. Amber box: a component used by more than one other (a shared resource; check contention). Red arrow: an upward dependency, which breaks the layering rule. A task table follows. |
-| Layering | `layers`, `components` | A grid (Mermaid `block-beta`): one row per layer from the top, the layer id, then its components, wrapping after 6. A table below gives each layer's description. |
+| Context | `system`, `context` | The device as one box (`subject`), each actor a box with its name and the class of its kind; flows top down in the order they first name each party, both ways between two parties on one double arrow marked `↓` and `↑` |
+| Hardware block | `hardware` | The processor as one box (`processor`), each wired device outside it (`device`), one line per bus labelled with its peripheral; devices on a shared bus are `shared` (GPIO, ADC and PWM exempt); radio buses (`wifi`, `bluetooth`) are not drawn |
+| Software block | `hardware`, `aspects`, `subsystems`, `components` | Devices outside the processor, each holding its aspect groups; in the processor the communication boxes (`bus`) and one box per subsystem with its class, a container of its components in a grid of two rows when it has several; lines from aspect to bus, from bus to the subsystem whose components drive it, and between subsystems whose components depend on each other |
+| Organigram | `components`, `depends_on`, `tasks`, `isrs` | One arrow per dependency, from the one that directs; `main`, drivers (components of a driver subsystem) and `shared` (more than one boss) marked; a task table follows |
+| Layering | `layers`, `components` | One subgraph per layer from the top, the communication boxes the components use in the bottom one; a line from each component to what it uses; `large` where more than one uses it |
 
-`--check` exits 1 when the section is missing or differs from what the manifest generates now. `--as-is` prints the include graph the code has now (from the checker), with includes the manifest does not allow in red; it is for discovery and is not checked.
+`--check` exits 1 when a file is missing or differs from what the inputs generate. `--as-is` prints the include graph the code has now (from the checker), with includes the manifest does not allow in red; it is for discovery, never compared.
+
+`compare_diagrams.py` compares each draft in `.esp-architecture/draft/` with the generated diagram of the same name as graphs: boxes by their label under the labels of the subgraphs around them, lines with their kind and label, and classes. Ids, layout, empty pad boxes, invisible links and the order of lines are ignored, and `<br/>` breaks in a title are spaces. Exit 0 when all match, 1 with one difference per line.
 
 A manifest with schema errors is refused. Rule errors (an upward edge, a cycle) only warn, so a design under discussion can still be drawn; the checker is what blocks.
 
-Examples, rendered on GitHub: `examples/gateway/diagrams.md` (target) and `examples/gateway/as-is.md` (code at rmx-lt/rmx-mower-gateway `725a2ce`: 69 edges, 47 not in the manifest, 6 upward).
+Examples, rendered on GitHub: `examples/gateway/diagrams/` (target) and `examples/gateway/as-is.md` (code at rmx-lt/rmx-mower-gateway `725a2ce`: 69 edges, 47 not in the manifest, 6 upward).
 
 ## 7. Requirements and decision records
 
@@ -126,7 +127,7 @@ Every subsystem, layer and component in the manifest exists because of a decisio
 | File | Format |
 |---|---|
 | `.esp-architecture/brief/requirements.md` | Tables with the columns `ID \| Title \| Requirement`, one row per requirement: its ID in the first cell: `F-REQ-nnn` for a functional requirement (what the system does) or `NF-REQ-nnn` for a non-functional one (how well it does it, and the limits it fits in), a short title, and what is required and why (the outcome, not how it is built). `##` headings may group the tables by area |
-| `.esp-architecture/decisions/DEC-nnn-slug.md` | One file per decision. First heading `# DEC-nnn Title`, then the sections `## Context` (the problem), `## Decision` (what was chosen), `## Alternatives` (what else was considered and why not) and `## Requirements` (the requirement IDs it serves), and optionally `## Rules` (the `RULE-nnn` IDs it applies, §8) |
+| `.esp-architecture/design-decisions/DEC-nnn-slug.md` | One file per decision. First heading `# DEC-nnn Title`, then the sections `## Context` (the problem), `## Decision` (what was chosen), `## Alternatives` (what else was considered and why not) and `## Requirements` (the requirement IDs it serves), and optionally `## Rules` (the `RULE-nnn` IDs it applies, §8) |
 
 The manifest cites them: `decisions` on each subsystem, layer and component, and optional `requirements` on a component.
 
@@ -154,9 +155,9 @@ The gateway example has no records: it is not a reviewed design, and the pilot (
 | Area | Rules | Enforced by a tool |
 |---|---|---|
 | dependencies | 001 layers point down, 002 no cycles, 003 one ESP-IDF component per component, 004 REQUIRES/PRIV_REQUIRES match the design, 005 main lists its requirements, 006 includes only from dependencies | 001–004, 006 (validator, checker); 005 by review |
-| hardware | 010 bus driver apart from device drivers, 011 one driver per shared bus and a recorded sharing decision, 012 drivers as adapters with a uniform interface, 013 components named for the role, not the chip | 011 is flagged amber in the diagrams; the rest by review |
+| hardware | 010 bus driver apart from device drivers, 011 one driver per shared bus and a recorded sharing decision, 012 drivers as adapters with a uniform interface, 013 components named for the role, not the chip | 011 is marked `shared` in the hardware block diagram; the rest by review |
 | interfaces | 020 private state, 021 public headers are the interface, 022 a component initializes what it depends on, 023 small interfaces, 024 application logic testable on a host | review |
-| structure | 030 subsystems and levelled diagrams, 031 subsystems bundle what is used together, 032 combine or split by use, 033 shared resources have an owner | 030 (validator, generator), 033 amber in diagrams; 031 is planned as a check ([#15](https://github.com/jRmx0/esp-architecture/issues/15)) |
+| structure | 030 subsystems and levelled diagrams, 031 subsystems bundle what is used together, 032 combine or split by use, 033 shared resources have an owner | 030 (validator, generator), 033 marked `shared` in the organigram; 031 is planned as a check ([#15](https://github.com/jRmx0/esp-architecture/issues/15)) |
 | concurrency | 040 short interrupt handlers that hand work to tasks, 041 interrupts only when timing needs them, 042 shared data protected, 043 priorities follow importance | review |
 
 Rules come from published embedded-systems design guidance and the ESP-IDF documentation; the exact sources are in the maintainers' local map (§3).
@@ -167,7 +168,7 @@ The skills take a project from what it builds to architecture as code, one step 
 
 1. **`brief`**: what the project builds. The only skill that reads the world: it asks the developer and may read the project's code.
 2. **Diagram skills**, one per diagram (§9.2): they read only the brief and their own rules, and draw by hand with the developer.
-3. **`manifest`** (planned): writes the manifest from the hand-drawn diagrams and compares the generated diagrams with them.
+3. **`manifest`**: writes the manifest from the hand-drawn diagrams, generates the diagrams and compares them with the drafts until they match (§4, §6).
 
 ### 9.1 The brief: `.esp-architecture/brief/`
 

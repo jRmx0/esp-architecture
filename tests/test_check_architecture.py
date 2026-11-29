@@ -14,7 +14,6 @@ import check_architecture as ca  # noqa: E402
 
 MANIFEST = {
     "version": 1,
-    "system": {"name": "demo", "description": "demo"},
     "subsystems": [{"id": "core", "description": "everything"}],
     "layers": [{"id": "app", "description": "top"}, {"id": "drivers", "description": "bottom"}],
     "components": [

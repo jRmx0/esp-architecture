@@ -11,44 +11,8 @@
 # `sources` map each module to its files in main/ at that commit.
 # It is the target architecture, not the code now: the code's cell -> usage include (upward)
 # is left out and shows only in --as-is; how cell reports bytes to usage is an open decision.
+# System, context and hardware are in world.yaml next to this file (the brief).
 version: 1
-system:
-  name: rmx-mower-gateway
-  description: ESP32 + SIM7600G-H board that links the mower's autopilot to rmx-server over LTE (MQTT over TLS) and relays NTRIP corrections.
-
-context:
-  actors:
-    - { id: rmx_server, kind: system, description: Broker and server app at mqtt.rmx.lt:8883 }
-    - { id: ntrip_caster, kind: system, description: NTRIP caster for RTK corrections }
-    - { id: autopilot, kind: device, description: Mower autopilot board on the board link }
-    - { id: installer, kind: person, description: Provisions the device certificate over the serial console }
-    - { id: operator, kind: person, description: Sends commands from a browser through the server's HTTP API (app.rmx.lt) }
-  flows:
-    - { from: system, to: rmx_server, data: "state, telemetry" }
-    - { from: rmx_server, to: system, data: "commands, firmware" }
-    - { from: system, to: ntrip_caster, data: GGA }
-    - { from: ntrip_caster, to: system, data: RTCM }
-    - { from: autopilot, to: system, data: "frames, GGA" }
-    - { from: system, to: autopilot, data: "corrections, frames" }
-    - { from: installer, to: system, data: certificate }
-    - { from: operator, to: rmx_server, data: commands }
-
-hardware:
-  processor: ESP32-WROVER-E
-  # N16R8 module (esp-knowledge hub, boards/t-sim7600.md); its memories sit on the internal SPI0/1 bus
-  description: The ESP32-WROVER-E module has integrated 16 MB flash and 8 MB PSRAM.
-  buses:
-    # UART1: esp_modem 2.1.0's default DTE config, which main/cell.c keeps
-    - { id: uart_modem, kind: uart, peripheral: UART1, description: "Modem UART, TX 27 RX 26, no flow control" }
-    - { id: uart2_board, kind: uart, peripheral: UART2, description: UART2 with RTS/CTS to the autopilot }
-    - { id: uart0_console, kind: uart, peripheral: UART0, description: UART0 provisioning console }
-    - { id: gpio_board, kind: gpio, description: "PWRKEY 4, FLIGHT 25, DTR 32, STATUS in, status LED" }
-  devices:
-    - { id: sim7600, name: SIM7600 modem, bus: [uart_modem, gpio_board], description: SIM7600G-H LTE modem }
-    - { id: user_led, name: user LED, bus: gpio_board, description: Blue user LED on GPIO12 }
-    - { id: autopilot_board, name: autopilot board, bus: uart2_board, description: "Mower autopilot board (link planned, rmx-mower-gateway#62)" }
-    - { id: ch9102, name: USB-UART bridge, bus: uart0_console, description: USB-UART bridge to the provisioning PC }
-
 subsystems:
   - { id: cellular, description: "LTE modem, PPP and its pins" }
   - { id: server_link, description: "MQTT to rmx-server: certificate, commands, OTA, telemetry, byte counts" }

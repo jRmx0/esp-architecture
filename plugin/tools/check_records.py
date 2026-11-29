@@ -2,7 +2,7 @@
 
 usage: python check_records.py [--project DIR]
 
-Reads <project>/.esp-architecture/manifest/architecture.yaml, .esp-architecture/brief/requirements.md and .esp-architecture/decisions/DEC-nnn-*.md.
+Reads <project>/.esp-architecture/manifest/architecture.yaml, .esp-architecture/brief/requirements.md and .esp-architecture/design-decisions/DEC-nnn-*.md.
 Exit 0 when every component, layer and subsystem cites a decision, every cited ID exists,
 and every decision cites a requirement; 1 with one error per line otherwise; 2 on bad usage.
 
@@ -19,7 +19,7 @@ import sys
 import yaml
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from validate_manifest import validate  # noqa: E402
+from validate_manifest import load_world, validate  # noqa: E402
 
 REQ_ID = r"(?:NF|F)-REQ-[0-9]{3}"
 REQ = re.compile(rf"\b{REQ_ID}\b")
@@ -68,7 +68,7 @@ def check(root, manifest):
     req_list = requirement_ids(arch / "brief" / "requirements.md")
     reqs = set(req_list)
     errors = [f"requirements.md: {r} used twice" for r in sorted(reqs) if req_list.count(r) > 1]
-    records, rec_errors = decision_records(arch / "decisions")
+    records, rec_errors = decision_records(arch / "design-decisions")
     errors += rec_errors
 
     served, rules = set(), rule_ids()
@@ -90,7 +90,7 @@ def check(root, manifest):
             where = f"{kind[:-1]} {item['id']}"
             if not item.get("decisions"):
                 errors.append(f"{where}: cites no decision")
-            errors += [f"{where}: {d} has no record in .esp-architecture/decisions" for d in item.get("decisions", [])
+            errors += [f"{where}: {d} has no record in .esp-architecture/design-decisions" for d in item.get("decisions", [])
                        if d not in records]
             errors += [f"{where}: {r} is not in requirements.md" for r in item.get("requirements", [])
                        if r not in reqs]
@@ -107,7 +107,7 @@ def main(argv):
     except (OSError, yaml.YAMLError) as e:
         print(f"{path}: {e}")
         return 1
-    errors = validate(manifest)
+    errors = validate(manifest, load_world(root / ".esp-architecture" / "brief" / "world.yaml"))
     if errors:
         for e in errors:
             print(f"{path}: {e}")

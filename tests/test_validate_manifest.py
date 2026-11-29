@@ -11,7 +11,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "plugin" / "tools"))
 import validate_manifest as vm  # noqa: E402
 
-GATEWAY = ROOT / "examples" / "gateway" / "architecture.yaml"
+GATEWAY = ROOT / "examples" / "gateway"
+WORLD_KEYS = ("system", "context", "hardware")
 
 MINIMAL = {
     "version": 1,
@@ -34,6 +35,16 @@ MINIMAL = {
 }
 
 
+def split(d):
+    """MINIMAL-style dict -> (manifest, world): the brief's part goes to world.yaml."""
+    world = {"version": 1, **{k: d[k] for k in WORLD_KEYS if k in d}}
+    return {k: v for k, v in d.items() if k not in WORLD_KEYS}, world
+
+
+def validate(d):
+    return vm.validate(*split(d))
+
+
 def m(**edits):
     """MINIMAL with edits applied by callables: m(x=lambda d: ...)."""
     d = copy.deepcopy(MINIMAL)
@@ -44,15 +55,16 @@ def m(**edits):
 
 class Valid(unittest.TestCase):
     def test_minimal_is_valid(self):
-        self.assertEqual(vm.validate(copy.deepcopy(MINIMAL)), [])
+        self.assertEqual(validate(copy.deepcopy(MINIMAL)), [])
 
     def test_gateway_target_architecture_is_valid(self):
-        self.assertEqual(vm.validate(yaml.safe_load(GATEWAY.read_text(encoding="utf-8"))), [])
+        load = lambda n: yaml.safe_load((GATEWAY / n).read_text(encoding="utf-8"))
+        self.assertEqual(vm.validate(load("architecture.yaml"), load("world.yaml")), [])
 
 
 class Rejects(unittest.TestCase):
     def check(self, manifest, fragment):
-        errors = vm.validate(manifest)
+        errors = validate(manifest)
         self.assertTrue(any(fragment in e for e in errors), errors)
 
     def test_schema_unknown_key(self):
@@ -65,7 +77,26 @@ class Rejects(unittest.TestCase):
         self.check(m(a=lambda d: d["components"][1].update(id="flash")), "id used twice")
 
     def test_reserved_system_id(self):
-        self.check(m(a=lambda d: d["context"]["actors"][0].update(id="system")), "id used twice")
+        self.check(m(a=lambda d: d["components"][0].update(id="system")), "id used twice")
+
+    def test_id_used_by_the_brief(self):
+        self.check(m(a=lambda d: d["subsystems"][0].update(id="user")), "subsystem user: id used twice, or by the brief")
+
+    def test_class_must_exist(self):
+        self.assertEqual(validate(m(a=lambda d: d["subsystems"][0].update({"class": "owner"}))), [])
+        self.check(m(a=lambda d: d["subsystems"][0].update({"class": "fancy"})), "class fancy is not in")
+
+    def test_aspects(self):
+        ok = {"device": "flash", "bus": "spi2", "title": "storage", "names": ["settings", "images"]}
+        self.assertEqual(validate(m(a=lambda d: d.update(aspects=[ok]))), [])
+        self.check(m(a=lambda d: d.update(aspects=[dict(ok, device="lcd")])), "device lcd is not in the brief")
+        self.check(m(a=lambda d: d.update(aspects=[dict(ok, bus="i2c0")])), "not on bus i2c0")
+        self.check(m(a=lambda d: d.update(aspects=[{k: v for k, v in ok.items() if k != "title"}])), "needs a title")
+        self.check(m(a=lambda d: d.update(aspects=[ok, ok])), "listed twice")
+
+    def test_world_keys_belong_to_the_brief(self):
+        errors = vm.validate(copy.deepcopy(MINIMAL), {})
+        self.assertTrue(any("'system' were unexpected" in e or "system" in e for e in errors), errors)
 
     def test_duplicate_task(self):
         self.check(m(a=lambda d: d["tasks"].append(dict(d["tasks"][0]))), "task ui: id used twice")
@@ -112,57 +143,31 @@ class Rejects(unittest.TestCase):
     def test_subsystem_id_unique_across_kinds(self):
         self.check(m(a=lambda d: d["subsystems"].append({"id": "ui", "description": "u"})), "component ui: id used twice")
 
-    def test_device_unknown_bus(self):
-        self.check(m(a=lambda d: d["hardware"]["devices"][0].update(bus="i2c0")), "bus i2c0 is not declared")
-
-    def test_processor_and_holds_accepted(self):
-        def edit(d):
-            d["hardware"]["processor"] = "ESP32-S3"
-            d["hardware"]["devices"][0]["holds"] = ["version", "image data"]
-        self.assertEqual(vm.validate(m(a=edit)), [])
-
-    def test_device_planned_is_refused(self):
-        self.check(m(a=lambda d: d["hardware"]["devices"][0].update(planned=True)), "planned")
-
-    def test_device_name_accepted(self):
-        self.assertEqual(vm.validate(m(a=lambda d: d["hardware"]["devices"][0].update(name="SIM7600 modem"))), [])
-
-    def test_holds_must_be_a_list(self):
-        self.check(m(a=lambda d: d["hardware"]["devices"][0].update(holds="fonts")), "holds")
-
-    def test_device_on_several_buses(self):
-        def edit(d):
-            d["hardware"]["buses"].append({"id": "pins", "kind": "gpio", "description": "g"})
-            d["hardware"]["devices"][0]["bus"] = ["spi2", "pins"]
-        self.assertEqual(vm.validate(m(a=edit)), [])
-        self.check(m(a=lambda d: d["hardware"]["devices"][0].update(bus=["spi2", "i2c9"])), "bus i2c9 is not declared")
-        self.check(m(a=lambda d: d["hardware"]["devices"][0].update(bus=[])), "bus")
-
     def test_component_unknown_hardware(self):
         self.check(m(a=lambda d: d["components"][1].update(hardware=["lcd"])), "hardware lcd")
-
-    def test_flow_between_actors_without_data(self):
-        def edit(d):
-            d["context"]["actors"].append({"id": "cloud", "kind": "system", "description": "c"})
-            d["context"]["flows"].append({"from": "user", "to": "cloud"})
-        self.assertEqual(vm.validate(m(a=edit)), [])
-
-    def test_flow_unknown_actor(self):
-        self.check(m(a=lambda d: d["context"]["flows"][0].update({"from": "ghost"})), "ghost is not an actor")
 
     def test_task_unknown_component(self):
         self.check(m(a=lambda d: d["tasks"][0].update(component="ghost")), "component ghost is not declared")
 
 
 class Cli(unittest.TestCase):
-    def run_on(self, text):
+    def run_on(self, text, world=None):
         with tempfile.TemporaryDirectory() as tmp:
-            p = pathlib.Path(tmp) / "architecture.yaml"
+            p = pathlib.Path(tmp) / "manifest" / "architecture.yaml"
+            p.parent.mkdir()
             p.write_text(text, encoding="utf-8")
+            if world is not None:
+                (pathlib.Path(tmp) / "brief").mkdir()
+                (pathlib.Path(tmp) / "brief" / "world.yaml").write_text(yaml.safe_dump(world), encoding="utf-8")
             return vm.main(["validate_manifest.py", str(p)])
 
     def test_valid_exits_0(self):
-        self.assertEqual(self.run_on(yaml.safe_dump(MINIMAL)), 0)
+        manifest, world = split(copy.deepcopy(MINIMAL))
+        self.assertEqual(self.run_on(yaml.safe_dump(manifest), world), 0)
+
+    def test_hardware_needs_the_brief(self):
+        manifest, _ = split(copy.deepcopy(MINIMAL))
+        self.assertEqual(self.run_on(yaml.safe_dump(manifest)), 1)
 
     def test_invalid_exits_1(self):
         self.assertEqual(self.run_on("version: 2\n"), 1)

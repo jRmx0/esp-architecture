@@ -202,4 +202,5 @@ Each diagram has its own skill, with its own self-contained rules (`plugin/skill
 | `hardware-block-diagram` | The processor and the devices wired to it, one line per bus; no software | `HWB-nn` |
 | `software-block-diagram` | From the hardware to the product function: communication boxes, device aspects, drivers and the blocks above them, each block owned by the one that writes it | `SWB-nn` |
 | `organigram` | Who directs whom, from `main` down to the drivers; parts with more than one boss marked | `ORG-nn` |
+| `layering-diagram` | The layers from the communication boxes up, each box joined to what it uses; candidates to merge, group or split | `LAY-nn` |
 

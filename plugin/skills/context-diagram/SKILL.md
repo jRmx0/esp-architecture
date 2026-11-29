@@ -19,7 +19,7 @@ Draws how the device fits into the world: the device as one box, the people, ser
   ```
 
   Draw the rest, and tell the developer to answer it with the brief skill in another session. Never invent a fact.
-- **Write only** `.esp-architecture/draft/context-diagram.md`, and records of design choices in `.esp-architecture/design-decisions/` when the developer makes one worth keeping.
+- **Write only** `.esp-architecture/draft/context-diagram.md`, new questions in `.esp-architecture/brief/open-questions.md`, and records of design choices in `.esp-architecture/design-decisions/` when the developer makes one worth keeping.
 
 ## Rules
 

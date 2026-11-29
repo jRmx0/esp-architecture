@@ -106,8 +106,8 @@ rules:
   # --- Structure ---------------------------------------------------------------------------------
   - id: RULE-030
     area: structure
-    rule: "Components are grouped into a few subsystems, and the whole-system diagrams show subsystems; detail is drawn one level down."
-    rationale: "A whole-system drawing with every component loses the overall picture. Systems are made of subsystems, and each large box can be expanded in its own drawing."
+    rule: "Components are grouped into a few subsystems, and the software block diagram draws each subsystem as one block, holding its components when it has several."
+    rationale: "A whole-system drawing of loose components loses the overall picture. Systems are made of subsystems, and drawing each as one block with its components inside keeps both the whole and the parts readable."
     checked_by: [validate_manifest, generate_diagrams]
 
   - id: RULE-031

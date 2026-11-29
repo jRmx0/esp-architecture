@@ -19,7 +19,7 @@ Draws who directs whom, like an org chart: the hierarchy of control and dependen
   ```
 
   Draw the rest, and tell the developer to answer it with the brief skill in another session. Never invent a fact.
-- **Write only** `.esp-architecture/draft/organigram.md`, and records of design choices in `.esp-architecture/design-decisions/` when the developer makes one worth keeping.
+- **Write only** `.esp-architecture/draft/organigram.md`, new questions in `.esp-architecture/brief/open-questions.md`, and records of design choices in `.esp-architecture/design-decisions/` when the developer makes one worth keeping.
 
 ## Rules
 

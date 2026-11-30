@@ -194,10 +194,12 @@ Exit 0 when the brief is well formed, 1 with one error per line: `world.yaml` ag
 
 ### 9.2 Diagram skills: `.esp-architecture/draft/`
 
-Each diagram has its own skill, with its own self-contained rules (`plugin/skills/<skill>/rules.md`, each rule `### ABC-nn Title`, the rule and a `**Why:**` line) and its own classes (`plugin/skills/<skill>/classes.yaml`: class name → Mermaid `classDef` style and what it marks; a new kind of box gets a new class, never an inline style). A skill reads only the brief, draws with the developer using the mermaid-helper plugin, and on approval copies the final Mermaid source into `.esp-architecture/draft/<skill>.md`, the place for hand-written content before it is formalized. Information the brief lacks becomes an open question (§9.1), never an invented fact. Rule sources are kept like the catalog's (§3): `tools/check_sources.py` covers every skill's `rules.md`.
+Each diagram has its own skill, with its own self-contained rules (`plugin/skills/<skill>/rules.md`, each rule `### ABC-nn Title`, the rule and a `**Why:**` line) and its own classes (`plugin/skills/<skill>/classes.yaml`: class name → Mermaid `classDef` style and what it marks; a new kind of box gets a new class, never an inline style). A skill reads only the brief (the organigram and layering skills also the earlier drafts), draws with the developer using the mermaid-helper plugin, and on approval copies the final Mermaid source into `.esp-architecture/draft/<skill>.md`, the place for hand-written content before it is formalized. Information the brief lacks becomes an open question (§9.1), never an invented fact. Rule sources are kept like the catalog's (§3): `tools/check_sources.py` covers every skill's `rules.md`.
 
 | Skill | Draws | Rules |
 |---|---|---|
 | `context-diagram` | The device as one box, the parties around it and what flows between them | `CTX-nn` |
 | `hardware-block-diagram` | The processor and the devices wired to it, one line per bus; no software | `HWB-nn` |
+| `software-block-diagram` | From the hardware to the product function: communication boxes, device aspects, drivers and the blocks above them, each block owned by the one that writes it | `SWB-nn` |
+| `organigram` | Who directs whom, from `main` down to the drivers; parts with more than one boss marked | `ORG-nn` |
 

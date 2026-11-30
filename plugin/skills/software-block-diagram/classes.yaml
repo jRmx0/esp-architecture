@@ -1,0 +1,23 @@
+# Classes of the software block diagram: name -> Mermaid classDef style and what it marks.
+# Read by this skill and by generate_diagrams.py. Add a class when a new kind of box needs one.
+bus:
+  style: "stroke:#58a6ff,stroke-width:2px"
+  use: A communication box (bus, pins, radio).
+driver:
+  style: "stroke:#3fb950,stroke-width:2px"
+  use: A device's driver, code of this project.
+system_driver:
+  style: "stroke:#3fb950,stroke-width:2px,stroke-dasharray:9 6"
+  use: A device's driver the system provides.
+owner:
+  style: "fill:#8884,stroke:#aaa,stroke-width:2px"
+  use: A block that owns the blocks inside it.
+owner_driver:
+  style: "fill:#8884,stroke:#3fb950,stroke-width:2px"
+  use: A driver that owns the blocks inside it.
+device:
+  style: "fill:none,stroke:#888"
+  use: A device outside the processor, and its aspects.
+pad:
+  style: "fill:none,stroke:none"
+  use: An empty cell that keeps a grid of two rows.

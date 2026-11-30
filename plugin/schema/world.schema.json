@@ -50,6 +50,11 @@
               "id": {
                 "$ref": "#/$defs/id"
               },
+              "name": {
+                "description": "Shown in diagrams instead of the id.",
+                "type": "string",
+                "minLength": 1
+              },
               "kind": {
                 "enum": [
                   "person",
@@ -140,8 +145,11 @@
                   "usb",
                   "sdio",
                   "can",
+                  "wifi",
+                  "bluetooth",
                   "other"
-                ]
+                ],
+                "description": "wifi and bluetooth are the processor's own radio: shown on the software block diagram, not on the hardware one."
               },
               "description": {
                 "type": "string",

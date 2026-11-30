@@ -14,7 +14,6 @@ import check_records as cr  # noqa: E402
 
 MANIFEST = {
     "version": 1,
-    "system": {"name": "demo", "description": "demo"},
     "subsystems": [{"id": "core", "description": "all of it", "decisions": ["DEC-001"]}],
     "layers": [{"id": "app", "description": "top", "decisions": ["DEC-001"]}],
     "components": [{"id": "ui", "subsystem": "core", "layer": "app", "description": "UI",
@@ -37,8 +36,8 @@ def record(dec, reqs="F-REQ-001"):
 
 FILES = {
     ".esp-architecture/brief/requirements.md": REQS,
-    ".esp-architecture/decisions/DEC-001-one-layer.md": record("DEC-001", "F-REQ-001, NF-REQ-002"),
-    ".esp-architecture/decisions/DEC-002-ui-component.md": record("DEC-002", "F-REQ-001, NF-REQ-002"),
+    ".esp-architecture/design-decisions/DEC-001-one-layer.md": record("DEC-001", "F-REQ-001, NF-REQ-002"),
+    ".esp-architecture/design-decisions/DEC-002-ui-component.md": record("DEC-002", "F-REQ-001, NF-REQ-002"),
 }
 
 
@@ -93,19 +92,19 @@ class Records(unittest.TestCase):
 
     def test_dangling_ids_in_manifest(self):
         with Project(manifest=edit(components={"decisions": ["DEC-009"], "requirements": ["F-REQ-009"]})) as p:
-            self.assertEqual(p.errors(), ["component ui: DEC-009 has no record in .esp-architecture/decisions",
+            self.assertEqual(p.errors(), ["component ui: DEC-009 has no record in .esp-architecture/design-decisions",
                                           "component ui: F-REQ-009 is not in requirements.md"])
 
     def test_decision_must_cite_existing_requirement(self):
         with Project() as p:
-            p.write(".esp-architecture/decisions/DEC-002-ui-component.md", record("DEC-002", "F-REQ-007"))
+            p.write(".esp-architecture/design-decisions/DEC-002-ui-component.md", record("DEC-002", "F-REQ-007"))
             self.assertEqual(p.errors(), ["DEC-002-ui-component.md: F-REQ-007 is not in requirements.md"])
-            p.write(".esp-architecture/decisions/DEC-002-ui-component.md", record("DEC-002", "none yet"))
+            p.write(".esp-architecture/design-decisions/DEC-002-ui-component.md", record("DEC-002", "none yet"))
             self.assertEqual(p.errors(), ["DEC-002-ui-component.md: cites no requirement"])
 
     def test_requirement_outside_requirements_section_does_not_count(self):
         with Project() as p:
-            p.write(".esp-architecture/decisions/DEC-002-ui-component.md",
+            p.write(".esp-architecture/design-decisions/DEC-002-ui-component.md",
                     record("DEC-002", "none").replace("Why.", "Why: F-REQ-001."))
             self.assertEqual(p.errors(), ["DEC-002-ui-component.md: cites no requirement"])
 
@@ -123,33 +122,33 @@ class Records(unittest.TestCase):
 
     def test_rules_section_cites_catalog_rules(self):
         with Project() as p:
-            p.write(".esp-architecture/decisions/DEC-002-ui-component.md",
+            p.write(".esp-architecture/design-decisions/DEC-002-ui-component.md",
                     record("DEC-002", "F-REQ-001") + "\n## Rules\n- RULE-001\n- RULE-999\n")
             self.assertEqual(p.errors(), ["DEC-002-ui-component.md: RULE-999 is not in the rule catalog"])
 
     def test_missing_sections(self):
         with Project() as p:
-            p.write(".esp-architecture/decisions/DEC-002-ui-component.md", "# DEC-002 X\n\n## Requirements\nF-REQ-001\n")
+            p.write(".esp-architecture/design-decisions/DEC-002-ui-component.md", "# DEC-002 X\n\n## Requirements\nF-REQ-001\n")
             self.assertEqual(p.errors(), ["DEC-002-ui-component.md: missing sections Context, Decision, Alternatives"])
 
     def test_record_name_and_heading(self):
         with Project() as p:
-            p.write(".esp-architecture/decisions/notes.md", "")
-            p.write(".esp-architecture/decisions/DEC-002-ui-component.md", record("DEC-003"))
+            p.write(".esp-architecture/design-decisions/notes.md", "")
+            p.write(".esp-architecture/design-decisions/DEC-002-ui-component.md", record("DEC-003"))
             self.assertEqual(p.errors(), ["DEC-002-ui-component.md: first heading must be '# DEC-002 <title>'",
                                           "notes.md: name must be DEC-nnn-slug.md"])
 
     def test_duplicate_ids(self):
         with Project() as p:
             p.write(".esp-architecture/brief/requirements.md", REQS + req_row("F-REQ-001", "Again"))
-            p.write(".esp-architecture/decisions/DEC-001-again.md", record("DEC-001"))
+            p.write(".esp-architecture/design-decisions/DEC-001-again.md", record("DEC-001"))
             self.assertEqual(p.errors(), ["requirements.md: F-REQ-001 used twice", "DEC-001-one-layer.md: DEC-001 used twice"])
 
     def test_no_records_at_all(self):
         with Project(files={}) as p:
-            self.assertEqual(p.errors(), ["subsystem core: DEC-001 has no record in .esp-architecture/decisions",
-                                          "layer app: DEC-001 has no record in .esp-architecture/decisions",
-                                          "component ui: DEC-002 has no record in .esp-architecture/decisions",
+            self.assertEqual(p.errors(), ["subsystem core: DEC-001 has no record in .esp-architecture/design-decisions",
+                                          "layer app: DEC-001 has no record in .esp-architecture/design-decisions",
+                                          "component ui: DEC-002 has no record in .esp-architecture/design-decisions",
                                           "component ui: F-REQ-001 is not in requirements.md"])
 
     def test_invalid_manifest_stops_the_check(self):

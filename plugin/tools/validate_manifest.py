@@ -1,7 +1,8 @@
 """Validate an .esp-architecture/manifest/architecture.yaml: JSON Schema first, then cross-references and layer rules.
 
-usage: python validate_manifest.py <architecture.yaml>
-Exit 0 when valid, 1 with one error per line otherwise.
+usage: python validate_manifest.py <architecture.yaml> [--world <world.yaml>]
+The brief's world.yaml (default: ../brief/world.yaml next to the manifest's folder) holds the hardware the
+manifest refers to. Exit 0 when valid, 1 with one error per line otherwise.
 """
 import json
 import pathlib
@@ -10,7 +11,15 @@ import sys
 import jsonschema
 import yaml
 
-SCHEMA = pathlib.Path(__file__).resolve().parent.parent / "schema" / "architecture.schema.json"
+PLUGIN = pathlib.Path(__file__).resolve().parent.parent
+SCHEMA = PLUGIN / "schema" / "architecture.schema.json"
+BLOCK_CLASSES = PLUGIN / "skills" / "software-block-diagram" / "classes.yaml"
+
+
+def load_world(path):
+    """The brief's world.yaml, or {} when the project has none yet."""
+    path = pathlib.Path(path)
+    return (yaml.safe_load(path.read_text(encoding="utf-8")) or {}) if path.is_file() else {}
 
 
 def schema_errors(manifest):
@@ -21,41 +30,46 @@ def schema_errors(manifest):
     ]
 
 
-def validate(manifest):
-    """Return a list of error strings; empty means valid."""
+def validate(manifest, world=None):
+    """Return a list of error strings; empty means valid. world: the brief's world.yaml, for the hardware."""
     errors = schema_errors(manifest)
     if errors:
         return errors  # cross-reference checks assume the shape is right
 
-    ctx = manifest.get("context", {})
-    hw = manifest.get("hardware", {})
+    world = world or {}
+    hw = world.get("hardware", {})
     layers = [l["id"] for l in manifest["layers"]]
     subsystems = [s["id"] for s in manifest["subsystems"]]
     comps = {c["id"]: c for c in manifest["components"]}
-    actors = [a["id"] for a in ctx.get("actors", [])]
     buses = [b["id"] for b in hw.get("buses", [])]
-    devices = [d["id"] for d in hw.get("devices", [])]
+    dev_buses = {d["id"]: [d["bus"]] if isinstance(d["bus"], str) else d["bus"] for d in hw.get("devices", [])}
+    devices = list(dev_buses)
+    world_ids = {"system", *[a["id"] for a in world.get("context", {}).get("actors", [])], *buses, *devices,
+                 *[i["id"] for i in world.get("interfaces", [])]}
 
-    # one namespace for everything a diagram draws as a box
-    seen = {"system"}
-    for kind, ids in (("subsystem", subsystems), ("layer", layers), ("component", [c["id"] for c in manifest["components"]]),
-                      ("actor", actors), ("bus", buses), ("device", devices)):
+    # one namespace for everything a diagram draws as a box, the brief's ids included
+    seen = set(world_ids)
+    for kind, ids in (("subsystem", subsystems), ("layer", layers), ("component", [c["id"] for c in manifest["components"]])):
         for i in ids:
             if i in seen:
-                errors.append(f"{kind} {i}: id used twice (or 'system', which is reserved)")
+                errors.append(f"{kind} {i}: id used twice, or by the brief (or 'system', which is reserved)")
             seen.add(i)
+    known = set(yaml.safe_load(BLOCK_CLASSES.read_text(encoding="utf-8")))
+    errors += [f"subsystem {s['id']}: class {s['class']} is not in the software block diagram's classes.yaml"
+               for s in manifest["subsystems"] if s.get("class") and s["class"] not in known]
+    for a in manifest.get("aspects", []):
+        where = f"aspects {a['device']}/{a['bus']}"
+        if a["device"] not in dev_buses:
+            errors.append(f"{where}: device {a['device']} is not in the brief")
+        elif a["bus"] not in dev_buses[a["device"]]:
+            errors.append(f"{where}: the device is not on bus {a['bus']}")
+        if len(a["names"]) > 1 and not a.get("title"):
+            errors.append(f"{where}: more than one name needs a title")
+    pairs = [(a["device"], a["bus"]) for a in manifest.get("aspects", [])]
+    errors += [f"aspects {d}/{b}: listed twice" for d, b in sorted(set(pairs)) if pairs.count((d, b)) > 1]
     task_ids = [t["id"] for t in manifest.get("tasks", [])]
     errors += [f"task {t}: id used twice" for t in sorted({t for t in task_ids if task_ids.count(t) > 1})]
 
-    for d in hw.get("devices", []):
-        for b in [d["bus"]] if isinstance(d["bus"], str) else d["bus"]:
-            if b not in buses:
-                errors.append(f"device {d['id']}: bus {b} is not declared")
-    for f in ctx.get("flows", []):
-        ends = {f["from"], f["to"]}
-        for e in ends - {"system"}:
-            if e not in actors:
-                errors.append(f"flow {f['from']} -> {f['to']}: {e} is not an actor")
     for kind in ("tasks", "isrs"):
         for t in manifest.get(kind, []):
             if t["component"] not in comps:
@@ -74,7 +88,7 @@ def validate(manifest):
             continue
         for h in c.get("hardware", []):
             if h not in buses and h not in devices:
-                errors.append(f"component {c['id']}: hardware {h} is not a declared bus or device")
+                errors.append(f"component {c['id']}: hardware {h} is not a bus or device of the brief")
         for dep in c.get("depends_on", []):
             if dep == c["id"]:
                 errors.append(f"component {c['id']}: depends on itself")
@@ -113,16 +127,19 @@ def _cycles(comps):
 
 
 def main(argv):
-    if len(argv) != 2:
+    args = [a for a in argv[1:] if a != "--world"]
+    if len(argv) not in (2, 4) or (len(argv) == 4 and argv[2] != "--world"):
         print(__doc__.strip(), file=sys.stderr)
         return 2
-    path = pathlib.Path(argv[1])
+    path = pathlib.Path(args[0])
+    world_path = pathlib.Path(args[1]) if len(args) == 2 else path.resolve().parent.parent / "brief" / "world.yaml"
     try:
         manifest = yaml.safe_load(path.read_text(encoding="utf-8"))
+        world = load_world(world_path)
     except (OSError, yaml.YAMLError) as e:
         print(f"{path}: {e}")
         return 1
-    errors = validate(manifest if manifest is not None else {})
+    errors = validate(manifest if manifest is not None else {}, world)
     for e in errors:
         print(f"{path}: {e}")
     return 1 if errors else 0

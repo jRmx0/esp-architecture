@@ -1,0 +1,11 @@
+# Classes of the hardware block diagram: name -> Mermaid classDef style and what it marks.
+# Read by this skill and by generate_diagrams.py. Add a class when a new kind of box needs one.
+processor:
+  style: "stroke-width:3px"
+  use: The processor or module.
+device:
+  style: "fill:none,stroke:#888"
+  use: A device wired to the processor.
+shared:
+  style: "fill:none,stroke:#d98e04,stroke-width:2px"
+  use: A device on a bus that other devices share.

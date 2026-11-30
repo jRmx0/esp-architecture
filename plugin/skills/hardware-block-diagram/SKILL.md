@@ -1,0 +1,45 @@
+---
+name: hardware-block-diagram
+description: Draw an ESP-IDF project's hardware block diagram by hand, from its brief, by this skill's rules. Use when the developer asks for the hardware block diagram, the board, or which devices sit on which bus. Saves the approved drawing to .esp-architecture/draft/hardware-block-diagram.md.
+---
+
+# Hardware block diagram
+
+Draws the processor and the devices outside it, joined by the buses they use, with no software. The drawing is made by hand with the developer, one change at a time, and saved to `.esp-architecture/draft/hardware-block-diagram.md`. The manifest skill later writes the manifest from the drafts and checks the generated diagrams against them.
+
+## Boundaries
+
+- **Read only the brief** (`.esp-architecture/brief/`): `world.yaml` (`hardware`). Never the project's code, and never ask the developer about the product: that is the brief skill's job.
+- **Missing information becomes an open question.** When the brief does not say what a box or line needs, add it to `.esp-architecture/brief/open-questions.md`:
+
+  ```markdown
+  ## <the question>
+  - Asked by: hardware-block-diagram
+  - Blocks: <what cannot be drawn without it>
+  ```
+
+  Draw the rest, and tell the developer to answer it with the brief skill in another session. Never invent a fact.
+- **Write only** `.esp-architecture/draft/hardware-block-diagram.md`, and records of design choices in `.esp-architecture/design-decisions/` when the developer makes one worth keeping.
+
+## Rules
+
+[rules.md](rules.md) holds this diagram's rules, each with an ID. Follow all of them; name the rule's ID when you explain a choice. Style boxes only through the classes in [classes.yaml](classes.yaml): each class is one Mermaid `classDef`. A kind of box with no class gets a new class there, in a plugin change, never an inline style.
+
+## Steps
+
+1. Read the brief, the rules and the classes, and `draft/hardware-block-diagram.md` if a drawing exists.
+2. Draw with the mermaid-helper plugin (its `mermaid-flowchart` skill): a Mermaid `flowchart`, saved as a draft the developer opens in the browser.
+3. Change it one point at a time with the developer, reading their notes on the draft, until they are satisfied. When a rule does not fit, say so and agree the change with the developer; a rule change is a plugin change.
+4. Copy the final source from the mermaid-helper draft into `.esp-architecture/draft/hardware-block-diagram.md` (the drafts live outside the repository):
+
+   ````markdown
+   # Hardware block diagram
+
+   Hand-drawn with the hardware-block-diagram skill, by its rules; not generated.
+
+   ```mermaid
+   <the source>
+   ```
+   ````
+
+5. Commit the draft. The developer stops when satisfied and starts the next skill in a new session.

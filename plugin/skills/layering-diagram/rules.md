@@ -17,8 +17,8 @@ A box is joined by a line to every box it uses in the layer below; boxes that se
 
 **Why:** In a drawing, touching shows use; a box used by many touches many, which is where the complexity is.
 
-### LAY-04 Size shows complexity
-A box expected to be hard to build, or one used by many boxes, gets the `large` class; when unsure, all boxes stay the same. A box with many users is large even when its code seems simple.
+### LAY-04 Size shows sharing
+A box used by more than one box gets the `large` class, even when its code seems simple; every other box stays the same size. Size follows from the lines, never from a guess at how hard a box is to build.
 
 **Why:** Shared resources add complexity; marking them makes the cost visible before it is paid.
 

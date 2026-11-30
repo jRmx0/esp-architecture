@@ -8,4 +8,4 @@ bus:
   use: A communication box, in the bottom layer.
 large:
   style: "stroke-width:4px"
-  use: A box that is complex or used by many boxes.
+  use: A box used by more than one box.

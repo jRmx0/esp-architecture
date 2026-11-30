@@ -1,0 +1,262 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jRmx0/esp-architecture/plugin/schema/world.schema.json",
+  "title": "What an ESP-IDF project builds: the world around it",
+  "description": ".esp-architecture/brief/world.yaml, written only by the brief skill: the system, its context, its hardware and the interfaces that cross the device's edge. Cross-references are checked by validate_brief.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "system"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "system": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "description"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "context": {
+      "description": "Users and context: who and what is around the device, and what flows between them.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "actors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "kind",
+              "description"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "kind": {
+                "enum": [
+                  "person",
+                  "system",
+                  "device"
+                ]
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "flows": {
+          "description": "What moves between two parties: the system (`system`) and an actor, or two actors. `data` is an optional short arrow label.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "from",
+              "to"
+            ],
+            "properties": {
+              "from": {
+                "$ref": "#/$defs/id"
+              },
+              "to": {
+                "$ref": "#/$defs/id"
+              },
+              "data": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "hardware": {
+      "description": "The board as given: the processor, the buses inside it and the devices wired to them. `open: true` when the developer has not chosen it yet.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "open": {
+          "description": "True while the hardware is not chosen; choosing it is then a design question.",
+          "type": "boolean"
+        },
+        "processor": {
+          "description": "The chip or module, e.g. ESP32-WROVER-E; titles the processor box (default: the system name).",
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "description": "What the processor or module has inside (e.g. integrated flash and PSRAM); shown in the text above the block diagram, not in it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "buses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "kind",
+              "description"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "peripheral": {
+                "description": "The peripheral instance that labels the bus, e.g. UART2 or SPI0/1 (default: the kind in capitals).",
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "enum": [
+                  "uart",
+                  "spi",
+                  "i2c",
+                  "i2s",
+                  "gpio",
+                  "adc",
+                  "pwm",
+                  "usb",
+                  "sdio",
+                  "can",
+                  "other"
+                ]
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "devices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "bus",
+              "description"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "bus": {
+                "description": "The bus it is wired to, or a list when it uses several (e.g. a modem on UART and GPIO).",
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/id"
+                  },
+                  {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": {
+                      "$ref": "#/$defs/id"
+                    }
+                  }
+                ]
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "description": "Display name in diagram boxes (e.g. SIM7600 modem); the id when absent.",
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "interfaces": {
+      "description": "Interfaces that cross the device's edge. Interfaces between the device's own blocks are design, not brief.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "change",
+          "owner",
+          "description"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "change": {
+            "description": "fixed: a third party defines it and the design adapts to it. evolving: we define it with the rest of the system; a change is proposed as an open question.",
+            "enum": [
+              "fixed",
+              "evolving"
+            ]
+          },
+          "owner": {
+            "description": "Who defines it.",
+            "type": "string",
+            "minLength": 1
+          },
+          "other_side": {
+            "description": "Who else must change when it changes.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "between": {
+            "description": "The actors or devices it connects the system to.",
+            "$ref": "#/$defs/ids"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "ids": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/id"
+      }
+    }
+  }
+}

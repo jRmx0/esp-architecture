@@ -22,4 +22,5 @@ Goal and plan: [epic #1](https://github.com/jRmx0/esp-architecture/issues/1). Wo
 - Public sources (Espressif docs URLs) may be cited in the repo.
 - Every rule must have a source: no rules from assumption.
 - Before a PR that changes `plugin/rules/rules.yaml`, run `python tools/check_sources.py` (needs your local `sources.local.yaml`).
+- Bump only the patch version (`0.0.x`) in `plugin/.claude-plugin/plugin.json` when a PR changes the plugin; the minor and major versions are the owner's call.
 - The shipped plugin is `plugin/` (skills, hooks, tools go there); the repo root holds the marketplace, docs and dev files. Validate before a PR: `claude plugin validate --strict plugin` and `claude plugin validate --strict .claude-plugin/marketplace.json`.

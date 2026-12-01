@@ -170,6 +170,8 @@ The skills take a project from what it builds to architecture as code, one step 
 2. **Diagram skills**, one per diagram (§9.2): they read only the brief and their own rules, and draw by hand with the developer.
 3. **`manifest`**: writes the manifest from the hand-drawn diagrams, generates the diagrams and compares them with the drafts until they match (§4, §6).
 
+The **`orchestrator`** skill runs this flow from one session: it works out the next step from `.esp-architecture/`, starts each skill as a worker session the developer opens (one at a time, same checkout and branch; where the host cannot start sessions it names the skill to run), checks what the worker left, and sends open questions back to a `brief` worker before the next step. It writes nothing under `.esp-architecture/` itself, with one exception: a project with an older `.esp-architecture/` (no `brief/`) is moved to `.esp-architecture-archive/` in one commit, which the brief worker reads as example code and which is deleted once the manifest matches.
+
 ### 9.1 The brief: `.esp-architecture/brief/`
 
 The brief is the ground truth. A project's existing code is an example that saves questions, not truth: nothing is checked against it, and a fact needs no reference to its source. A line belongs in the brief when the developer could say it without any design in mind; everything about how the project is built is design.

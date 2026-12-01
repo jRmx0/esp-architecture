@@ -42,4 +42,4 @@ Draws the layers of the software, from the boxes that go off the processor at th
    ```
    ````
 
-5. Commit the draft. The developer stops when satisfied and starts the next skill in a new session.
+5. When the developer approves, go on with whatever is left. Commit the draft only when they ask for it (for example "Approved, commit"). The developer stops when satisfied and starts the next skill in a new session.

@@ -43,6 +43,6 @@ Every subsystem, layer and component cites the design decisions behind it (`deci
    ```
 
 4. Read each difference `compare_diagrams.py` reports and fix it in the manifest. When the manifest cannot express what a draft shows, the gap is in the generator or the schema: tell the developer and open an issue in the plugin's repository rather than bending the manifest.
-5. Repeat until every diagram matches, then commit the manifest, the records and the generated diagrams. The project's CI can then keep them in step with `generate_diagrams.py --check`.
+5. Repeat until every diagram matches. When the developer approves and asks to commit (for example "Approved, commit"), commit the manifest, the records and the generated diagrams; without that, leave them uncommitted. The project's CI can then keep them in step with `generate_diagrams.py --check`.
 
 The comparison is by graph: boxes by their labels and nesting, lines with their kind and label, and classes. Ids, layout, empty pad boxes, invisible links and the order of lines do not count. A draft's `<br/>` line breaks inside a title are spaces.

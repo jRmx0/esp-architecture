@@ -164,13 +164,13 @@ Rules come from published embedded-systems design guidance and the ESP-IDF docum
 
 ## 9. Skills
 
-The skills take a project from what it builds to architecture as code, one step at a time. Each runs in its own session: the developer starts a skill, works with it until satisfied, and starts the next one. There are no approval gates. Skills, not agents, because every step is a conversation with the developer.
+The skills take a project from what it builds to architecture as code, one step at a time. Each runs in its own session: the developer starts a skill, works with it until satisfied, and starts the next one. There are no approval gates. A skill commits only when the developer approves and asks for it (for example "Approved, commit"); approval alone means it goes on with whatever is left. Skills, not agents, because every step is a conversation with the developer.
 
 1. **`brief`**: what the project builds. The only skill that reads the world: it asks the developer and may read the project's code.
 2. **Diagram skills**, one per diagram (§9.2): they read only the brief and their own rules, and draw by hand with the developer.
 3. **`manifest`**: writes the manifest from the hand-drawn diagrams, generates the diagrams and compares them with the drafts until they match (§4, §6).
 
-The **`orchestrator`** skill runs this flow from one session: it works out the next step from `.esp-architecture/`, starts each skill as a worker session the developer opens (one at a time, same checkout and branch; where the host cannot start sessions it names the skill to run), checks what the worker left, and sends open questions back to a `brief` worker before the next step. It writes nothing under `.esp-architecture/` itself, with one exception: a project with an older `.esp-architecture/` (no `brief/`) is moved to `.esp-architecture-archive/` in one commit, which the brief worker reads as example code and which is deleted once the manifest matches.
+The **`orchestrator`** skill runs this flow from one session: it works out the next step from `.esp-architecture/`, starts each skill as a worker session the developer opens (one at a time, same checkout and branch; where the host cannot start sessions it names the skill to run), checks what the worker left, and sends open questions back to a `brief` worker before the next step. It writes nothing under `.esp-architecture/` itself, with one exception: a project with an older `.esp-architecture/` (no `brief/`) is moved to `.esp-architecture-archive/` (committed on its own when the developer asks), which the brief worker reads as example code and which is deleted once the manifest matches.
 
 ### 9.1 The brief: `.esp-architecture/brief/`
 
@@ -185,7 +185,7 @@ The brief is the ground truth. A project's existing code is an example that save
 
 **Interfaces** carry how far the design may change them: `change: fixed` when a third party defines them (the design adapts), `change: evolving` when we define them with the rest of the system (a change is proposed as an open question). `owner` says who defines one and `other_side` who else must change with it. Interfaces between the device's own blocks are design, not brief.
 
-**Open questions.** Only the brief skill writes `brief/`, with one exception: any skill may add a question to `open-questions.md`, as `## <question>` with the lines `- Asked by: <skill>` and `- Blocks: <what it cannot finish>`. Only the brief skill removes one: in one commit that changes the brief and deletes the question, its message quoting the question, so `git log -- .esp-architecture/brief` keeps the trail. The file holds only unanswered questions.
+**Open questions.** Only the brief skill writes `brief/`, with one exception: any skill may add a question to `open-questions.md`, as `## <question>` with the lines `- Asked by: <skill>` and `- Blocks: <what it cannot finish>`. Only the brief skill removes one: when the developer asks to commit, in one commit that changes the brief and deletes the question, its message quoting the question, so `git log -- .esp-architecture/brief` keeps the trail. The file holds only unanswered questions.
 
 Check:
 

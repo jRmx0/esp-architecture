@@ -1,24 +1,24 @@
 # Hardware block diagram rules
 
-The hardware block diagram is a simplified view of the board: the processor and what is wired to it. It is the first step towards the software block diagram. Every rule has an ID, the rule and why.
+The hardware block diagram is a simplified view of the hardware: the processor and the devices it talks to directly. It is the first step towards the software block diagram. Every rule has an ID, the rule and why.
 
 ### HWB-01 Subject
-The diagram shows the processor and the devices wired to it, and how each is connected. It shows no software.
+The diagram shows the processor and the devices it talks to directly, and how each is connected. It shows no software.
 
 **Why:** The physical parts come first and are the easiest to agree on; the software block diagram starts from them.
 
 ### HWB-02 One box for the processor
-The processor is one box, titled with the processor or module from `brief/world.yaml`, with the `processor` class. Nothing is drawn inside it. Memory inside the module (a module's flash or PSRAM) is not a device: say it in the text above the diagram.
+The processor is one box, titled with the processor or module from `brief/world.yaml`, with the `processor` class. Nothing is drawn inside it. Flash the firmware stores data in is a device on its bus, even when it sits inside the module. PSRAM is not: the firmware uses it as plain memory, so say it in the text above the diagram.
 
-**Why:** Inside the processor is software, which belongs to the software block diagram.
+**Why:** Inside the processor is software, which belongs to the software block diagram. Flash the firmware stores data in needs code of its own, like any other device; memory used as plain RAM does not.
 
-### HWB-03 One box per wired device
-Each device in `hardware.devices` is one box outside the processor, with its name and the `device` class. A party reached over a radio or through another device is not drawn: it belongs to the context diagram.
+### HWB-03 One box per device the processor talks to
+Each device in `hardware.devices` is one box outside the processor, with its name and the `device` class: every device the processor talks to directly, over wires or over its own radio. A party reached through another device is not drawn: a server behind a modem, or a PC behind a USB bridge, belongs to the context diagram.
 
-**Why:** The diagram stands for the board, so it holds what is on the board.
+**Why:** Each device the processor talks to directly needs code that talks to it; what lies beyond is another device's business.
 
 ### HWB-04 One line per connection
-A device is joined to the processor by one line per bus it uses, labelled with the bus's peripheral (`UART2`, `SPI0/1`) or its kind in capitals. A modem on a UART and on GPIO gets two lines. Lines have no arrows.
+A device is joined to the processor by one line per bus it uses, labelled with the bus's peripheral (`UART2`, `SPI0/1`) or its kind in capitals. A modem on a UART and on GPIO gets two lines; a phone on the processor's Wi-Fi gets one labelled `Wi-Fi`. Lines have no arrows.
 
 **Why:** Each communication method becomes code of its own; drawing each one shows what the software will have to talk to.
 
@@ -28,7 +28,7 @@ A bus used by more than one device is marked: its devices get the `shared` class
 **Why:** A shared bus is a resource that needs care: one transfer at a time, locking, and the slowest device setting the pace.
 
 ### HWB-06 Details stay out
-No pin numbers, part numbers, voltages or wiring details: those stay in the brief and the schematic.
+No pin numbers, voltages or wiring details: those stay in the brief and the schematic. A device's name may be its part name (`SIM7600G-H modem`); further part numbers stay out.
 
 **Why:** The goal is to break the system into pieces small enough to fit in a box; details that matter to the system are kept elsewhere.
 

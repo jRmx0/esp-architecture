@@ -71,10 +71,10 @@ class Render(unittest.TestCase):
         self.assertIn("class n_system subject", text)
         self.assertIn("class n_cloud system", text)
 
-    def test_hardware_wired_only_and_shared(self):
+    def test_hardware_devices_and_shared(self):
         text = mermaid(self.files["hardware-block-diagram"])
         self.assertIn('cpu_box ---|"SPI2"| n_nor', text)
-        self.assertNotIn("n_phone", text)  # radio: not on the board
+        self.assertIn('cpu_box ---|"Wi-Fi"| n_phone', text)  # the processor's own radio
         self.assertIn("class n_nor,n_lcd shared", text)
         self.assertIn("class cpu_box processor", text)
 

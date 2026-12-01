@@ -102,7 +102,7 @@ The generator writes one Mermaid flowchart per diagram skill (§9.2) into `--out
 | Diagram | Drawn from | Shows |
 |---|---|---|
 | Context | `system`, `context` | The device as one box (`subject`), each actor a box with its name and the class of its kind; flows top down in the order they first name each party, both ways between two parties on one double arrow marked `↓` and `↑` |
-| Hardware block | `hardware` | The processor as one box (`processor`), each wired device outside it (`device`), one line per bus labelled with its peripheral; devices on a shared bus are `shared` (GPIO, ADC and PWM exempt); radio buses (`wifi`, `bluetooth`) are not drawn |
+| Hardware block | `hardware` | The processor as one box (`processor`), each device it talks to directly outside it (`device`), one line per bus or radio labelled with its peripheral; devices on a shared bus are `shared` (GPIO, ADC and PWM exempt) |
 | Software block | `hardware`, `aspects`, `subsystems`, `components` | Devices outside the processor, each holding its aspect groups; in the processor the communication boxes (`bus`) and one box per subsystem with its class, a container of its components in a grid of two rows when it has several; lines from aspect to bus, from bus to the subsystem whose components drive it, and between subsystems whose components depend on each other |
 | Organigram | `components`, `depends_on`, `tasks`, `isrs` | One arrow per dependency, from the one that directs; `main`, drivers (components of a driver subsystem) and `shared` (more than one boss) marked; a task table follows |
 | Layering | `layers`, `components` | One subgraph per layer from the top, the communication boxes the components use in the bottom one; a line from each component to what it uses; `large` where more than one uses it |
@@ -202,7 +202,7 @@ Each diagram has its own skill, with its own self-contained rules (`plugin/skill
 | Skill | Draws | Rules |
 |---|---|---|
 | `context-diagram` | The device as one box, the parties around it and what flows between them | `CTX-nn` |
-| `hardware-block-diagram` | The processor and the devices wired to it, one line per bus; no software | `HWB-nn` |
+| `hardware-block-diagram` | The processor and the devices it talks to directly, wired or over its own radio, one line per bus; no software | `HWB-nn` |
 | `software-block-diagram` | From the hardware to the product function: communication boxes, device aspects, drivers and the blocks above them, each block owned by the one that writes it | `SWB-nn` |
 | `organigram` | Who directs whom, from `main` down to the drivers; parts with more than one boss marked | `ORG-nn` |
 | `layering-diagram` | The layers from the communication boxes up, each box joined to what it uses; candidates to merge, group or split | `LAY-nn` |

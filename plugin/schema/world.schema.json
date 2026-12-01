@@ -96,7 +96,7 @@
       }
     },
     "hardware": {
-      "description": "The board as given: the processor, the buses inside it and the devices wired to them. `open: true` when the developer has not chosen it yet.",
+      "description": "The board as given: the processor, the buses and radios inside it and the devices on them. `open: true` when the developer has not chosen it yet.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -149,7 +149,7 @@
                   "bluetooth",
                   "other"
                 ],
-                "description": "wifi and bluetooth are the processor's own radio: shown on the software block diagram, not on the hardware one."
+                "description": "wifi and bluetooth are the processor's own radio; its devices are drawn like wired ones."
               },
               "description": {
                 "type": "string",
@@ -173,7 +173,7 @@
                 "$ref": "#/$defs/id"
               },
               "bus": {
-                "description": "The bus it is wired to, or a list when it uses several (e.g. a modem on UART and GPIO).",
+                "description": "The bus or radio it is on, or a list when it uses several (e.g. a modem on UART and GPIO).",
                 "oneOf": [
                   {
                     "$ref": "#/$defs/id"

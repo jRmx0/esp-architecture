@@ -23,7 +23,6 @@ from check_architecture import include_edges, owned_files  # noqa: E402
 from validate_manifest import load_world, schema_errors, validate  # noqa: E402
 
 DIAGRAMS = ("context-diagram", "hardware-block-diagram", "software-block-diagram", "organigram", "layering-diagram")
-RADIO = {"wifi", "bluetooth"}  # bus kinds that are not wires: not on the hardware block diagram
 SEPARATE_PINS = {"gpio", "adc", "pwm"}  # each device uses its own pins or channels: no contention
 
 
@@ -68,7 +67,7 @@ def bus_ids(device):
 
 def shared_buses(buses, devices):
     return [b["id"] for b in buses
-            if sum(b["id"] in bus_ids(d) for d in devices) > 1 and b["kind"] not in SEPARATE_PINS | RADIO]
+            if sum(b["id"] in bus_ids(d) for d in devices) > 1 and b["kind"] not in SEPARATE_PINS]
 
 
 def tag(bus):
@@ -103,17 +102,17 @@ def context(w):
 
 
 def hardware(w):
-    """The processor as one box and each wired device outside it, one labelled line per bus."""
+    """The processor as one box and each device it talks to outside it, one labelled line per bus or radio."""
     hw = w.get("hardware", {})
     buses = {b["id"]: b for b in hw.get("buses", [])}
-    links = [(d, b) for d in hw.get("devices", []) for b in bus_ids(d) if buses[b]["kind"] not in RADIO]
-    wired = list({d["id"]: d for d, _ in links}.values())
-    shared = set(shared_buses(list(buses.values()), wired))
+    links = [(d, b) for d in hw.get("devices", []) for b in bus_ids(d)]
+    devices = list({d["id"]: d for d, _ in links}.values())
+    shared = set(shared_buses(list(buses.values()), devices))
     out = ["flowchart LR", f"  cpu_box[{label(hw.get('processor', w['system']['name']))}]"]
-    out += [f"  {node(d['id'])}[{label(d.get('name', d['id']))}]" for d in wired]
+    out += [f"  {node(d['id'])}[{label(d.get('name', d['id']))}]" for d in devices]
     out += [f"  cpu_box ---|{label(tag(buses[b]))}| {node(d['id'])}" for d, b in links]
     cls = {"processor": ["cpu_box"]}
-    for d in wired:
+    for d in devices:
         cls.setdefault("shared" if shared & set(bus_ids(d)) else "device", []).append(node(d["id"]))
     return fence(out + styled("hardware-block-diagram", cls))
 
@@ -244,7 +243,7 @@ def render(w, m, src):
     hw_text = w.get("hardware", {}).get("description")
     bodies = {
         "context-diagram": ("The device and the world around it.", context(w)),
-        "hardware-block-diagram": ("The processor and the devices wired to it, one line per bus."
+        "hardware-block-diagram": ("The processor and the devices it talks to directly, one line per bus or radio."
                                    + (f" {hw_text}" if hw_text else ""), hardware(w)),
         "software-block-diagram": ("From the hardware to the product function.", software(w, m)),
         "organigram": ("Who directs whom, from the top down (`depends_on`)."

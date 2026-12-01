@@ -43,9 +43,9 @@ An aspect is a lowercase noun of one or two words, not the bus, pin, protocol or
 **Why:** The name says what the firmware deals with, which outlives the hardware that carries it.
 
 ### SWB-09 Drivers
-Each device has exactly one driver, the box next to its communication boxes. It translates between what travels over the connection and what the rest of the firmware asks for. One driver may serve several devices with one purpose (a modem driver that also switches the modem's status light). It is named `<device> driver`, or `<aspect> driver` when the device only passes bytes on (a USB bridge: console driver); a driver of several devices is named after the main one.
+Each device has exactly one driver, the box next to its communication boxes. It translates between what travels over the connection and what the rest of the firmware asks for. One driver may serve several devices with one purpose (a modem driver that also switches the modem's status light). It is named `<device> driver`, or `<aspect> driver` when the device only passes bytes on (a USB bridge: console driver); a driver of several devices is named after the main one. The processor may have a driver of its own for its chip-specific code (restart, watchdog, boot counter, load): `<processor> driver`, with no communication box.
 
-**Why:** Drivers hold the device's details, so the blocks above them get a narrow interface.
+**Why:** Drivers hold the device's details, so the blocks above them get a narrow interface; the processor's own features are details of the same kind.
 
 ### SWB-10 Own code
 Inside the processor, every box except the communication boxes is code of this project. Ready-made code is drawn only when it is a device's driver and no driver of this project wraps it; it is then a system driver. The framework's log and flashing are not drawn.

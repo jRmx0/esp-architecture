@@ -2,7 +2,7 @@
 
 Generated from world.yaml and architecture.yaml by generate_diagrams.py; do not edit. Compare with the hand-drawn draft: compare_diagrams.py.
 
-The processor and the devices wired to it, one line per bus. The ESP32-WROVER-E module has integrated 16 MB flash and 8 MB PSRAM.
+The processor and the devices it talks to directly, one line per bus or radio. The ESP32-WROVER-E module has integrated 16 MB flash and 8 MB PSRAM.
 
 ```mermaid
 flowchart LR

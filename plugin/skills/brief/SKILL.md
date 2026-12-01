@@ -13,6 +13,7 @@ The brief says **what** the project builds. Every later skill (the diagram skill
 - **Only this skill writes `.esp-architecture/brief/`.** The one exception: any skill may add a question to `open-questions.md`. Only this skill removes one.
 - **What, not how.** A line belongs in the brief when the developer could say it without any design in mind. "The modem is on UART1" and "commands may come from the phone, USB or the server" are brief. "The router owns the link state" is design: leave it to the diagram skills.
 - **No gates.** The developer stops when satisfied and starts the next skill in a new session.
+- **Commit only when asked.** When the developer approves, go on with whatever is left. Commit only when they ask for it (for example "Approved, commit"); without that, leave the work uncommitted.
 
 ## Steps
 
@@ -77,6 +78,6 @@ Only unanswered questions. `Asked by` names the skill, `Blocks` what it cannot f
 
 1. Find the answer in the code, or ask the developer.
 2. Change the brief files it affects, and delete the question.
-3. Commit both in one commit whose message quotes the question, so `git log -- .esp-architecture/brief` keeps the trail.
+3. When the developer asks to commit, commit both in one commit whose message quotes the question, so `git log -- .esp-architecture/brief` keeps the trail.
 
 A question proposing to change an `evolving` interface is the developer's call; a `fixed` one cannot change: answer how the design must adapt.

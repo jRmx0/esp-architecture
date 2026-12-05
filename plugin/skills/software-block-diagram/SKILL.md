@@ -23,7 +23,7 @@ Draws the pieces of software from the hardware up to the product functions: comm
 
 ## Rules
 
-[rules.md](rules.md) holds this diagram's rules, each with an ID. Follow all of them; name the rule's ID when you explain a choice. Style boxes only through the classes in [classes.yaml](classes.yaml): each class is one Mermaid `classDef`. A kind of box with no class gets a new class there, in a plugin change, never an inline style.
+[rules.md](rules.md) holds this diagram's rules, each with an ID. Follow all of them; name the rule's ID when you explain a choice. Style boxes only through the classes in [classes.yaml](classes.yaml): each class is one Mermaid `classDef`. A kind of box with no class gets a new class there, in a plugin change, never an inline style. The one exception is the badge markup of shared blocks (SWB-15).
 
 ## Steps
 

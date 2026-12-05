@@ -32,7 +32,7 @@ One file per project describes the design; what the project builds (system, cont
 | Section | Holds | Feeds |
 |---|---|---|
 | `aspects` | Per device and bus of the brief, the `names` of what the firmware stores, exchanges, switches or senses there, with a `title` when more than one | Software block diagram |
-| `subsystems` | Mandatory, at least one: the blocks of the software block diagram, each an `id`, optional `name` (its label) and `class` (from the software block diagram skill's `classes.yaml`), `description` and `decisions` (`DEC-nnn`). A subsystem with several components is a container of them; with one it is one box | Software block diagram |
+| `subsystems` | Mandatory, at least one: the blocks of the software block diagram, each an `id`, optional `name` (its label), `class` (from the software block diagram skill's `classes.yaml`) and, for a shared block (`shared_N` class, SWB-15), its `badge` letter, `description` and `decisions` (`DEC-nnn`). A subsystem with several components is a container of them; with one it is one box | Software block diagram |
 | `layers` | Ordered from the top (application) to the bottom (platform), each with `decisions` (`DEC-nnn`) | Layering diagram |
 | `components` | `subsystem` (mandatory, a declared subsystem), optional `name` and `lines` (contents shown as lines in its box), layer, `path` (the ESP-IDF component directory), `sources` (globs of the files it owns; default all sources under `path`), `depends_on` (other components), `idf_requires` (ESP-IDF or managed components), `hardware` (buses or devices of the brief), `interfaces` (public headers), `requirements` (`F-REQ-nnn` or `NF-REQ-nnn`), `decisions` (`DEC-nnn`) | `depends_on` is the organigram and the lines of the block and layering diagrams |
 | `allow_sideways` | Whether a component may depend on one in its own layer (default true) | Validator |
@@ -97,7 +97,7 @@ python plugin/tools/generate_diagrams.py --project <project root> --as-is
 python plugin/tools/compare_diagrams.py --project <project root> [DIAGRAM ...]
 ```
 
-The generator writes one Mermaid flowchart per diagram skill (§9.2) into `--out` (default `.esp-architecture/diagrams/`), each file named after its skill: `context-diagram.md`, `hardware-block-diagram.md`, `software-block-diagram.md`, `organigram.md`, `layering-diagram.md`. It reads the brief's `world.yaml` for the system, context and hardware, and the manifest for the design. Styles come only from each skill's `classes.yaml` (class name → `classDef`); nothing is styled inline, so the generated and the hand-drawn diagram use the same classes.
+The generator writes one Mermaid flowchart per diagram skill (§9.2) into `--out` (default `.esp-architecture/diagrams/`), each file named after its skill: `context-diagram.md`, `hardware-block-diagram.md`, `software-block-diagram.md`, `organigram.md`, `layering-diagram.md`. It reads the brief's `world.yaml` for the system, context and hardware, and the manifest for the design. Styles come only from each skill's `classes.yaml` (class name → `classDef`); nothing is styled inline except the badges of shared blocks (SWB-15), so the generated and the hand-drawn diagram use the same classes. A shared block gets no lines: it shows its badge before its name, and each block that depends on it shows the badge on a line under its name.
 
 | Diagram | Drawn from | Shows |
 |---|---|---|

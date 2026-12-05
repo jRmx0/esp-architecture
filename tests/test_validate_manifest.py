@@ -86,6 +86,13 @@ class Rejects(unittest.TestCase):
         self.assertEqual(validate(m(a=lambda d: d["subsystems"][0].update({"class": "owner"}))), [])
         self.check(m(a=lambda d: d["subsystems"][0].update({"class": "fancy"})), "class fancy is not in")
 
+    def test_shared_block_needs_class_and_badge(self):
+        shared = lambda **kw: m(a=lambda d: d["subsystems"][0].update(kw))
+        self.assertEqual(validate(shared(**{"class": "shared_1", "badge": "C"})), [])
+        self.check(shared(**{"class": "shared_1"}), "needs both a shared_N class and a badge")
+        self.check(shared(badge="C"), "needs both a shared_N class and a badge")
+        self.check(shared(**{"class": "shared_1", "badge": "c"}), "does not match")
+
     def test_aspects(self):
         ok = {"device": "flash", "bus": "spi2", "title": "storage", "names": ["settings", "images"]}
         self.assertEqual(validate(m(a=lambda d: d.update(aspects=[ok]))), [])

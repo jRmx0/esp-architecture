@@ -27,7 +27,7 @@ def norm(text):
     """A label as (title, lines): tags dropped, <br/> a space in the title and a line break after <hr/>."""
     text = re.sub(r"#(\d+);", lambda m: chr(int(m.group(1))), text.replace("#quot;", '"').replace("&nbsp;", " "))
     text = text.replace(" ", " ")
-    text = re.sub(r"</?(?:b|i|strong|em|small)>", "", text)
+    text = re.sub(r"</?(?:b|i|strong|em|small|span|div)(?:\s[^>]*)?>", "", text)  # span, div: SWB-15 badges
     title, rest = (re.split(r"<hr\s*/?>", text, maxsplit=1) + [""])[:2]
     title = " ".join(re.sub(r"<br\s*/?>", " ", title).split())  # split() also turns no-break spaces into spaces
     lines = tuple(" ".join(l.split()) for l in re.split(r"<br\s*/?>", rest) if l.strip())

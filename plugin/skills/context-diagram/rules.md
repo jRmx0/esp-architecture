@@ -18,9 +18,15 @@ Each actor of `brief/world.yaml` is one box with its name only: a person, a syst
 **Why:** Names are enough to read relationships; descriptions stay in the brief, where they can change without redrawing.
 
 ### CTX-04 Lines are flows
-A line joins two parties that exchange something, the device or two actors. It points the way the flow goes, and carries a short label of what flows. Flows both ways between two parties share one double-headed line, its label marking each direction (`↓`, `↑`). A flow between two actors is drawn when the device's use depends on it.
+A line joins two parties that exchange something, the device or two actors. It points the way the flow goes, and carries a short label of what flows. A flow between two actors is drawn when the device's use depends on it.
 
-**Why:** Inputs and outputs, to the users and to the system at large, are what the diagram is for; one line per pair keeps it readable.
+Flows both ways between two parties share one double-headed line, `a <-- "..." --> b`. Its label has two parts, separated by `<hr>`: first the `↓` part, the flow from the upper box to the lower one, then the `↑` part. In a left-to-right diagram the parts are `→` (from the left box) and then `←`. Inside a part, a long list wraps with `<br>`:
+
+```
+autopilot <-- "↓ modem bytes, pin commands,<br>flow control, link version<hr>↑ modem bytes, modem status,<br>flow control, link version,<br>counters, logs" --> gw
+```
+
+**Why:** Inputs and outputs, to the users and to the system at large, are what the diagram is for; one line per pair keeps it readable, and the separated parts, the downward one first, read in the same order as the diagram.
 
 ### CTX-05 Only what the brief says
 Every box and line comes from the brief: `context` in `world.yaml`, checked against the scenarios in `brief.md`. A party or flow the scenarios need but the brief lacks becomes an open question, never an invented box.

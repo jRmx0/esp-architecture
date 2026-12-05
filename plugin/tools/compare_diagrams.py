@@ -19,7 +19,7 @@ SHAPE = r'(?:\(\[|\[\[|\[\(|\(\(|\{\{|\[/|\[\\|\[|\(|\{|>)'
 CLOSE = r'(?:\]\)|\]\]|\)\]|\)\)|\}\}|/\]|\\\]|\]|\)|\})'
 NODE = re.compile(rf'([A-Za-z_][\w-]*)\s*(?:{SHAPE}\s*(?:"((?:[^"\\]|\\.)*)"|([^\]\)\}}"]*?))\s*{CLOSE})?(?::::([\w,]+))?')
 LINK = re.compile(r'\s*(<-->|<-\.->|---|-->|-\.->|-\.-|==>|===|--x|--o|~~~)\s*(?:\|([^|]*)\|)?\s*')
-TEXT_LINK = re.compile(r'\s*(?<![-.=<])--\s+([^-][^>]*?)\s+(-->|---)\s*')
+TEXT_LINK = re.compile(r'\s*(<?)(?<![-.=])--\s+("[^"]*"|[^-"][^>]*?)\s+(-->|---)\s*')
 UNDIRECTED = {"---", "-.-", "===", "<-->", "<-.->"}
 
 
@@ -62,7 +62,7 @@ def parse(src):
             for i in m.group(1).split(","):
                 classes.setdefault(i, set()).update(m.group(2).split(","))
             continue
-        line = TEXT_LINK.sub(lambda t: f" {t.group(2)}|{t.group(1)}| ", line)
+        line = TEXT_LINK.sub(lambda t: f" {t.group(1)}{t.group(3)}|{t.group(2)}| ", line)
         pos, prev, op = 0, None, None
         while pos < len(line):
             n = NODE.match(line, pos)
@@ -78,7 +78,8 @@ def parse(src):
             lk = LINK.match(line, pos)
             if not lk:
                 break
-            op, pos = (lk.group(1), " ".join(norm((lk.group(2) or "").strip().strip('"'))[0].split())), lk.end()
+            t, l = norm((lk.group(2) or "").strip().strip('"'))
+            op, pos = (lk.group(1), " / ".join(filter(None, (t, " ".join(l))))), lk.end()  # both parts of a two-way label
 
     pads = {i for i, (t, l) in labels.items() if not t and not l}
 

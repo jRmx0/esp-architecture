@@ -255,11 +255,10 @@ TITLES = {"context-diagram": "Context diagram", "hardware-block-diagram": "Hardw
 def render(w, m, src):
     """{diagram: file text}."""
     org, shared = organigram(m)
-    hw_text = w.get("hardware", {}).get("description")
     bodies = {
         "context-diagram": ("The device and the world around it.", context(w)),
-        "hardware-block-diagram": ("The processor and the devices it talks to directly, one line per bus or radio."
-                                   + (f" {hw_text}" if hw_text else ""), hardware(w)),
+        "hardware-block-diagram": ("The processor and the devices it talks to directly, one line per bus or radio.",
+                                   hardware(w)),
         "software-block-diagram": ("From the hardware to the product function.", software(w, m)),
         "organigram": ("Who directs whom, from the top down (`depends_on`)."
                        + (f" Shared, more than one boss: {', '.join(shared)}." if shared else ""), org + tasks(m)),

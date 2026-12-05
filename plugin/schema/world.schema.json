@@ -110,7 +110,7 @@
           "minLength": 1
         },
         "description": {
-          "description": "What the processor or module has inside (e.g. integrated flash and PSRAM); shown in the text above the block diagram, not in it.",
+          "description": "What the processor or module has inside (e.g. integrated flash and PSRAM); not drawn in the block diagram.",
           "type": "string",
           "minLength": 1
         },

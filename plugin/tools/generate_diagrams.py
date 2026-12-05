@@ -12,6 +12,7 @@ hand-drawn draft of the same name by compare_diagrams.py. Styles come only from 
 import argparse
 import math
 import pathlib
+import re
 import sys
 
 import yaml
@@ -54,6 +55,15 @@ def styled(diagram, assigned):
         if assigned.get(c):
             out += [f"  classDef {c} {d['style']}", f"  class {','.join(dict.fromkeys(assigned[c]))} {c}"]
     return out
+
+
+def badges(m):
+    """SWB-15: shared subsystem id -> its badge, a circled letter in its shared class's color, in class order."""
+    defs = classes("software-block-diagram")
+    shared = sorted((s for s in m["subsystems"] if s.get("class", "").startswith("shared_")),
+                    key=lambda s: list(defs).index(s["class"]))
+    color = lambda s: re.search(r"stroke:(#\w+)", defs[s["class"]]["style"]).group(1)
+    return {s["id"]: f"<span style='color:{color(s)}'>{chr(0x24B6 + ord(s['badge']) - ord('A'))}</span>" for s in shared}
 
 
 def fence(lines):
@@ -165,6 +175,21 @@ def software(w, m):
             cls["device"].append(gid)
             edges.append((gid, node(g["bus"])))
         out.append("  end")
+    sub = {c["id"]: c["subsystem"] for c in m["components"]}
+    marks = badges(m)
+    uses = {s["id"]: [b for b in marks if b != s["id"] and any(sub.get(d) == b for c in m["components"]
+                                                                if c["subsystem"] == s["id"] for d in c.get("depends_on", []))]
+            for s in m["subsystems"]}
+
+    def title(s, container):
+        """The block's name, its own badge before it, the badges of the shared blocks it uses on a line under it."""
+        name = s.get("name", s["id"])
+        name = f"{marks[s['id']]} {name}" if s["id"] in marks else name
+        if not uses[s["id"]]:
+            return name
+        name += "<br/>" + " ".join(marks[b] for b in uses[s["id"]])
+        return f"<div style='text-align:center'>{name}</div>" if container else name
+
     out.append(f"  subgraph cpu_box[{label(hw.get('processor', w['system']['name']))}]")
     out += [f"    {node(b['id'])}[{label(tag(b))}]" for b in buses]
     cls["bus"] = [node(b["id"]) for b in buses]
@@ -173,21 +198,21 @@ def software(w, m):
         if s.get("class"):
             cls.setdefault(s["class"], []).append(node(s["id"]))
         if len(comps) == 1:
-            out.append(f"    {node(s['id'])}[{box(s.get('name', s['id']), comps[0].get('lines', ()))}]")
+            out.append(f"    {node(s['id'])}[{box(title(s, False), comps[0].get('lines', ()))}]")
             continue
-        out.append(f"    subgraph {node(s['id'])}[{label(s.get('name', s['id']))}]")
+        out.append(f"    subgraph {node(s['id'])}[{label(title(s, True))}]")
         out += [f"      {node(c['id'])}[{box(c.get('name', c['id']), c.get('lines', ()))}]" for c in comps]
         cells, pads = grid([node(c["id"]) for c in comps], "      ")
         out += cells
         cls.setdefault("pad", []).extend(pads)
         out.append("    end")
     out.append("  end")
-    sub = {c["id"]: c["subsystem"] for c in m["components"]}
     for c in m["components"]:
         for h in c.get("hardware", []):
             edges += [(node(b), node(c["subsystem"])) for b in dev_buses.get(h, [h])]
     edges += [tuple(sorted((node(sub[c["id"]]), node(sub[d]))))
-              for c in m["components"] for d in c.get("depends_on", []) if d in sub and sub[d] != sub[c["id"]]]
+              for c in m["components"] for d in c.get("depends_on", [])
+              if d in sub and sub[d] != sub[c["id"]] and not {sub[d], sub[c["id"]]} & set(marks)]  # SWB-15: no lines
     out += [f"  {a} --- {b}" for a, b in dict.fromkeys(edges)]
     return fence(out + styled("software-block-diagram", cls))
 

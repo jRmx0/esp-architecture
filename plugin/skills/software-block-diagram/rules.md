@@ -23,7 +23,7 @@ Each shared bus has exactly one driver, and all its communication boxes connect 
 **Why:** One owner controls access, so contention is handled in one place.
 
 ### SWB-05 Lines
-A line means that two boxes belong next to each other, because one uses the other directly. It has no arrow and no label, and does not tell data from control.
+A line means that two boxes belong next to each other, because one uses the other directly. It has no arrow and no label, and does not tell data from control. A shared block (SWB-15) has no lines: badges stand for them.
 
 **Why:** In a drawn diagram lines replace position; direction and who calls whom are the organigram's job.
 
@@ -58,7 +58,7 @@ A block inside a block belongs to the block that creates and writes it. Other bl
 **Why:** One writer per piece of state keeps ownership clear and the interfaces narrow.
 
 ### SWB-12 Classes
-Communication boxes are `bus`, drivers `driver`, system drivers `system_driver`, outer blocks that own inner blocks `owner` (a driver that owns inner blocks: `owner_driver`), device boxes and their aspects `device`, empty layout cells `pad`. Other blocks have no class. Boxes are styled only through this skill's `classes.yaml`; a new kind of box gets a new class there, never an inline style.
+Communication boxes are `bus`, drivers `driver`, system drivers `system_driver`, outer blocks that own inner blocks `owner` (a driver that owns inner blocks: `owner_driver`), device boxes and their aspects `device`, empty layout cells `pad`. Other blocks have no class. Shared blocks are `shared_1`, `shared_2`, ... (SWB-15). Boxes are styled only through this skill's `classes.yaml`; a new kind of box gets a new class there, never an inline style. The only inline styles are the two parts of SWB-15 that a class cannot reach: the badge `<span style='color:...'>` in the color of its shared class, and the `<div style='text-align:center'>` around a container title that has a badge line.
 
 **Why:** The same class gives the same look in the hand-drawn and the generated diagram, so the two can be compared.
 
@@ -71,3 +71,8 @@ Blocks inside a block sit in a grid of two rows; an odd count leaves one empty `
 Devices and connections come from `hardware` and the radio links in `brief/world.yaml`; product functions from the brief's requirements and scenarios. A fact the diagram needs but the brief lacks becomes an open question. How the blocks are cut is design: agree it with the developer and record a design decision when it was a real choice.
 
 **Why:** The brief is the ground truth; a diagram that adds facts would split it into two.
+
+### SWB-15 Shared blocks
+A shared block is a block that nearly every other block uses, such as counters, a log or a task check. It is drawn with no lines to its users. It gets the next free shared class (`shared_1`, `shared_2`, ...), which gives it its own color and a dotted border, and a badge: one circled capital letter in that color, from a word of its name (Ⓒ counters, Ⓛ log, Ⓦ for a task check that feeds the watchdog). The badge stands before the shared block's name: `<span style='color:#d29922'>Ⓒ</span> counters`. Every block that uses a shared block shows that badge on a line of its own under its name, badges in the order of their classes and one space apart. A box puts the line after a `<br/>`; a container wraps its whole title in `<div style='text-align:center'>...</div>`, because Mermaid aligns a container's second title line to the left. A shared block that uses another shared block shows that badge under its name too. In the manifest, the shared subsystem has the shared `class` and its `badge` letter.
+
+**Why:** Lines to a block that everything uses cross the whole diagram and hide the lines that matter; a colored badge keeps the use visible without the tangle.

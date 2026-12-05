@@ -75,6 +75,11 @@
             "description": "Its class in the software block diagram, from plugin/skills/software-block-diagram/classes.yaml (driver, system_driver, owner, owner_driver, ...).",
             "$ref": "#/$defs/id"
           },
+          "badge": {
+            "description": "A shared block's badge letter (SWB-15), shown circled in its shared class's color. Only with a shared_N class, and required by one.",
+            "type": "string",
+            "pattern": "^[A-Z]$"
+          },
           "description": {
             "type": "string",
             "minLength": 1

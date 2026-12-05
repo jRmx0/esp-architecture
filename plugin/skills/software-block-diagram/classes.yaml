@@ -18,6 +18,15 @@ owner_driver:
 device:
   style: "fill:none,stroke:#888"
   use: A device outside the processor, and its aspects.
+shared_1:
+  style: "stroke:#d29922,stroke-width:2px,stroke-dasharray:3 3"
+  use: The first shared block (SWB-15); its badge is this color.
+shared_2:
+  style: "stroke:#a371f7,stroke-width:2px,stroke-dasharray:3 3"
+  use: The second shared block (SWB-15).
+shared_3:
+  style: "stroke:#db61a2,stroke-width:2px,stroke-dasharray:3 3"
+  use: The third shared block (SWB-15).
 pad:
   style: "fill:none,stroke:none"
   use: An empty cell that keeps a grid of two rows.

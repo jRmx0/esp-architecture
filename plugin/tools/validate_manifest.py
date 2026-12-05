@@ -57,6 +57,13 @@ def validate(manifest, world=None):
     known = set(yaml.safe_load(BLOCK_CLASSES.read_text(encoding="utf-8")))
     errors += [f"subsystem {s['id']}: class {s['class']} is not in the software block diagram's classes.yaml"
                for s in manifest["subsystems"] if s.get("class") and s["class"] not in known]
+    shared = [s for s in manifest["subsystems"] if s.get("class", "").startswith("shared_") or "badge" in s]
+    for s in shared:
+        if not s.get("class", "").startswith("shared_") or "badge" not in s:
+            errors.append(f"subsystem {s['id']}: a shared block needs both a shared_N class and a badge (SWB-15)")
+    for key in ("class", "badge"):
+        values = [s.get(key) for s in shared if s.get(key)]
+        errors += [f"{key} {v}: used by more than one shared block (SWB-15)" for v in sorted({v for v in values if values.count(v) > 1})]
     for a in manifest.get("aspects", []):
         where = f"aspects {a['device']}/{a['bus']}"
         if a["device"] not in dev_buses:

@@ -124,6 +124,25 @@ class Render(unittest.TestCase):
             gd.render(WORLD, m, "x")
 
 
+    def test_shared_block_badges_no_lines(self):
+        m = copy.deepcopy(FULL)
+        m["subsystems"].append({"id": "cnt", "name": "counters", "class": "shared_1", "badge": "C", "description": "counts"})
+        m["components"].append({"id": "counters", "subsystem": "cnt", "layer": "app", "description": "counts"})
+        for c in m["components"]:
+            if c["id"] in ("flash", "main"):
+                c.setdefault("depends_on", []).append("counters")
+        text = mermaid(gd.render(WORLD, m, "x")["software-block-diagram"])
+        c = "<span style='color:#d29922'>Ⓒ</span>"
+        self.assertIn(f'n_cnt["{c} counters"]', text)
+        self.assertIn(f'n_store["flash driver<br/>{c}<hr/>read<br/>write"]', text)  # a box: badge line after <br/>
+        self.assertIn(f'subgraph n_core["<div style=\'text-align:center\'>core<br/>{c}</div>"]', text)  # a container: centered
+        self.assertNotRegex(text, r"n_cnt\s*---|---\s*n_cnt")
+        self.assertIn("class n_cnt shared_1", text)
+        boxes, _ = cd.parse(text)
+        self.assertEqual(boxes[(("ESP32", ()), ("Ⓒ counters", ()))], {"shared_1"})
+        self.assertIn((("ESP32", ()), ("core Ⓒ", ())), boxes)  # compare_diagrams drops the span and div tags
+
+
 class Compare(unittest.TestCase):
     def test_same_graph_matches_whatever_the_ids_layout_and_breaks(self):
         drawn = ('flowchart TD\n  subgraph x["A"]\n    a["one<br/>two"]\n    p[" "]\n    a ~~~ p\n  end\n'

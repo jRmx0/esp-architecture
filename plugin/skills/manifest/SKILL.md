@@ -18,6 +18,7 @@ Turns the hand-drawn diagrams into architecture as code. The drafts in `.esp-arc
 | Draft | Manifest |
 |---|---|
 | Software block diagram: a block in the processor | a `subsystem`, with `name` (its label) and `class` (its class in the draft) |
+| a shared block (SWB-15) | a `subsystem` with its `shared_N` class and its `badge` letter; its users have a `depends_on` on it, though the draft has no line |
 | a block's inner blocks | its `components`, each with `name`; a block drawn as one box is a subsystem with one component |
 | lines in a box, under a separator | the component's `lines` |
 | a device's aspect group | an `aspects` entry: `device`, `bus`, `names`, and `title` when more than one |

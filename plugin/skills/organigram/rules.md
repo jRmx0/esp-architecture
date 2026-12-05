@@ -33,6 +33,6 @@ The boxes come from the software block diagram; the order of control from the br
 **Why:** The brief is the ground truth; a diagram that adds facts would split it into two.
 
 ### ORG-07 Style by class
-Boxes are styled only through the classes in this skill's `classes.yaml`: `main`, `driver`, `bus`, `shared`; other boxes have none. A new kind of box gets a new class there, never an inline style.
+Boxes are styled only through the classes in this skill's `classes.yaml`: `main`, `driver`, `bus`, `shared`, `owner`, `owner_driver`; other boxes have none. A new kind of box gets a new class there, never an inline style.
 
 **Why:** The same class gives the same look in the hand-drawn and the generated diagram, so the two can be compared.

@@ -109,6 +109,14 @@ class Render(unittest.TestCase):
         self.assertIn("class n_flash shared", text)
         self.assertIn("| `ui_task` | ui | 3 | 4096 |", self.files["organigram"])
 
+    def test_organigram_owner_classes_match_software_blocks(self):
+        org, swb = gd.classes("organigram"), gd.classes("software-block-diagram")
+        for c in ("owner", "owner_driver"):
+            self.assertEqual(org[c]["style"], swb[c]["style"], c)
+        out = gd.styled("organigram", {"owner": ["n_ctr"], "owner_driver": ["n_mdrv"]})
+        self.assertIn(f"  classDef owner {org['owner']['style']}", out)
+        self.assertIn("  class n_mdrv owner_driver", out)
+
     def test_layering_is_a_flowchart(self):
         text = mermaid(self.files["layering-diagram"])
         self.assertTrue(text.startswith("flowchart TD"))

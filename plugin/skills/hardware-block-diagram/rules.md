@@ -8,7 +8,7 @@ The diagram shows the processor and the devices it talks to directly, and how ea
 **Why:** The physical parts come first and are the easiest to agree on; the software block diagram starts from them.
 
 ### HWB-02 One box for the processor
-The processor is one box, titled with the processor or module from `brief/world.yaml`, with the `processor` class. Nothing is drawn inside it. Flash the firmware stores data in is a device on its bus, even when it sits inside the module. PSRAM is not: the firmware uses it as plain memory, so say it in the text above the diagram.
+The processor is one box, titled with the processor or module from `brief/world.yaml`, with the `processor` class. Nothing is drawn inside it. Flash the firmware stores data in is a device on its bus, even when it sits inside the module. PSRAM is not, and it gets no box: the firmware uses it as plain memory.
 
 **Why:** Inside the processor is software, which belongs to the software block diagram. Flash the firmware stores data in needs code of its own, like any other device; memory used as plain RAM does not.
 

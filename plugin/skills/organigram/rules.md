@@ -13,17 +13,17 @@ The diagram shows who directs whom. An upper box gives orders to the boxes below
 **Why:** The whole system is one hierarchy; filling it from the top keeps each part under the part that needs it.
 
 ### ORG-03 The same boxes as the block diagram
-Boxes are the code boxes of the software block diagram (`draft/software-block-diagram.md`), with the same names; device boxes and aspects are not drawn. A part found here that the block diagram lacks is added there too: tell the developer, and update it with the software block diagram skill.
+Boxes are the code boxes of the software block diagram (`draft/software-block-diagram.md`), with the same names; device boxes and aspects are not drawn. A block that contains blocks there is a box that contains its parts here, styled `owner` (`owner_driver` when it is a driver). Things that every task does, such as feeding the watchdog or logging, are not boxes and get no arrows. A part found here that the block diagram lacks is added there too: tell the developer, and update it with the software block diagram skill.
 
 **Why:** Two views of the same parts show problems neither shows alone; different names would hide them.
 
 ### ORG-04 Arrows point down
-An arrow goes from the box that directs to the box it directs or uses. No arrow points up: a lower box that must tell an upper one something answers or reports through what the upper box offers.
+An arrow goes from the box that directs to the box it directs or uses. No arrow points up: a lower box that must tell an upper one something answers or reports through what the upper box offers. An arrow can start or end on a part inside an owner box, to show which part directs or is used. An arrow to the owner box means the owner as a whole.
 
 **Why:** The hierarchy is the control structure; an upward arrow is a dependency that couples the lower part to the upper one.
 
 ### ORG-05 Shared parts are marked
-A box directed by more than one box gets the `shared` class. For each one, the developer says how contention is avoided (one owner, a lock, a flag), or the conflict is a design question.
+A box directed by more than one box gets the `shared` class. Each part inside an owner box is judged on its own, by the arrows that end on it. For each one, the developer says how contention is avoided (one owner, a lock, a flag), or the conflict is a design question.
 
 **Why:** A part with two bosses gets conflicting orders; sharing is often needed, but it is a red flag that makes the system less robust.
 

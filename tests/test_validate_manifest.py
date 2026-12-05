@@ -62,6 +62,43 @@ class Valid(unittest.TestCase):
         self.assertEqual(vm.validate(load("architecture.yaml"), load("world.yaml")), [])
 
 
+def nested(d):
+    """core owns store, which holds flash_drv; ui directs store as a whole."""
+    d["subsystems"].append({"id": "store", "parent": "core", "description": "storage"})
+    d["components"][1]["subsystem"] = "store"
+    d["components"][0]["depends_on"] = ["store"]
+
+
+class Nesting(unittest.TestCase):
+    def test_nested_subsystem_is_valid(self):
+        self.assertEqual(validate(m(a=nested)), [])
+
+    def test_subsystem_dependency_expands_to_its_members(self):
+        d = m(a=nested, b=lambda d: d["subsystems"][1].update(depends_on=["ui"]))
+        self.assertEqual(vm.effective_deps(split(d)[0]), {"ui": ["flash_drv"], "flash_drv": ["ui"]})
+        errors = validate(d)
+        self.assertTrue(any("upward" in e for e in errors), errors)
+        self.assertTrue(any("dependency cycle" in e for e in errors), errors)
+
+    def test_owner_dependency_reaches_inner_components(self):
+        d = m(a=nested, b=lambda d: d["components"][0].pop("depends_on"),
+              c=lambda d: d["subsystems"].append({"id": "top", "description": "t", "depends_on": ["store"]}),
+              e=lambda d: d["components"][0].update(subsystem="top"))
+        self.assertEqual(vm.effective_deps(split(d)[0])["ui"], ["flash_drv"])
+
+    def test_undeclared_parent(self):
+        errors = validate(m(a=nested, b=lambda d: d["subsystems"][1].update(parent="ghost")))
+        self.assertIn("subsystem store: parent ghost is not declared", errors)
+
+    def test_parent_cycle(self):
+        errors = validate(m(a=nested, b=lambda d: d["subsystems"][0].update(parent="store")))
+        self.assertIn("subsystem core: parent cycle", errors)
+
+    def test_subsystem_undeclared_dependency(self):
+        errors = validate(m(a=nested, b=lambda d: d["subsystems"][1].update(depends_on=["ghost"])))
+        self.assertIn("subsystem store: depends on undeclared component or subsystem ghost", errors)
+
+
 class Rejects(unittest.TestCase):
     def check(self, manifest, fragment):
         errors = validate(manifest)
@@ -145,7 +182,7 @@ class Rejects(unittest.TestCase):
 
     def test_empty_subsystem(self):
         self.check(m(a=lambda d: d["subsystems"].append({"id": "radio", "description": "r"})),
-                   "subsystem radio: no component belongs to it")
+                   "subsystem radio: no component or inner subsystem belongs to it")
 
     def test_subsystem_id_unique_across_kinds(self):
         self.check(m(a=lambda d: d["subsystems"].append({"id": "ui", "description": "u"})), "component ui: id used twice")

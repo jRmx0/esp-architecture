@@ -74,6 +74,14 @@ class Violations(unittest.TestCase):
             self.assertEqual(p.violations(), {})
             self.assertEqual(p.run()[0], 0)
 
+    def test_dependency_on_a_subsystem_allows_its_members(self):
+        ui, flash = (dict(c) for c in MANIFEST["components"])
+        ui["depends_on"], flash["subsystem"] = ["store"], "store"
+        m = dict(MANIFEST, subsystems=MANIFEST["subsystems"] + [{"id": "store", "parent": "core", "description": "s"}],
+                 components=[ui, flash])
+        with Project(m) as p:
+            self.assertEqual(p.violations(), {})
+
     def test_undeclared_include_is_upward(self):
         with Project() as p:
             p.write("components/flash/flash.c", '#include "flash.h"\n\n#include "ui.h"\n')

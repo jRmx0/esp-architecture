@@ -30,6 +30,33 @@ def schema_errors(manifest):
     ]
 
 
+def chain(manifest, sid):
+    """A subsystem and its owners, inside out; stops at a parent cycle."""
+    parent, out = {s["id"]: s.get("parent") for s in manifest["subsystems"]}, []
+    while sid and sid not in out:
+        out.append(sid)
+        sid = parent.get(sid)
+    return out
+
+
+def members(manifest, sid):
+    """The components inside a subsystem, its inner subsystems' included."""
+    return [c["id"] for c in manifest["components"] if sid in chain(manifest, c["subsystem"])]
+
+
+def effective_deps(manifest):
+    """{component: components it may call}: its depends_on and its owners', a subsystem id expanded to its members."""
+    comps = {c["id"] for c in manifest["components"]}
+    subs = {s["id"]: s for s in manifest["subsystems"]}
+    out = {}
+    for c in manifest["components"]:
+        ds = c.get("depends_on", []) + [d for s in chain(manifest, c["subsystem"]) if s in subs
+                                         for d in subs[s].get("depends_on", [])]
+        out[c["id"]] = list(dict.fromkeys(x for d in ds for x in ([d] if d in comps else members(manifest, d))
+                                          if x != c["id"]))
+    return out
+
+
 def validate(manifest, world=None):
     """Return a list of error strings; empty means valid. world: the brief's world.yaml, for the hardware."""
     errors = schema_errors(manifest)
@@ -82,13 +109,25 @@ def validate(manifest, world=None):
             if t["component"] not in comps:
                 errors.append(f"{kind[:-1]} {t['id']}: component {t['component']} is not declared")
 
-    used = {c["subsystem"] for c in manifest["components"]}
+    used = {c["subsystem"] for c in manifest["components"]} | {s.get("parent") for s in manifest["subsystems"]}
     errors += [f"component {c['id']}: subsystem {c['subsystem']} is not declared"
                for c in manifest["components"] if c["subsystem"] not in subsystems]
-    errors += [f"subsystem {s}: no component belongs to it" for s in subsystems if s not in used]
+    errors += [f"subsystem {s}: no component or inner subsystem belongs to it" for s in subsystems if s not in used]
+    for s in manifest["subsystems"]:
+        p = s.get("parent")
+        if p is not None and p not in subsystems:
+            errors.append(f"subsystem {s['id']}: parent {p} is not declared")
+        elif p is not None and s["id"] in chain(manifest, p):
+            errors.append(f"subsystem {s['id']}: parent cycle")
+        for dep in s.get("depends_on", []):
+            if dep == s["id"]:
+                errors.append(f"subsystem {s['id']}: depends on itself")
+            elif dep not in comps and dep not in subsystems:
+                errors.append(f"subsystem {s['id']}: depends on undeclared component or subsystem {dep}")
 
     rank = {l: i for i, l in enumerate(layers)}  # 0 = top
     sideways = manifest.get("allow_sideways", True)
+    eff = effective_deps(manifest)
     for c in manifest["components"]:
         if c["layer"] not in rank:
             errors.append(f"component {c['id']}: layer {c['layer']} is not declared")
@@ -99,35 +138,34 @@ def validate(manifest, world=None):
         for dep in c.get("depends_on", []):
             if dep == c["id"]:
                 errors.append(f"component {c['id']}: depends on itself")
-            elif dep not in comps:
+            elif dep not in comps and dep not in subsystems:
                 errors.append(f"component {c['id']}: depends on undeclared component {dep}")
-            elif comps[dep]["layer"] in rank:
+        for dep in eff[c["id"]]:
+            if comps[dep]["layer"] in rank:
                 here, there = rank[c["layer"]], rank[comps[dep]["layer"]]
                 if there < here:
                     errors.append(f"component {c['id']} ({c['layer']}) depends on {dep} ({comps[dep]['layer']}): upward")
                 elif there == here and not sideways:
                     errors.append(f"component {c['id']} depends on {dep}: same layer, allow_sideways is false")
 
-    errors += [f"dependency cycle: {' -> '.join(cyc)}" for cyc in _cycles(comps)]
+    errors += [f"dependency cycle: {' -> '.join(cyc)}" for cyc in _cycles(eff)]
     return errors
 
 
-def _cycles(comps):
-    """One representative path per cycle found by DFS over depends_on."""
+def _cycles(deps):
+    """One representative path per cycle found by DFS over {component: components it calls}."""
     found, state = [], {}  # state: 1 = on stack, 2 = done
 
     def visit(node, path):
         state[node] = 1
-        for dep in comps[node].get("depends_on", []):
-            if dep not in comps:
-                continue
+        for dep in deps[node]:
             if state.get(dep) == 1:
                 found.append(path[path.index(dep):] + [dep])
             elif dep not in state:
                 visit(dep, path + [dep])
         state[node] = 2
 
-    for c in comps:
+    for c in deps:
         if c not in state:
             visit(c, [c])
     return found

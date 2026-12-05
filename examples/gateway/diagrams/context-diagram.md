@@ -12,11 +12,11 @@ flowchart TD
   n_autopilot["autopilot"]
   n_installer["installer"]
   n_operator["operator"]
-  n_system <-->|"↓ state, telemetry<br/>↑ commands, firmware"| n_rmx_server
-  n_system <-->|"↓ GGA<br/>↑ RTCM"| n_ntrip_caster
-  n_system <-->|"↓ corrections, frames<br/>↑ frames, GGA"| n_autopilot
-  n_installer -->|"certificate"| n_system
-  n_operator -->|"commands"| n_rmx_server
+  n_system <-- "↓ state, telemetry<hr/>↑ commands, firmware" --> n_rmx_server
+  n_system <-- "↓ GGA<hr/>↑ RTCM" --> n_ntrip_caster
+  n_system <-- "↓ corrections, frames<hr/>↑ frames, GGA" --> n_autopilot
+  n_installer -- "certificate" --> n_system
+  n_operator -- "commands" --> n_rmx_server
   classDef subject stroke-width:3px
   class n_system subject
   classDef person fill:none,stroke:#888

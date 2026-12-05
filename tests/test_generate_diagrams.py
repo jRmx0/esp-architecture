@@ -66,10 +66,19 @@ class Render(unittest.TestCase):
 
     def test_context_merges_both_ways_and_escapes_quotes(self):
         text = mermaid(self.files["context-diagram"])
-        self.assertIn('n_user <-->|"↓ says #quot;hi#quot;<br/>↑ beeps"| n_system', text)
+        self.assertIn('n_user <-- "↓ says #quot;hi#quot;<hr/>↑ beeps" --> n_system', text)
         self.assertIn('n_cloud["Cloud"]', text)
         self.assertIn("class n_system subject", text)
         self.assertIn("class n_cloud system", text)
+
+    def test_context_two_way_label_wraps_each_part(self):
+        w = {"system": {"name": "gw"}, "context": {"actors": [{"id": "ap", "name": "autopilot", "kind": "device"}],
+             "flows": [{"from": "ap", "to": "system", "data": "modem bytes, pin commands, flow control, link version"},
+                       {"from": "system", "to": "ap", "data": "modem bytes, modem status"},
+                       {"from": "system", "to": "ap", "data": "flow control, link version, counters, logs"}]}}
+        self.assertIn('n_ap <-- "↓ modem bytes, pin commands,<br/>flow control, link version<hr/>'
+                      '↑ modem bytes, modem status,<br/>flow control, link version,<br/>counters, logs" --> n_system',
+                      gd.context(w))
 
     def test_hardware_devices_and_shared(self):
         text = mermaid(self.files["hardware-block-diagram"])
@@ -122,6 +131,13 @@ class Compare(unittest.TestCase):
         made = ('flowchart TD\n  n_b["B<hr/>c<br/>d"]\n  subgraph n_x["A"]\n    n_a["one two"]\n  end\n'
                 '  n_a --- n_b\n  classDef drv stroke:red\n  class n_b drv\n')
         self.assertEqual(cd.compare(cd.parse(drawn), cd.parse(made)), [])
+
+    def test_two_way_label_drawn_by_hand_matches_generated(self):
+        drawn = 'flowchart TD\n  a["A"] <-- "↓ x, y,<br>z<hr>↑ w" --> b["B"]\n'
+        made = 'flowchart TD\n  n_a["A"]\n  n_b["B"]\n  n_a <-- "↓ x, y, z<hr/>↑ w" --> n_b\n'
+        self.assertEqual(cd.parse(drawn)[1], {("<-->", (("A", ()),), (("B", ()),), "↓ x, y, z / ↑ w")})
+        self.assertEqual(cd.compare(cd.parse(drawn), cd.parse(made)), [])
+        self.assertNotEqual(cd.compare(cd.parse(drawn), cd.parse(made.replace("↑ w", "↑ v"))), [])
 
     def test_differences_are_listed(self):
         drawn = 'flowchart TD\n  a["A"] --- b["B"]\n  class a x\n'

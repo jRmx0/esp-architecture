@@ -101,7 +101,7 @@ The generator writes one Mermaid flowchart per diagram skill (§9.2) into `--out
 
 | Diagram | Drawn from | Shows |
 |---|---|---|
-| Context | `system`, `context` | The device as one box (`subject`), each actor a box with its name and the class of its kind; flows top down in the order they first name each party, both ways between two parties on one double arrow marked `↓` and `↑` |
+| Context | `system`, `context` | The device as one box (`subject`), each actor a box with its name and the class of its kind; flows top down in the order they first name each party, both ways between two parties on one double arrow whose label is the `↓` part, then `<hr/>` and the `↑` part, each wrapped at commas |
 | Hardware block | `hardware` | The processor as one box (`processor`), each device it talks to directly outside it (`device`), one line per bus or radio labelled with its peripheral; devices on a shared bus are `shared` (GPIO, ADC and PWM exempt) |
 | Software block | `hardware`, `aspects`, `subsystems`, `components` | Devices outside the processor, each holding its aspect groups; in the processor the communication boxes (`bus`) and one box per subsystem with its class, a container of its components in a grid of two rows when it has several; lines from aspect to bus, from bus to the subsystem whose components drive it, and between subsystems whose components depend on each other |
 | Organigram | `components`, `depends_on`, `tasks`, `isrs` | One arrow per dependency, from the one that directs; `main`, drivers (components of a driver subsystem) and `shared` (more than one boss) marked; a task table follows |

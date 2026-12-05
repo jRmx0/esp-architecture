@@ -74,9 +74,22 @@ def tag(bus):
     return bus.get("peripheral", bus["kind"].upper())
 
 
+def wrap(text, width=30):
+    """A comma-separated list as lines of about `width` characters, broken only after a comma."""
+    out = []
+    for item in text.split(", "):
+        if out and len(out[-1]) + 2 + len(item) <= width:
+            out[-1] += ", " + item
+        else:
+            if out:
+                out[-1] += ","
+            out.append(item)
+    return "<br/>".join(out)
+
+
 def context(w):
     """The device as one box and the parties around it, top down in the order the flows first name them;
-    flows both ways between two parties share one double arrow."""
+    flows both ways between two parties share one double arrow, its label the ↓ part, <hr/>, the ↑ part."""
     ctx = w.get("context", {})
     out = ["flowchart TD", f"  {node('system')}[{label(w['system']['name'])}]"]
     cls = {"subject": [node("system")]}
@@ -91,13 +104,15 @@ def context(w):
         pair = (f["from"], f["to"]) if down else (f["to"], f["from"])
         pairs.setdefault(pair, ([], []))[0 if down else 1].append(f.get("data"))
     for (upper, lower), (down, up) in pairs.items():
+        dn, un = ", ".join(d for d in down if d), ", ".join(d for d in up if d)
         if down and up:
-            lines = [f"{mark} {d}" for mark, ds in (("↓", down), ("↑", up)) for d in ds if d]
-            a, arrow, b = upper, "<-->", lower
+            text = "<hr/>".join(wrap(f"{mark} {d}") for mark, d in (("↓", dn), ("↑", un)) if d)
+            a, start, b = upper, "<--", lower
         else:
-            lines = [d for d in down or up if d]
-            a, arrow, b = (upper, "-->", lower) if down else (lower, "-->", upper)
-        out.append(f"  {node(a)} {arrow}{'|' + label(*lines) + '|' if lines else ''} {node(b)}")
+            text = wrap(dn or un)
+            a, start, b = (upper, "--", lower) if down else (lower, "--", upper)
+        link = f"{start} {label(text)} -->" if text else start + ">"
+        out.append(f"  {node(a)} {link} {node(b)}")
     return fence(out + styled("context-diagram", cls))
 
 

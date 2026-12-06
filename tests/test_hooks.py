@@ -27,9 +27,10 @@ class Hooks(unittest.TestCase):
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(text, encoding="utf-8")
 
-    def hook(self, event, file_path=None, **env):
+    def hook(self, event, file_path=None, stop_hook_active=False, **env):
         """The decision the hook prints, or None."""
-        data = {"cwd": str(self.project), "tool_input": {"file_path": str(self.project / file_path)} if file_path else {}}
+        data = {"cwd": str(self.project), "stop_hook_active": stop_hook_active,
+                "tool_input": {"file_path": str(self.project / file_path)} if file_path else {}}
         base = {k: v for k, v in os.environ.items() if k != "ESP_ARCHITECTURE_HOOKS"}
         env = {**base, "CLAUDE_PROJECT_DIR": str(self.project), **env}
         p = subprocess.run([sys.executable, str(HOOK), event], input=json.dumps(data), env=env,
@@ -61,6 +62,25 @@ class Hooks(unittest.TestCase):
         (self.project / ".esp-architecture/diagrams/organigram.md").unlink()
         d = self.hook("stop")
         self.assertIn("generate_diagrams.py --check", d["reason"])
+
+    def test_stop_blocks_only_once(self):
+        self.forbidden_include()
+        self.assertIsNone(self.hook("stop", stop_hook_active=True))
+
+    def git(self, *args):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=self.project,
+                       check=True, capture_output=True)
+
+    def test_stop_skips_a_clean_git_tree(self):
+        self.forbidden_include()
+        self.git("init", "-q")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "x")
+        self.assertIsNone(self.hook("stop"))
+        self.write("README.md", "outside the checked folders\n")
+        self.assertIsNone(self.hook("stop"))
+        self.write("main/ui.h", "void ui_show(void);\n")
+        self.assertEqual(self.hook("stop")["decision"], "block")
 
     def test_edit_outside_the_code_is_not_checked(self):
         self.forbidden_include()

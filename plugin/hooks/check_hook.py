@@ -4,7 +4,8 @@ usage: python check_hook.py post|stop   (the hook input JSON on stdin)
 
 post  after an Edit or Write of a file in main/ or components/: report check_architecture.py violations.
 stop  before the agent ends its turn: block the end while check_architecture.py or
-      generate_diagrams.py --check fails.
+      generate_diagrams.py --check fails. Blocks once per stop (not when stop_hook_active), and only
+      when git shows changes under main/, components/ or .esp-architecture/ (always outside git).
 Missing components are not a problem. Does nothing in a project without
 .esp-architecture/manifest/architecture.yaml, or when ESP_ARCHITECTURE_HOOKS=off.
 Prints the hook's JSON decision on stdout when it blocks; nothing otherwise.
@@ -23,6 +24,16 @@ def run(tool, project, *args):
     p = subprocess.run([sys.executable, str(TOOLS / tool), "--project", str(project), *args],
                        capture_output=True, text=True)
     return p.returncode, (p.stdout + p.stderr).strip()
+
+
+def code_changed(project):
+    """False only when git reports a clean tree under the checked folders; True outside a git repo."""
+    try:
+        p = subprocess.run(["git", "status", "--porcelain", "--", "main", "components", ".esp-architecture"],
+                           cwd=project, capture_output=True, text=True)
+    except OSError:
+        return True
+    return p.returncode != 0 or bool(p.stdout.strip())
 
 
 def decide(event, data, env):
@@ -48,6 +59,9 @@ def decide(event, data, env):
         return {"decision": "block",
                 "reason": f"esp-architecture: the code breaks the architecture. Fix it, or change the "
                           f"architecture through the skills.\n{out}"}
+    # The agent saw the report on the first block; blocking again loops when it cannot fix it alone.
+    if data.get("stop_hook_active") or not code_changed(project):
+        return None
     failures = []
     for tool, args in (("check_architecture.py", ()), ("generate_diagrams.py", ("--check",))):
         code, out = run(tool, project, *args)

@@ -60,6 +60,11 @@ The plugin has two Claude Code hooks, in `plugin/hooks/`. They work only in a pr
 - After the agent edits or writes a file in `main/` or `components/`, the hook runs `check_architecture.py`. If it finds a violation, the agent gets the report right after the edit.
 - Before the agent ends its turn, the hook runs `check_architecture.py` and `generate_diagrams.py --check`. If either fails, the agent cannot end the turn and gets the report.
 
+The hook before the end of the turn has two limits:
+
+- It blocks once. The agent continues with the report. If the agent tries to end the turn again, the hook lets it, because some problems need the developer. An example is diagrams that a different plugin version generated.
+- It runs only if `git status` shows changes (staged, unstaged or untracked) under `main/`, `components/` or `.esp-architecture/`. A session that changed none of them is not blocked. Outside a git repository, it always runs.
+
 The hooks run the tools of the installed plugin with `python`, which must have the packages of `requirements.txt`.
 
 To turn the hooks off for one session, start Claude Code with the environment variable `ESP_ARCHITECTURE_HOOKS=off`, for example `ESP_ARCHITECTURE_HOOKS=off claude`. CI still runs the checks.

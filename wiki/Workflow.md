@@ -28,7 +28,7 @@ A change goes in the same PR as the code that needs it. The architecture commit 
 
 A small change touches one or two components and adds no subsystem or layer. It does not use the orchestrator. The coding session does these steps:
 
-1. If a requirement or a hardware fact changes, run the `brief` skill.
+1. Run the `brief` skill if a requirement or a hardware fact changes. A new feature starts here, with its requirement in the brief. The code and the documentation of the feature cite the requirement ID.
 2. Run the skills of the affected drafts.
 3. Run the `manifest` skill, with the generated diagrams and the comparison.
 4. If the change is a decision, write a DEC record.
@@ -59,11 +59,11 @@ The plugin ships a GitHub Actions workflow, `plugin/templates/esp-architecture.y
 
 1. `validate_brief.py`: the brief is well formed.
 2. `validate_manifest.py`: the manifest is valid.
-3. `check_records.py`: every decision has a record.
+3. `check_records.py`: every decision has a record, and every requirement ID that the code and the documentation cite exists.
 4. `generate_diagrams.py --check`: the generated diagrams are up to date.
 5. `check_architecture.py`: the code obeys the manifest. Missing components pass, violations fail.
 
-The workflow gets the tools from this repo at a release tag, for example `v0.1.10`. It does not use the plugin that is installed on the developer's computer. The checker's report (the missing components and the progress line) shows in the job summary.
+The workflow gets the tools from this repo at a release tag, for example `v0.1.11`. It does not use the plugin that is installed on the developer's computer. The checker's report (the missing components and the progress line) shows in the job summary.
 
 To add the check to a project:
 

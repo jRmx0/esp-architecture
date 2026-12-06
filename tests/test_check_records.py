@@ -151,6 +151,25 @@ class Records(unittest.TestCase):
                                           "component ui: DEC-002 has no record in .esp-architecture/design-decisions",
                                           "component ui: F-REQ-001 is not in requirements.md"])
 
+    def test_code_and_docs_cite_existing_requirements(self):
+        with Project() as p:
+            p.write("main/ui.c", "// F-REQ-001\nint x; /* NF-REQ-002, F-REQ-009 */\n")
+            p.write("components/led/include/led.hpp", "// NF-REQ-010\n")
+            p.write("README.md", "Serves F-REQ-001.\n")
+            p.write("wiki/Home.md", "\n\nSee F-REQ-008.\n")
+            p.write("main/notes.txt", "F-REQ-007\n")  # not a checked file type
+            self.assertEqual(p.errors(), [
+                "components/led/include/led.hpp:1: NF-REQ-010 is not in requirements.md",
+                "main/ui.c:2: F-REQ-009 is not in requirements.md",
+                "wiki/Home.md:3: F-REQ-008 is not in requirements.md"])
+
+    def test_generated_and_hidden_folders_are_skipped(self):
+        with Project() as p:
+            for folder in ("build", ".pio/build", "managed_components/espressif__led", ".git",
+                           ".esp-architecture-plugin/wiki", ".esp-architecture/draft"):
+                p.write(f"{folder}/x.md", "F-REQ-009\n")
+            self.assertEqual(p.errors(), [])
+
     def test_invalid_manifest_stops_the_check(self):
         with Project() as p:
             p.write(".esp-architecture/manifest/architecture.yaml", "version: 1\n")

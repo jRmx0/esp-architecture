@@ -1,24 +1,24 @@
 ---
 name: brief
-description: Build or extend an ESP-IDF project's brief, the ground truth of what the project builds, in .esp-architecture/brief/. Use when the developer starts esp-architecture work on a project, asks what we are building, or wants open questions in brief/open-questions.md answered. The only esp-architecture skill that reads the project's code or asks the developer about the product.
+description: Build or extend an ESP-IDF project's brief, the ground truth of what the project builds, in .esp-architecture/brief/. Use when the developer starts esp-architecture work on a project, asks what we are building, wants open questions in brief/open-questions.md answered, or a requirement or hardware fact changes. The only esp-architecture skill that reads example code or asks the developer about the product.
 ---
 
 # Brief
 
-The brief says **what** the project builds. Every later skill (the diagram skills, then the manifest skill) works only from it. This skill is the only one that looks at the world: it asks the developer and it may read the project's code.
+The brief says **what** the project builds. Every later skill (the diagram skills, then the manifest skill) works only from it. This skill is the only one that looks at the world: it asks the developer and it may read example code.
 
 ## Boundaries
 
-- **The brief is the ground truth.** Existing code is an example that saves questions, not truth: nothing is checked against it, and a fact needs no reference to where it came from. When code and developer disagree, the developer wins.
+- **The brief is the ground truth.** Example code is any code the developer points to: the project's old code, a tag, other projects. It saves questions. It is never truth and never a starting point for the new code: nothing is checked against it, and a fact needs no reference to where it came from. When code and developer disagree, the developer wins.
 - **Only this skill writes `.esp-architecture/brief/`.** The one exception: any skill may add a question to `open-questions.md`. Only this skill removes one.
 - **What, not how.** A line belongs in the brief when the developer could say it without any design in mind. "The modem is on UART1" and "commands may come from the phone, USB or the server" are brief. "The router owns the link state" is design: leave it to the diagram skills.
-- **No gates.** The developer stops when satisfied and starts the next skill in a new session.
+- **No gates.** The developer stops when satisfied. The next skill can run in this session or another one.
 - **Commit only when asked.** When the developer approves, go on with whatever is left. Commit only when they ask for it (for example "Approved, commit"); without that, leave the work uncommitted.
 
 ## Steps
 
 1. Read what exists in `.esp-architecture/brief/`, then `open-questions.md` if it has entries.
-2. If the project has code, read its README, docs and the code as a shortcut: draft what you can and mark guesses for the developer to confirm.
+2. Ask the developer which example code to read, if any. Read its README, docs and code as a shortcut: draft what you can and mark guesses for the developer to confirm.
 3. Ask the developer, one question at a time, for what is missing or unconfirmed, section by section (below).
 4. Write the files. Keep each section short; prefer a table or list to prose.
 5. Run `python <plugin>/tools/validate_brief.py --project <project root>` and fix what it reports.
@@ -76,7 +76,7 @@ Only unanswered questions. `Asked by` names the skill, `Blocks` what it cannot f
 
 ## Answering an open question
 
-1. Find the answer in the code, or ask the developer.
+1. Find the answer in the example code, or ask the developer.
 2. Change the brief files it affects, and delete the question.
 3. When the developer asks to commit, commit both in one commit whose message quotes the question, so `git log -- .esp-architecture/brief` keeps the trail.
 

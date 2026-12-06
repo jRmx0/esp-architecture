@@ -10,7 +10,7 @@
 # silent (e.g. dependencies of monitor, gw_tasks), the edge is left out.
 # `sources` map each module to its files in main/ at that commit.
 # It is the target architecture, not the code now: the code's cell -> usage include (upward)
-# is left out and shows only in --as-is; how cell reports bytes to usage is an open decision.
+# is left out; how cell reports bytes to usage is an open decision.
 # System, context and hardware are in world.yaml next to this file (the brief).
 version: 1
 subsystems:

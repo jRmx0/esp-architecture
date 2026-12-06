@@ -13,7 +13,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "plugin" / "tools"))
 import compare_diagrams as cd  # noqa: E402
 import generate_diagrams as gd  # noqa: E402
-from test_check_architecture import FILES, MANIFEST, Project  # noqa: E402
+from test_check_architecture import MANIFEST  # noqa: E402
 
 WORLD = {
     "version": 1,
@@ -335,15 +335,6 @@ class Cli(unittest.TestCase):
         with contextlib.redirect_stdout(out):
             self.assertEqual(cd.main(["compare_diagrams.py", "--project", str(self.root)]), 0)
         self.assertIn("organigram: matches", out.getvalue())
-
-
-class AsIs(unittest.TestCase):
-    def test_undeclared_include_red(self):
-        with Project(files=dict(FILES, **{"components/flash/flash.c": '#include "ui.h"\n', "main/ui.h": ""})) as p:
-            code, out, _ = run("--project", str(p.root), "--as-is")
-            self.assertEqual(code, 0)
-            self.assertIn("2 edges, 1 not in the manifest (red), 1 upward", out)
-            self.assertIn("linkStyle 0 stroke:#d33", out)  # sorted: flash->ui first
 
 
 if __name__ == "__main__":

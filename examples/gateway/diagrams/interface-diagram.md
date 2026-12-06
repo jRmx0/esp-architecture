@@ -2,7 +2,7 @@
 
 Generated from examples/gateway/world.yaml and examples/gateway/manifest by generate_diagrams.py; do not edit. Compare with the hand-drawn draft: compare_diagrams.py.
 
-Each feature and core group with its api headers and its components; an arrow from a user to the header it uses, a dashed arrow from a header to the headers it includes.
+Each feature and core group with its api headers and its components; an arrow from a user to the header it uses, a dashed arrow from a header to the headers it includes, a thick arrow from the component that implements an api header to it.
 
 ```mermaid
 flowchart LR
@@ -88,6 +88,16 @@ flowchart LR
   n_supervisor --> h_gwstate
   n_supervisor --> h_server_link_metrics
   n_supervisor --> h_autopilot_link_ntrip
+  n_cell ==>|implements| h_cellular_cell
+  n_mqtt_link ==>|implements| h_server_link_mqtt_link
+  n_ota ==>|implements| h_server_link_ota
+  n_metrics ==>|implements| h_server_link_metrics
+  n_ntrip ==>|implements| h_autopilot_link_ntrip
+  n_supervisor ==>|implements| h_supervision_supervisor
+  n_rmx_codec ==>|implements| h_platform_rmx_codec
+  n_gw_link ==>|implements| h_platform_gw_link
+  n_board ==>|implements| h_platform_board
+  n_settings ==>|implements| h_platform_settings
   classDef entry fill:none,stroke:#888,stroke-dasharray:3 3
   class e_cellular,e_server_link,e_autopilot_link,e_supervision,e_platform entry
   classDef api stroke:#58a6ff,stroke-width:2px

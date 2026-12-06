@@ -210,6 +210,8 @@ class Render(unittest.TestCase):
         self.assertIn("n_main --> h_display", text)
         self.assertIn("n_menu --> h_flash", text)
         self.assertIn("h_flash -.-> h_flash_info", text)
+        self.assertIn("n_ui ==>|implements| h_display", text)  # one thick arrow per api header, from its implementer
+        self.assertIn("n_flash ==>|implements| h_storage", text)
         self.assertIn("class h_display,h_storage api", text)
 
     def test_interface_diagram_is_compared_like_the_others(self):
@@ -217,6 +219,7 @@ class Render(unittest.TestCase):
         boxes, edges = cd.parse(made)
         self.assertIn((("display (feature)", ()), ("display.h", ())), boxes)
         self.assertIn(("-->", (("main", ()),), (("storage (core)", ()), ("storage.h", ())), ""), edges)
+        self.assertIn(("==>", (("display (feature)", ()), ("ui", ())), (("display (feature)", ()), ("display.h", ())), "implements"), edges)
         self.assertEqual(cd.compare(cd.parse(made), cd.parse(made)), [])
 
     def test_layering_is_a_flowchart(self):

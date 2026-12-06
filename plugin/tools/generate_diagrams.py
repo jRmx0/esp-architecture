@@ -339,7 +339,8 @@ def layering(w, m):
 def interfaces(m):
     """One box per feature and core group (a subgraph) holding its api headers and, as boxes, its components; a
     component with interface headers is a box that holds them. A solid arrow goes from each component (and main,
-    outside every group) to each header it uses, a dashed arrow from a header to each header it includes. Across
+    outside every group) to each header it uses, a dashed arrow from a header to each header it includes, and a thick
+    arrow `implements` from the component that implements an api header to it. Across
     groups the arrows reach only api headers: the checker fails any other. Headers with no declaration are not drawn."""
     table = header_table(m)
     hid = lambda h: "h_" + h[:-2]
@@ -374,6 +375,8 @@ def interfaces(m):
         includes += [(i["header"], inc) for i in c.get("interfaces", []) for inc in i.get("includes", [])]
     for _, e in entries(m):
         includes += [(a["header"], inc) for a in e.get("api", []) for inc in a.get("includes", [])]
+    arrows += [f"  {node(a['implemented_by'])} ==>|implements| {hid(a['header'])}"
+               for _, e in entries(m) for a in e.get("api", []) if a["implemented_by"] in {c["id"] for c in comps}]
     arrows += [f"  {hid(a)} -.-> {hid(b)}" for a, b in dict.fromkeys(includes) if a in table and b in table]
     return fence(out + arrows + styled("interface-diagram", cls))
 
@@ -395,7 +398,7 @@ def render(w, m, src):
                        + (f" Shared, more than one boss: {', '.join(shared)}." if shared else ""), org + tasks(m)),
         "layering-diagram": ("Layers from the top; each box joined to what it uses below.", layering(w, m)),
         "interface-diagram": ("Each feature and core group with its api headers and its components; an arrow from a user "
-                              "to the header it uses, a dashed arrow from a header to the headers it includes.",
+                              "to the header it uses, a dashed arrow from a header to the headers it includes, a thick arrow from the component that implements an api header to it.",
                               interfaces(m)),
     }
     head = f"Generated from {src} by generate_diagrams.py; do not edit. Compare with the hand-drawn draft: compare_diagrams.py."

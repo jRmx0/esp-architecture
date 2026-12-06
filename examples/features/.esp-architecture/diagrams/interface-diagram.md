@@ -2,7 +2,7 @@
 
 Generated from .esp-architecture/brief/world.yaml and .esp-architecture/manifest by generate_diagrams.py; do not edit. Compare with the hand-drawn draft: compare_diagrams.py.
 
-Each feature and core group with its api headers and its components; an arrow from a user to the header it uses, a dashed arrow from a header to the headers it includes.
+Each feature and core group with its api headers and its components; an arrow from a user to the header it uses, a dashed arrow from a header to the headers it includes, a thick arrow from the component that implements an api header to it.
 
 ```mermaid
 flowchart LR
@@ -29,6 +29,9 @@ flowchart LR
   n_reporting_printer --> h_platform
   n_sensing_sampler --> h_sensing_filter
   n_sensing_sampler --> h_platform
+  n_sensing_sampler ==>|implements| h_sensing
+  n_reporting_printer ==>|implements| h_reporting
+  n_platform_clock ==>|implements| h_platform
   classDef entry fill:none,stroke:#888,stroke-dasharray:3 3
   class e_sensing,e_reporting,e_platform entry
   classDef api stroke:#58a6ff,stroke-width:2px

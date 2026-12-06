@@ -75,6 +75,14 @@
             "description": "Its class in the software block diagram, from plugin/skills/software-block-diagram/classes.yaml (driver, system_driver, owner, owner_driver, ...).",
             "$ref": "#/$defs/id"
           },
+          "parent": {
+            "description": "The owner block it sits inside, in the software block diagram and the organigram.",
+            "$ref": "#/$defs/id"
+          },
+          "depends_on": {
+            "description": "Components or subsystems it directs as a whole: an arrow from its box in the organigram. Every component inside it may call them.",
+            "$ref": "#/$defs/ids"
+          },
           "badge": {
             "description": "A shared block's badge letter (SWB-15), shown circled in its shared class's color. Only with a shared_N class, and required by one.",
             "type": "string",
@@ -175,7 +183,7 @@
             "minLength": 1
           },
           "depends_on": {
-            "description": "Other components of this manifest it may call.",
+            "description": "Other components it may call. A subsystem id means every component inside it, and draws one arrow to its box in the organigram.",
             "$ref": "#/$defs/ids"
           },
           "idf_requires": {

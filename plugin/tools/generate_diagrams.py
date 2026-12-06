@@ -21,7 +21,7 @@ TOOLS = pathlib.Path(__file__).resolve().parent
 SKILLS = TOOLS.parent / "skills"
 sys.path.insert(0, str(TOOLS))
 from check_architecture import include_edges, owned_files  # noqa: E402
-from validate_manifest import load_world, schema_errors, validate  # noqa: E402
+from validate_manifest import chain, effective_deps, load_world, schema_errors, validate  # noqa: E402
 
 DIAGRAMS = ("context-diagram", "hardware-block-diagram", "software-block-diagram", "organigram", "layering-diagram")
 SEPARATE_PINS = {"gpio", "adc", "pwm"}  # each device uses its own pins or channels: no contention
@@ -64,6 +64,23 @@ def badges(m):
                     key=lambda s: list(defs).index(s["class"]))
     color = lambda s: re.search(r"stroke:(#\w+)", defs[s["class"]]["style"]).group(1)
     return {s["id"]: f"<span style='color:{color(s)}'>{chr(0x24B6 + ord(s['badge']) - ord('A'))}</span>" for s in shared}
+
+
+def tree(m):
+    """{subsystem: (its components, its inner subsystems)}, None holding the outermost subsystems."""
+    out = {None: ([], [])}
+    for s in m["subsystems"]:
+        out[s["id"]] = ([c for c in m["components"] if c["subsystem"] == s["id"]], [])
+    ids = set(out)
+    for s in m["subsystems"]:
+        p = s.get("parent")
+        out[p if p in ids and s["id"] not in chain(m, p) else None][1].append(s)  # a parent cycle: drawn outermost
+    return out
+
+
+def container(t, sid):
+    comps, inner = t[sid]
+    return len(comps) > 1 or bool(inner)
 
 
 def fence(lines):
@@ -155,7 +172,10 @@ def grid(ids, indent):
 def software(w, m):
     """Devices with their aspects outside the processor; inside it, the communication boxes and one box per
     subsystem: a container of its components when it has several, else one box. Lines: aspect to bus, bus to
-    the subsystem whose components drive it, and between subsystems whose components depend on each other."""
+    the subsystem whose components drive it, and between subsystems whose components depend on each other. The component `main` is left out."""
+    comps = [c for c in m["components"] if c["id"] != "main"]  # the diagram has no main; nor a block left empty
+    m = dict(m, components=comps, subsystems=[s for s in m["subsystems"]
+                                              if any(s["id"] in chain(m, c["subsystem"]) for c in comps)])
     hw = w.get("hardware", {})
     buses, devices = hw.get("buses", []), hw.get("devices", [])
     dev_buses = {d["id"]: bus_ids(d) for d in devices}
@@ -177,8 +197,9 @@ def software(w, m):
         out.append("  end")
     sub = {c["id"]: c["subsystem"] for c in m["components"]}
     marks = badges(m)
+    eff = effective_deps(m)
     uses = {s["id"]: [b for b in marks if b != s["id"] and any(sub.get(d) == b for c in m["components"]
-                                                                if c["subsystem"] == s["id"] for d in c.get("depends_on", []))]
+                                                                if c["subsystem"] == s["id"] for d in eff[c["id"]])]
             for s in m["subsystems"]}
 
     def title(s, container):
@@ -193,45 +214,78 @@ def software(w, m):
     out.append(f"  subgraph cpu_box[{label(hw.get('processor', w['system']['name']))}]")
     out += [f"    {node(b['id'])}[{label(tag(b))}]" for b in buses]
     cls["bus"] = [node(b["id"]) for b in buses]
-    for s in m["subsystems"]:
-        comps = [c for c in m["components"] if c["subsystem"] == s["id"]]
+    t = tree(m)
+
+    def block(s, indent):
+        comps, inner = t[s["id"]]
         if s.get("class"):
             cls.setdefault(s["class"], []).append(node(s["id"]))
-        if len(comps) == 1:
-            out.append(f"    {node(s['id'])}[{box(title(s, False), comps[0].get('lines', ()))}]")
-            continue
-        out.append(f"    subgraph {node(s['id'])}[{label(title(s, True))}]")
-        out += [f"      {node(c['id'])}[{box(c.get('name', c['id']), c.get('lines', ()))}]" for c in comps]
-        cells, pads = grid([node(c["id"]) for c in comps], "      ")
-        out += cells
+        if not container(t, s["id"]):
+            return [f"{indent}{node(s['id'])}[{box(title(s, False), comps[0].get('lines', ()) if comps else ())}]"]
+        lines = [f"{indent}subgraph {node(s['id'])}[{label(title(s, True))}]"]
+        for i in inner:
+            lines += block(i, indent + "  ")
+        lines += [f"{indent}  {node(c['id'])}[{box(c.get('name', c['id']), c.get('lines', ()))}]" for c in comps]
+        cells, pads = grid([node(i["id"]) for i in inner] + [node(c["id"]) for c in comps], indent + "  ")
         cls.setdefault("pad", []).extend(pads)
-        out.append("    end")
+        return lines + cells + [f"{indent}end"]
+
+    for s in t[None][1]:
+        out += block(s, "    ")
     out.append("  end")
+    top = {c["id"]: chain(m, c["subsystem"])[-1] for c in m["components"]}  # SWB-11: lines go to the outer block
     for c in m["components"]:
         for h in c.get("hardware", []):
-            edges += [(node(b), node(c["subsystem"])) for b in dev_buses.get(h, [h])]
-    edges += [tuple(sorted((node(sub[c["id"]]), node(sub[d]))))
-              for c in m["components"] for d in c.get("depends_on", [])
-              if d in sub and sub[d] != sub[c["id"]] and not {sub[d], sub[c["id"]]} & set(marks)]  # SWB-15: no lines
+            edges += [(node(b), node(top[c["id"]])) for b in dev_buses.get(h, [h])]
+    edges += [tuple(sorted((node(top[c]), node(top[d]))))
+              for c, ds in effective_deps(m).items() for d in ds
+              if top[d] != top[c] and not {sub[d], sub[c]} & set(marks)]  # SWB-15: no lines
     out += [f"  {a} --- {b}" for a, b in dict.fromkeys(edges)]
     return fence(out + styled("software-block-diagram", cls))
 
 
-def organigram(m):
-    """Who directs whom: one arrow per depends_on, from the one that directs. Shared: more than one boss."""
-    sub_class = {s["id"]: s.get("class", "") for s in m["subsystems"]}
-    out, cls, users = ["flowchart TD"], {"main": [], "driver": []}, {}
-    for c in m["components"]:
-        out.append(f"  {node(c['id'])}[{label(c.get('name', c['id']))}]")
-        if c["id"] == "main":
-            cls["main"].append(node(c["id"]))
-        if "driver" in sub_class.get(c["subsystem"], ""):
-            cls["driver"].append(node(c["id"]))
-    for c in m["components"]:
-        for d in c.get("depends_on", []):
-            out.append(f"  {node(c['id'])} --> {node(d)}")
-            users.setdefault(d, []).append(c["id"])
-    shared = [d for d, u in users.items() if len(u) > 1]
+def organigram(w, m):
+    """Who directs whom: one arrow per depends_on, from the one that directs, and from each component to the
+    communication boxes it drives, at the bottom (ORG-02). A block with several parts is a box that holds them
+    (ORG-03); an arrow to or from it means the block as a whole (ORG-04). Shared: more than one boss, per box
+    (ORG-05); pins each device uses on its own are not shared."""
+    hw = w.get("hardware", {})
+    buses = {b["id"]: b for b in hw.get("buses", [])}
+    dev_buses = {d["id"]: bus_ids(d) for d in hw.get("devices", [])}
+    t = tree(m)
+    out, cls, users = ["flowchart TD"], {"main": [], "driver": [], "owner": [], "owner_driver": []}, {}
+    box_of = {}  # manifest id -> the id of its box: a block of one component is that component's box
+
+    def block(s, indent):
+        comps, inner = t[s["id"]]
+        kind = s.get("class", "")
+        if not container(t, s["id"]):
+            for c in comps:
+                box_of[s["id"]] = c["id"]
+                cls["driver"] += [node(c["id"])] if "driver" in kind else []
+            return [f"{indent}{node(c['id'])}[{label(c.get('name', c['id']))}]" for c in comps]
+        box_of[s["id"]] = s["id"]
+        cls["owner_driver" if "driver" in kind else "owner"].append(node(s["id"]))
+        lines = [f"{indent}subgraph {node(s['id'])}[{label(s.get('name', s['id']))}]"]
+        for i in inner:
+            lines += block(i, indent + "  ")
+        lines += [f"{indent}  {node(c['id'])}[{label(c.get('name', c['id']))}]" for c in comps]
+        return lines + [f"{indent}end"]
+
+    for s in t[None][1]:
+        out += block(s, "  ")
+    cls["main"] = [node(c["id"]) for c in m["components"] if c["id"] == "main"]
+    drives = [(c["id"], b) for c in m["components"] for h in c.get("hardware", []) for b in dev_buses.get(h, [h])]
+    bottom = list(dict.fromkeys(b for _, b in drives))
+    out += [f"  {node(b)}[{label(tag(buses[b]))}]" for b in bottom]
+    cls["bus"] = [node(b) for b in bottom]
+    arrows = [(c["id"], d) for c in m["components"] for d in c.get("depends_on", [])] + drives
+    arrows += [(s["id"], d) for s in m["subsystems"] for d in s.get("depends_on", [])]
+    for a, d in arrows:
+        a, d = box_of.get(a, a), box_of.get(d, d)
+        out.append(f"  {node(a)} --> {node(d)}")
+        users.setdefault(d, []).append(a)
+    shared = [d for d, u in users.items() if len(set(u)) > 1 and buses.get(d, {}).get("kind") not in SEPARATE_PINS]
     cls["shared"] = [node(d) for d in shared]
     return fence(out + styled("organigram", cls)), shared
 
@@ -254,6 +308,7 @@ def layering(w, m):
             for c in m["components"]}
     bottom = list(dict.fromkeys(b for bs in used.values() for b in bs))
     out, cls, users = ["flowchart TD"], {"layer": [], "bus": [node(b) for b in bottom]}, {}
+    eff = effective_deps(m)
     layers = m["layers"]
     for n, l in enumerate(layers):
         out.append(f"  subgraph {node(l['id'])}[{label(l['id'])}]")
@@ -264,7 +319,7 @@ def layering(w, m):
         cls["layer"].append(node(l["id"]))
     out += [f"  {node(a['id'])} ~~~ {node(b['id'])}" for a, b in zip(layers, layers[1:])]
     for c in m["components"]:
-        for d in c.get("depends_on", []) + used[c["id"]]:
+        for d in eff[c["id"]] + used[c["id"]]:
             out.append(f"  {node(c['id'])} --- {node(d)}")
             users.setdefault(d, []).append(c["id"])
     cls["large"] = [node(d) for d, u in users.items() if len(u) > 1 and d not in buses]
@@ -279,7 +334,7 @@ TITLES = {"context-diagram": "Context diagram", "hardware-block-diagram": "Hardw
 
 def render(w, m, src):
     """{diagram: file text}."""
-    org, shared = organigram(m)
+    org, shared = organigram(w, m)
     bodies = {
         "context-diagram": ("The device and the world around it.", context(w)),
         "hardware-block-diagram": ("The processor and the devices it talks to directly, one line per bus or radio.",
@@ -297,10 +352,11 @@ def as_is(root, m):
     comps = {c["id"]: c for c in m["components"]}
     rank = {l["id"]: i for i, l in enumerate(m["layers"])}
     edges = include_edges(root, owned_files(root, comps.values()))
+    deps = effective_deps(m)
     out, bad = ["flowchart TD"], []
     for n, ((src, dst), _) in enumerate(sorted(edges.items())):
         out.append(f"  {node(src)}[{label(src)}] --> {node(dst)}[{label(dst)}]")
-        if dst not in comps[src].get("depends_on", []):
+        if dst not in deps[src]:
             bad.append(str(n))
     if bad:
         out.append(f"  linkStyle {','.join(bad)} stroke:#d33,stroke-width:2px")  # discovery only, never compared

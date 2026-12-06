@@ -20,6 +20,7 @@ CLOSE = r'(?:\]\)|\]\]|\)\]|\)\)|\}\}|/\]|\\\]|\]|\)|\})'
 NODE = re.compile(rf'([A-Za-z_][\w-]*)\s*(?:{SHAPE}\s*(?:"((?:[^"\\]|\\.)*)"|([^\]\)\}}"]*?))\s*{CLOSE})?(?::::([\w,]+))?')
 LINK = re.compile(r'\s*(<-->|<-\.->|---|-->|-\.->|-\.-|==>|===|--x|--o|~~~)\s*(?:\|([^|]*)\|)?\s*')
 TEXT_LINK = re.compile(r'\s*(<?)(?<![-.=])--\s+("[^"]*"|[^-"][^>]*?)\s+(-->|---)\s*')
+AMP = re.compile(r"\s*&\s*")  # a & b --> c: a link from each
 UNDIRECTED = {"---", "-.-", "===", "<-->", "<-.->"}
 
 
@@ -63,18 +64,23 @@ def parse(src):
                 classes.setdefault(i, set()).update(m.group(2).split(","))
             continue
         line = TEXT_LINK.sub(lambda t: f" {t.group(1)}{t.group(3)}|{t.group(2)}| ", line)
-        pos, prev, op = 0, None, None
+        pos, prev, op = 0, [], None
         while pos < len(line):
-            n = NODE.match(line, pos)
-            if not n:
+            group = []
+            while n := NODE.match(line, pos):
+                i = n.group(1)
+                declare(i, n.group(2) if n.group(2) is not None else n.group(3))
+                if n.group(4):
+                    classes.setdefault(i, set()).update(n.group(4).split(","))
+                group.append(i)
+                pos = n.end()
+                if not (amp := AMP.match(line, pos)):
+                    break
+                pos = amp.end()
+            if not group:
                 break
-            i = n.group(1)
-            declare(i, n.group(2) if n.group(2) is not None else n.group(3))
-            if n.group(4):
-                classes.setdefault(i, set()).update(n.group(4).split(","))
-            if prev is not None:
-                links.append((op, prev, i))
-            pos, prev = n.end(), i
+            links += [(op, a, b) for a in prev for b in group]
+            prev = group
             lk = LINK.match(line, pos)
             if not lk:
                 break

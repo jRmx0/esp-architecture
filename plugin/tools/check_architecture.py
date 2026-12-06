@@ -23,7 +23,7 @@ import sys
 import yaml
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from validate_manifest import validate  # noqa: E402
+from validate_manifest import effective_deps, validate  # noqa: E402
 
 SOURCE_EXT = {".c", ".h", ".cpp", ".hpp", ".cc", ".hh"}
 INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*"([^"]+)"', re.M)
@@ -102,6 +102,7 @@ def find_violations(root, manifest):
     comps = {c["id"]: c for c in manifest["components"]}
     rank = {l["id"]: i for i, l in enumerate(manifest["layers"])}
     owners = owned_files(root, comps.values())
+    deps = effective_deps(manifest)
     found = {}
 
     for f, ids in owners.items():
@@ -112,7 +113,7 @@ def find_violations(root, manifest):
             found[f"missing {c['id']}"] = f"no source files under {c['path']}"
 
     for (src, dst), where in include_edges(root, owners).items():
-        if dst not in comps[src].get("depends_on", []):
+        if dst not in deps[src]:
             upward = rank[comps[dst]["layer"]] < rank[comps[src]["layer"]]
             found[f"include {src} -> {dst}"] = where + (" (upward)" if upward else "")
 
@@ -130,7 +131,7 @@ def find_violations(root, manifest):
         members = by_dir.get(d_abs, [])
         allowed = {normalize(r) for c in members for r in c.get("idf_requires", [])}
         for c in members:
-            for dep in c.get("depends_on", []):
+            for dep in deps[c["id"]]:
                 if "path" in comps[dep]:
                     allowed.add(pathlib.PurePosixPath(comps[dep]["path"]).name)
         for req in sorted(cmake_requirements(d) - allowed):

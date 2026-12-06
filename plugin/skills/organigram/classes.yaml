@@ -12,3 +12,9 @@ bus:
 shared:
   style: "stroke:#d98e04,stroke-width:2px"
   use: A box directed by more than one box.
+owner:
+  style: "fill:#8884,stroke:#aaa,stroke-width:2px"
+  use: A box that owns the boxes inside it.
+owner_driver:
+  style: "fill:#8884,stroke:#3fb950,stroke-width:2px"
+  use: A driver that owns the boxes inside it.

@@ -20,11 +20,15 @@ Turns the hand-drawn diagrams into architecture as code. The drafts in `.esp-arc
 | Software block diagram: a block in the processor | a `subsystem`, with `name` (its label) and `class` (its class in the draft) |
 | a shared block (SWB-15) | a `subsystem` with its `shared_N` class and its `badge` letter; its users have a `depends_on` on it, though the draft has no line |
 | a block's inner blocks | its `components`, each with `name`; a block drawn as one box is a subsystem with one component |
+| a block inside a block that holds its own parts | a `subsystem` with `parent`, the outer block's id |
 | lines in a box, under a separator | the component's `lines` |
 | a device's aspect group | an `aspects` entry: `device`, `bus`, `names`, and `title` when more than one |
 | a line from a communication box to a block | the block's component `hardware` lists that bus (or the device) |
 | a line between two blocks | a `depends_on` between components of the two |
-| Organigram: an arrow | `depends_on`, from the box that directs; the top box is the component `main` |
+| Organigram: an arrow | `depends_on`, from the box that directs; the top box is the component `main`, which the software block diagram leaves out with any block that holds only it |
+| an arrow to an owner box | `depends_on` names the subsystem; its components may all be called |
+| an arrow from an owner box | the subsystem's own `depends_on`; every component inside it may call the target |
+| an arrow to a communication box | the component's `hardware` lists that bus |
 | Layering diagram: a layer | a `layer`, ordered from the top; each component's `layer` |
 | Tasks and interrupts named in the drafts | `tasks`, `isrs` |
 

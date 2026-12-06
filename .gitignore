@@ -1,2 +1,5 @@
 # Private rule sources (rule ID -> source and context). Never commit: see CLAUDE.md.
 sources.local.yaml
+
+# Python bytecode, written by the tests and tools.
+__pycache__/

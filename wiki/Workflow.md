@@ -79,7 +79,7 @@ The plugin ships a GitHub Actions workflow, `plugin/templates/esp-architecture.y
 4. `generate_diagrams.py --check`: the generated diagrams are up to date.
 5. `check_architecture.py`: the code obeys the manifest. Missing components pass, violations fail.
 
-The workflow gets the tools from this repo at a release tag, for example `v0.1.11`. It does not use the plugin that is installed on the developer's computer. The checker's report (the missing components and the progress line) shows in the job summary.
+The workflow gets the tools from this repo at a release tag, for example `v0.1.16`. It does not use the plugin that is installed on the developer's computer. The checker's report (the missing components and the progress line) shows in the job summary.
 
 To add the check to a project:
 

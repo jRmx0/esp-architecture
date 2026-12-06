@@ -35,7 +35,7 @@ Turns the hand-drawn diagrams into architecture as code. The drafts in `.esp-arc
 
 An ID is the name in snake_case, the same name everywhere (RULE-025): a draft box labeled "modem controller" is the component `modem_controller`. There is no `name` field.
 
-Files, each with `version: 1`: `layers.yaml` (`layers`, and `allow_sideways`), `subsystems.yaml`, `features.yaml` (`features` and `core`), `aspects.yaml` and `concurrency.yaml` (both optional), and one `components/<id>.yaml` per component, named by its `id`.
+Files, each with `version: 1`: `layers.yaml` (`layers`, and `allow_sideways`; set `drivers: true` on the one layer that holds the drivers, so the checker binds their component interfaces to the driver verbs), `subsystems.yaml`, `features.yaml` (`features` and `core`), `aspects.yaml` and `concurrency.yaml` (both optional), and one `components/<id>.yaml` per component, named by its `id`.
 
 A component declares its public headers in `interfaces` as `{header, includes}`: a header is named `<id>.h` or `<id>_<role>.h` and is unique in the project, and `includes` names other headers of the same component that it extends or joins. A component lists in `uses` every header of another component that it includes. A declared header that nothing uses fails the validator (RULE-021), so declare a header only when a draft's line needs it.
 

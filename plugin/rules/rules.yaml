@@ -62,9 +62,9 @@ rules:
 
   - id: RULE-012
     area: hardware
-    rule: "A driver adapts its hardware to a small, uniform interface (open or init, close, read, write, and a control call), and higher components use only that interface."
+    rule: "A driver adapts its hardware to a small, uniform interface, and higher components use only that interface. On the component interface of a drivers-layer component, a function is <header>_open, <header>_close, <header>_read, <header>_write or <header>_ioctl_<action> (one typed function per action). Open is safe to call twice, close brings the hardware to its safe state, and recovery is close then open."
     rationale: "A driver is an adapter. With a stable interface the hardware, or the whole platform, can change below it while the code above stays the same. Stacked adapters cost a little memory and time; that is usually worth it."
-    checked_by: [review]
+    checked_by: [check_architecture, review]
 
   - id: RULE-013
     area: hardware
@@ -75,13 +75,13 @@ rules:
   # --- Encapsulation and interfaces --------------------------------------------------------------
   - id: RULE-020
     area: interfaces
-    rule: "A component keeps its state private (file-scope static) and exposes it only through its interface; no mutable globals are shared between components."
+    rule: "A component keeps its state private (file-scope static) and exposes it only through its interface; no mutable globals are shared between components. A public header declares no non-const extern variable."
     rationale: "Shared globals let any file change any state, which is how tangled code starts. Private state can be changed, tested and reasoned about in one place."
-    checked_by: [review]
+    checked_by: [check_architecture, review]
 
   - id: RULE-021
     area: interfaces
-    rule: "Interfaces are public headers declared in the manifest, at two levels: the api of a feature or core group (headers of its header-only api component) and the interface of a component (headers of the component). Everything else is internal. Every edge is a declared use of a header. A component interface is used only inside its own feature or core group; from outside, including main, only api headers are used. A declared header that nothing uses is an error."
+    rule: "Interfaces are public headers declared in the manifest, at two levels: the api of a feature or core group (headers of its header-only api component) and the interface of a component (headers of the component). Everything else is internal. Every edge is a declared use of a header. A component interface is used only inside its own feature or core group; from outside, including main, only api headers are used. A user calls every function its headers declare, including those of the headers they include, and a header must exist before its code does. A declared header that nothing uses is an error, and a header in an include folder that the manifest does not declare is an error."
     rationale: "A small declared interface is what lets a component be replaced, tested alone or handed to another developer without hidden coupling. Naming the header on every edge makes each dependency visible, and an unused header shows an interface that is wider than its users need. Outsiders that see only the api can change the inside of a feature freely."
     checked_by: [validate_manifest, check_architecture]
 
@@ -105,9 +105,9 @@ rules:
 
   - id: RULE-025
     area: interfaces
-    rule: "An ID is the name in snake_case, and diagrams show it with spaces. A component's header is named <id>.h or <id>_<role>.h, and header names are unique in the project."
+    rule: "An ID is the name in snake_case, and diagrams show it with spaces. A component's header is named <id>.h or <id>_<role>.h, and header names are unique in the project. A function is named <header>_<verb>, with the header's name (without .h) as its prefix."
     rationale: "One name is used everywhere: manifest, diagrams, folders and includes. A header name that starts with its component's ID tells a reader who owns it, and a unique name keeps an include from reaching the wrong component."
-    checked_by: [validate_manifest]
+    checked_by: [validate_manifest, check_architecture]
 
   # --- Structure ---------------------------------------------------------------------------------
   - id: RULE-030

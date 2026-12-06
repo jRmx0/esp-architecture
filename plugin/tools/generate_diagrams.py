@@ -20,7 +20,7 @@ TOOLS = pathlib.Path(__file__).resolve().parent
 SKILLS = TOOLS.parent / "skills"
 sys.path.insert(0, str(TOOLS))
 from validate_manifest import (chain, direct_deps, effective_deps, layer_box, layer_lines, load, load_world,  # noqa: E402
-                               shown, subsystem_deps, validate)
+                               shown, validate)
 
 DIAGRAMS = ("context-diagram", "hardware-block-diagram", "software-block-diagram", "organigram", "layering-diagram")
 SEPARATE_PINS = {"gpio", "adc", "pwm"}  # each device uses its own pins or channels: no contention
@@ -279,7 +279,6 @@ def organigram(w, m):
     out += [f"  {node(b)}[{label(tag(buses[b]))}]" for b in bottom]
     cls["bus"] = [node(b) for b in bottom]
     arrows = [(c, d) for c, ds in direct_deps(m).items() for d in ds] + drives
-    arrows += [(s, d) for s, ds in subsystem_deps(m).items() for d in ds]
     for a, d in arrows:
         a, d = box_of.get(a, a), box_of.get(d, d)
         out.append(f"  {node(a)} --> {node(d)}")

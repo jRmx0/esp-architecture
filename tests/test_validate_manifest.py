@@ -85,19 +85,12 @@ class Nesting(unittest.TestCase):
     def test_nested_subsystem_is_valid(self):
         self.assertEqual(validate(m(a=nested)), [])
 
-    def test_subsystem_dependency_expands_to_its_members(self):
-        d = m(a=nested, b=lambda d: d["subsystems"][1].update(uses=["ui.h"]),
-              c=lambda d: d["components"][0].update(interfaces=[{"header": "ui.h"}]))
-        self.assertEqual(vm.effective_deps(split(d)[0]), {"ui": ["flash_drv"], "flash_drv": ["ui"]})
-        errors = validate(d)
-        self.assertTrue(any("upward" in e for e in errors), errors)
-        self.assertTrue(any("dependency cycle" in e for e in errors), errors)
+    def test_edges_are_the_components_own_uses(self):
+        self.assertEqual(vm.effective_deps(split(m(a=nested))[0]), {"ui": ["flash_drv"], "flash_drv": []})
 
-    def test_owner_dependency_reaches_inner_components(self):
-        d = m(a=nested, b=lambda d: d["components"][0].pop("uses"),
-              c=lambda d: d["subsystems"].append({"id": "top", "description": "t", "uses": ["flash_drv.h"]}),
-              e=lambda d: d["components"][0].update(subsystem="top"))
-        self.assertEqual(vm.effective_deps(split(d)[0])["ui"], ["flash_drv"])
+    def test_subsystem_has_no_uses(self):
+        errors = validate(m(a=nested, b=lambda d: d["subsystems"][1].update(uses=["ui.h"])))
+        self.assertTrue(any("Additional properties" in e and "uses" in e for e in errors), errors)
 
     def test_subsystem_layer_must_be_declared(self):
         errors = validate(m(a=nested, b=lambda d: d["subsystems"][1].update(layer="ghost")))
@@ -118,10 +111,6 @@ class Nesting(unittest.TestCase):
     def test_parent_cycle(self):
         errors = validate(m(a=nested, b=lambda d: d["subsystems"][0].update(parent="store")))
         self.assertIn("subsystem core: parent cycle", errors)
-
-    def test_subsystem_undeclared_dependency(self):
-        errors = validate(m(a=nested, b=lambda d: d["subsystems"][1].update(uses=["ghost.h"])))
-        self.assertIn("subsystem store: uses unknown header ghost.h", errors)
 
 
 class Rejects(unittest.TestCase):

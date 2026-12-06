@@ -18,7 +18,7 @@ Turns the hand-drawn diagrams into architecture as code. The drafts in `.esp-arc
 | Draft | Manifest |
 |---|---|
 | Software block diagram: a block in the processor | an entry in `subsystems.yaml`, with `class` (its class in the draft). Its label is its `id` with spaces |
-| a shared block (SWB-15) | a subsystem with its `shared_N` class and its `badge` letter; its users `uses` a header of it, though the draft has no line |
+| a shared block (SWB-15) | a subsystem with its `shared_N` class and its `badge` letter; each user component `uses` a header of it, though the draft has no line |
 | a block's inner blocks | its components, each a file `components/<id>.yaml` with `subsystem`; a block drawn as one box is a subsystem with one component |
 | a block inside a block that holds its own parts | a subsystem with `parent`, the outer block's id |
 | lines in a box, under a separator | the component's `lines` |
@@ -26,7 +26,7 @@ Turns the hand-drawn diagrams into architecture as code. The drafts in `.esp-arc
 | a line from a communication box to a block | the block's component `hardware` lists that bus (or the device) |
 | a line between two blocks | a `uses` between components of the two |
 | Organigram: an arrow | the box that directs `uses` a header of the box it points to: that header is in the target component's `interfaces`. The top box is the component `main`, which the software block diagram leaves out with any block that holds only it |
-| an arrow to or from an owner box | an arrow lands on a component, because a header belongs to one. Choose the target component's header, or give the subsystem `uses` when every component in it may include that header. When a draft points at a whole owner box, send it back to the organigram skill to point at a component |
+| an arrow to or from an owner box | an arrow lands on a component, because a header belongs to one, and starts at a component: an owner box gets arrows from its components, each with its own `uses`. When a draft points at or from a whole owner box, send it back to the organigram skill to draw the arrows between components |
 | an arrow to a communication box | the component's `hardware` lists that bus |
 | Layering diagram: a layer | a layer in `layers.yaml`, ordered from the top; its label is its `id` with spaces; each component's `layer` |
 | a block drawn as one box | its subsystem's `layer`; the box is labeled with the subsystem's `id`, and its components' lines go to it (`main` is never drawn) |

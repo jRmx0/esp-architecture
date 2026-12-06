@@ -56,7 +56,7 @@ NESTED = {
     "subsystems": [
         {"id": "top", "description": "entry"},
         {"id": "controller", "class": "owner", "description": "c"},
-        {"id": "modem_bridge", "class": "owner", "parent": "controller", "description": "b", "uses": ["data_link.h"]},
+        {"id": "modem_bridge", "class": "owner", "parent": "controller", "description": "b"},
         {"id": "modem_driver", "class": "owner_driver", "description": "m"},
         {"id": "led", "class": "driver", "description": "l"},
     ],
@@ -64,7 +64,7 @@ NESTED = {
         part("main", "top", "app", uses=["modem_controller.h"]),
         part("modem_controller", "controller", "app", uses=["operation.h", "data_link.h", "led_driver.h"],
              interfaces=[{"header": "modem_controller.h"}]),
-        part("to_modem_buffer", "modem_bridge", "app"),
+        part("to_modem_buffer", "modem_bridge", "app", uses=["data_link.h"]),
         part("to_autopilot_buffer", "modem_bridge", "app"),
         part("data_link", "modem_driver", interfaces=[{"header": "data_link.h"}]),
         part("operation", "modem_driver", interfaces=[{"header": "operation.h"}]),
@@ -86,7 +86,7 @@ NESTED_DRAFT = """flowchart TD
   end
   l[led driver]
   m --> mc
-  b --> dl
+  t1 --> dl
   mc --> dl & op & l
   class m main
   class l driver
@@ -200,7 +200,7 @@ class Render(unittest.TestCase):
         m["subsystems"][2]["layer"] = "app"  # modem bridge
         m["subsystems"][3]["layer"] = "drivers"  # modem driver
         m["components"][3]["interfaces"] = [{"header": "to_autopilot_buffer.h"}]
-        m["components"][2]["uses"] = ["to_autopilot_buffer.h"]  # a line inside the bridge: dropped
+        m["components"][2]["uses"] = ["data_link.h", "to_autopilot_buffer.h"]  # a line inside the bridge: dropped
         text = gd.layering({}, m)
         self.assertIn('subgraph n_app["app"]', text)
         self.assertIn('n_modem_bridge["modem bridge"]', text)

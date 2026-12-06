@@ -51,10 +51,6 @@
           },
           "decisions": {
             "$ref": "#/$defs/decisions"
-          },
-          "uses": {
-            "description": "Headers its components may all include, by default: an arrow from its box in the organigram to the component that owns each header.",
-            "$ref": "#/$defs/headers"
           }
         }
       }
@@ -65,18 +61,6 @@
       "description": "snake_case: lower-case words joined by single underscores. Diagrams show it with spaces.",
       "type": "string",
       "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$"
-    },
-    "header": {
-      "description": "A public header file name.",
-      "type": "string",
-      "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*\\.h$"
-    },
-    "headers": {
-      "type": "array",
-      "uniqueItems": true,
-      "items": {
-        "$ref": "#/$defs/header"
-      }
     },
     "decisions": {
       "type": "array",

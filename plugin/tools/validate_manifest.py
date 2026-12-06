@@ -63,19 +63,9 @@ def direct_deps(manifest):
     return {c["id"]: [o for o in owners_of(manifest, c.get("uses", [])) if o != c["id"]] for c in manifest["components"]}
 
 
-def subsystem_deps(manifest):
-    """{subsystem: components its `uses` headers belong to}."""
-    return {s["id"]: owners_of(manifest, s.get("uses", [])) for s in manifest["subsystems"]}
-
-
 def effective_deps(manifest):
-    """{component: components it may call}: the owners of the headers it uses and of those its owner subsystems use."""
-    subs, direct = subsystem_deps(manifest), direct_deps(manifest)
-    out = {}
-    for c in manifest["components"]:
-        ds = direct[c["id"]] + [d for s in chain(manifest, c["subsystem"]) for d in subs.get(s, [])]
-        out[c["id"]] = list(dict.fromkeys(d for d in ds if d != c["id"]))
-    return out
+    """{component: components it may call}: the owners of the headers in its own `uses`. Every edge is a component's own."""
+    return direct_deps(manifest)
 
 
 def layer_box(manifest):
@@ -161,7 +151,6 @@ def validate(manifest, world=None):
             errors.append(f"subsystem {s['id']}: parent {p} is not declared")
         elif p is not None and s["id"] in chain(manifest, p):
             errors.append(f"subsystem {s['id']}: parent cycle")
-        errors += [f"subsystem {s['id']}: uses unknown header {h}" for h in s.get("uses", []) if h not in owner]
 
     errors += header_errors(manifest)
 
@@ -206,7 +195,7 @@ def validate(manifest, world=None):
 
 def header_errors(manifest):
     """Header names are unique in the project and fit their component; `includes` stay inside the component;
-    every header has a user: a component or subsystem that uses it, or a header of the same component that includes it."""
+    every header has a user: a component that uses it, or a header of the same component that includes it."""
     errors, seen, declared = [], {}, set()
     for c in manifest["components"]:
         cid = c["id"]
@@ -229,8 +218,8 @@ def header_errors(manifest):
         for i in c.get("interfaces", []):
             declared.update(i.get("includes", []))
     users = set(declared)
-    for item in manifest["components"] + manifest["subsystems"]:
-        users.update(item.get("uses", []))
+    for c in manifest["components"]:
+        users.update(c.get("uses", []))
     errors += [f"header {h}: declared in {cid} but nothing uses it" for h, cid in seen.items() if h not in users]
     return errors
 

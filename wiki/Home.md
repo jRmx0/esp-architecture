@@ -31,7 +31,7 @@ A folder of small files describes the design, one schema per kind of file; what 
 | File | Holds | Feeds |
 |---|---|---|
 | `aspects.yaml` | Per device and bus of the brief, the `names` of what the firmware stores, exchanges, switches or senses there, with a `title` when more than one | Software block diagram |
-| `subsystems.yaml` | Mandatory, at least one: the blocks of the software block diagram, each an `id`, `class` (from the software block diagram skill's `classes.yaml`) and, for a shared block (`shared_N` class, SWB-15), its `badge` letter, `description`, `decisions` (`DEC-nnn`) and optional `uses` (header names all its components may include). A subsystem with several components is a container of them; with one it is one box | Software block diagram, organigram |
+| `subsystems.yaml` | Mandatory, at least one: the blocks of the software block diagram, each an `id`, `class` (from the software block diagram skill's `classes.yaml`) and, for a shared block (`shared_N` class, SWB-15), its `badge` letter, `description` and `decisions` (`DEC-nnn`). A subsystem with several components is a container of them; with one it is one box | Software block diagram |
 | `layers.yaml` | `layers`, ordered from the top (application) to the bottom (platform), each with `decisions` (`DEC-nnn`); and `allow_sideways` | Layering diagram, validator |
 | `components/<id>.yaml` | One component; the file name is its `id`. `subsystem` (mandatory, a declared subsystem), optional `lines` (contents shown as lines in its box), layer, `path` (mandatory: its own ESP-IDF component directory, `main` or `components/<dir>`), `sources` (globs of the files it owns; default all sources under `path`), `interfaces` (its public headers, each `{header, includes}`; `includes` lists headers of the same component), `uses` (headers of other components it includes), `idf_requires` (ESP-IDF or managed components), `hardware` (buses or devices of the brief), `requirements` (`F-REQ-nnn` or `NF-REQ-nnn`), `decisions` (`DEC-nnn`) | `uses` gives the component's edges: the organigram and the lines of the block and layering diagrams |
 | `concurrency.yaml` | `tasks`, `isrs`: owner component, priority, stack, source (optional file) | Task table under the organigram, the checker |
@@ -48,7 +48,7 @@ Exit 0 when valid, 1 with one error per line. Besides each file's schema it chec
 - a component's file name is its `id`; no other file is in the folder
 - every `id` is snake_case (words joined by single underscores); diagrams show it with spaces, and there is no `name` field
 - header names are unique in the project; a component's header is `<id>.h` or `<id>_<role>.h`
-- `includes` name headers of the same component; every `uses` (a component's or a subsystem's) names a declared header, and a component does not use its own
+- `includes` name headers of the same component; every `uses` names a declared header, and a component does not use its own
 - every declared header has a user: a `uses`, or an `includes` of another header of the same component
 - every id is unique across subsystems, layers, components and the brief's actors, buses, devices and interfaces; `system` is reserved
 - every reference exists: a component's subsystem, layer, `hardware` (in the brief); an aspect's device and that device's bus; a subsystem's class; a task's or ISR's component

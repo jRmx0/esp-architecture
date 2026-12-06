@@ -5,6 +5,7 @@ usage: python check_records.py [--project DIR]
 Reads <project>/.esp-architecture/manifest/architecture.yaml, .esp-architecture/brief/requirements.md and .esp-architecture/design-decisions/DEC-nnn-*.md.
 Exit 0 when every component, layer and subsystem cites a decision, every cited ID exists,
 and every decision cites a requirement; 1 with one error per line otherwise; 2 on bad usage.
+Requirement IDs cited in the project's C/C++ sources and Markdown files must exist too.
 
   requirements.md   tables "| ID | Title | Requirement |", one row per requirement,
                     its first cell the ID: F-REQ-nnn (functional) or NF-REQ-nnn (non-functional)
@@ -12,6 +13,7 @@ and every decision cites a requirement; 1 with one error per line otherwise; 2 o
                     and optionally Rules (RULE-nnn IDs from the plugin's rules/rules.yaml)
 """
 import argparse
+import os
 import pathlib
 import re
 import sys
@@ -25,6 +27,8 @@ REQ_ID = r"(?:NF|F)-REQ-[0-9]{3}"
 REQ = re.compile(rf"\b{REQ_ID}\b")
 RULE = re.compile(r"\bRULE-[0-9]{3}\b")
 SECTIONS = ("Context", "Decision", "Alternatives", "Requirements")
+CITING = {".c", ".h", ".cpp", ".hpp", ".md"}
+SKIP = {"build", "managed_components"}  # plus every dot folder: .git, .pio, .esp-architecture, the CI plugin checkout
 RULES = pathlib.Path(__file__).resolve().parent.parent / "rules" / "rules.yaml"
 
 
@@ -55,6 +59,20 @@ def decision_records(folder):
             errors.append(f"{f.name}: {m.group(1)} used twice")
         records[m.group(1)] = (f.name, text)
     return records, errors
+
+
+def citations(root):
+    """Yield (relative path, line number, REQ id) for every requirement ID cited in code and docs."""
+    for folder, dirs, files in os.walk(root):
+        dirs[:] = sorted(d for d in dirs if not d.startswith(".") and d not in SKIP)
+        for name in sorted(files):
+            path = pathlib.Path(folder) / name
+            if path.suffix.lower() not in CITING:
+                continue
+            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+            for n, line in enumerate(lines, 1):
+                for r in REQ.findall(line):
+                    yield path.relative_to(root).as_posix(), n, r
 
 
 def section(text, name):
@@ -94,6 +112,7 @@ def check(root, manifest):
                        if d not in records]
             errors += [f"{where}: {r} is not in requirements.md" for r in item.get("requirements", [])
                        if r not in reqs]
+    errors += [f"{path}:{n}: {r} is not in requirements.md" for path, n, r in citations(root) if r not in reqs]
     return errors
 
 

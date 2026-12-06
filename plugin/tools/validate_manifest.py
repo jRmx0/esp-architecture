@@ -57,6 +57,24 @@ def effective_deps(manifest):
     return out
 
 
+def layer_box(manifest):
+    """{component: (its box in the layering diagram, that box's layer)}: the outermost subsystem around it that
+    has a `layer` is drawn as one box; otherwise the component is its own box."""
+    subs = {s["id"]: s for s in manifest["subsystems"]}
+    out = {}
+    for c in manifest["components"]:
+        boxed = [s for s in chain(manifest, c["subsystem"]) if "layer" in subs.get(s, {})]
+        out[c["id"]] = (boxed[-1], subs[boxed[-1]]["layer"]) if boxed else (c["id"], c["layer"])
+    return out
+
+
+def layer_lines(manifest):
+    """The layering diagram's lines between boxes, user first: depends_on lifted to the boxes, lines inside a
+    box dropped, each pair once."""
+    box, eff = layer_box(manifest), effective_deps(manifest)
+    return list(dict.fromkeys((box[c][0], box[d][0]) for c, ds in eff.items() for d in ds if box[c][0] != box[d][0]))
+
+
 def validate(manifest, world=None):
     """Return a list of error strings; empty means valid. world: the brief's world.yaml, for the hardware."""
     errors = schema_errors(manifest)
@@ -147,6 +165,18 @@ def validate(manifest, world=None):
                     errors.append(f"component {c['id']} ({c['layer']}) depends on {dep} ({comps[dep]['layer']}): upward")
                 elif there == here and not sideways:
                     errors.append(f"component {c['id']} depends on {dep}: same layer, allow_sideways is false")
+
+    for s in manifest["subsystems"]:
+        if "layer" in s and s["layer"] not in rank:
+            errors.append(f"subsystem {s['id']}: layer {s['layer']} is not declared")
+    box = {b: l for b, l in layer_box(manifest).values()}
+    for a, b in layer_lines(manifest):
+        if (a in comps and b in comps) or box[a] not in rank or box[b] not in rank:
+            continue  # between two components: checked above
+        if rank[box[b]] < rank[box[a]]:
+            errors.append(f"box {a} ({box[a]}) uses {b} ({box[b]}) in the layering diagram: upward")
+        elif rank[box[b]] == rank[box[a]] and not sideways:
+            errors.append(f"box {a} uses {b} in the layering diagram: same layer, allow_sideways is false")
 
     errors += [f"dependency cycle: {' -> '.join(cyc)}" for cyc in _cycles(eff)]
     return errors

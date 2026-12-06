@@ -28,7 +28,7 @@ After drawing, point out to the developer: boxes that touch only each other (can
 **Why:** The diagram's value is in the design changes it suggests; a simpler drawing means a simpler design.
 
 ### LAY-06 The same boxes as the other drafts
-Boxes are the code boxes of the software block diagram, and the lines follow the organigram's arrows, with the same names.
+Boxes are the code boxes of the software block diagram, and the lines follow the organigram's arrows, with the same names. `main` is not drawn, as in the software block diagram. A block that holds parts may be drawn as one box in one layer, with its name, when the boxes around it use it as a whole: the lines of its parts go to that box, and lines between its parts are not drawn. Draw the parts when boxes use different parts of it.
 
 **Why:** Different views of the same parts show problems neither shows alone; different names would hide them.
 

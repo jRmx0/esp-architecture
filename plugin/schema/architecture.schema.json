@@ -79,6 +79,10 @@
             "description": "The owner block it sits inside, in the software block diagram and the organigram.",
             "$ref": "#/$defs/id"
           },
+          "layer": {
+            "description": "The layer it is drawn in as one box in the layering diagram, under its name: its members' lines lift to that box, and lines between its members are left out. Omit to draw each component.",
+            "$ref": "#/$defs/id"
+          },
           "depends_on": {
             "description": "Components or subsystems it directs as a whole: an arrow from its box in the organigram. Every component inside it may call them.",
             "$ref": "#/$defs/ids"
@@ -112,6 +116,11 @@
         "properties": {
           "id": {
             "$ref": "#/$defs/id"
+          },
+          "name": {
+            "description": "Shown in the layering diagram instead of the id.",
+            "type": "string",
+            "minLength": 1
           },
           "description": {
             "type": "string",

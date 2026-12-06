@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=../../../plugin/schema/features.schema.json
+version: 1
+features:
+- id: cellular
+  description: LTE modem and PPP
+  requirements: [F-REQ-001]
+  api:
+  - {header: cellular_cell.h, implemented_by: cell}
+- id: server_link
+  description: 'MQTT to rmx-server: commands, OTA, telemetry, byte counts'
+  requirements: [F-REQ-002]
+  api:
+  - {header: server_link_mqtt_link.h, implemented_by: mqtt_link}
+  - {header: server_link_ota.h, implemented_by: ota}
+  - {header: server_link_metrics.h, implemented_by: metrics}
+- id: autopilot_link
+  description: Board link to the autopilot and its NTRIP corrections
+  requirements: [F-REQ-003]
+  api:
+  - {header: autopilot_link_ntrip.h, implemented_by: ntrip}
+- id: supervision
+  description: Link state machine, recovery ladder and gateway state
+  requirements: [F-REQ-004]
+  api:
+  - {header: supervision_supervisor.h, implemented_by: supervisor}
+core:
+- id: platform
+  description: Pins, NVS, task table, link state and the pure-C codec
+  requirements: [NF-REQ-005]
+  api:
+  - {header: platform_rmx_codec.h, implemented_by: rmx_codec}
+  - {header: platform_gw_link.h, implemented_by: gw_link}
+  - {header: platform_board.h, implemented_by: board}
+  - {header: platform_settings.h, implemented_by: settings}

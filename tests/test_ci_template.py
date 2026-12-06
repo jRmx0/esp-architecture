@@ -60,7 +60,7 @@ class Template(unittest.TestCase):
 
     def test_fails_on_a_forbidden_include(self):
         self.write("main/ui.c", '#include "keys.h"\n')
-        self.write("components/keys/include/keys.h", "void keys_read(void);\n")
+        self.write("components/features/input/impl/keys/include/keys.h", "void keys_read(void);\n")
         codes = run_template(self.project)
         self.assertEqual(codes.pop("check_architecture.py"), 1)
         self.assertEqual(set(codes.values()), {0})

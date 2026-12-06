@@ -2,10 +2,8 @@
 version: 1
 id: supervisor
 subsystem: app
+feature: supervision
 layer: l4_app
-path: main
-sources: [main/supervisor.*]
 description: Link state machine, recovery ladder, OTA confirm and report
-interfaces:
-- {header: supervisor.h}
-uses: [gw_link.h, mqtt_link.h, cell.h, ota.h, gwstate.h, metrics.h, ntrip.h]
+uses: [platform_gw_link.h, server_link_mqtt_link.h, cellular_cell.h, server_link_ota.h, gwstate.h, server_link_metrics.h,
+  autopilot_link_ntrip.h]

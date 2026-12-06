@@ -2,10 +2,7 @@
 version: 1
 id: ota
 subsystem: server_link
+feature: server_link
 layer: l3_services
-path: main
-sources: [main/ota.*]
 description: Firmware download over MQTT
-interfaces:
-- {header: ota.h}
-uses: [mqtt_link.h, remote_cmd.h, rmx_codec.h]
+uses: [mqtt_link.h, remote_cmd.h, platform_rmx_codec.h]

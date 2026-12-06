@@ -23,7 +23,7 @@ A project keeps its architecture in `.esp-architecture/`, which holds only folde
 | `brief/` | what the project builds: `brief.md`, `world.yaml`, `requirements.md` (§7), `open-questions.md` (§9) | the `brief` skill |
 | `draft/` | hand-written content before it is formalized: the hand-drawn diagrams, `<skill>.md` (§9.2) | the diagram skills |
 | `design-decisions/` | `DEC-nnn-slug.md`, one per design decision (§7) | the diagram and manifest skills |
-| `manifest/` | `layers.yaml`, `subsystems.yaml`, `aspects.yaml`, `concurrency.yaml`, `components/<id>.yaml` (this section) | the `manifest` skill |
+| `manifest/` | `layers.yaml`, `subsystems.yaml`, `features.yaml`, `aspects.yaml`, `concurrency.yaml`, `components/<id>.yaml` (this section) | the `manifest` skill |
 | `diagrams/` | `<diagram>.md`, one per diagram skill (§6) | `generate_diagrams.py` |
 
 A folder of small files describes the design, one schema per kind of file; what the project builds (system, context, hardware, interfaces) is in the brief's `world.yaml` (§9.1), and the manifest refers to its ids. The validator, the checker and the diagram generator read both. Every file has `version: 1`. `plugin/tools/load_manifest.py` loads the folder and joins the files for the validator, the checker, the diagram generator, the records check and the hooks. Schemas: `plugin/schema/<kind>.schema.json` (editors with the YAML language server pick one up from a `# yaml-language-server: $schema=...` first line). Example: `examples/gateway/world.yaml` and `examples/gateway/manifest/`, transcribed from rmx-mower-gateway; not a reviewed design.
@@ -32,8 +32,9 @@ A folder of small files describes the design, one schema per kind of file; what 
 |---|---|---|
 | `aspects.yaml` | Per device and bus of the brief, the `names` of what the firmware stores, exchanges, switches or senses there, with a `title` when more than one | Software block diagram |
 | `subsystems.yaml` | Mandatory, at least one: the blocks of the software block diagram, each an `id`, `class` (from the software block diagram skill's `classes.yaml`) and, for a shared block (`shared_N` class, SWB-15), its `badge` letter, `description` and `decisions` (`DEC-nnn`). A subsystem with several components is a container of them; with one it is one box | Software block diagram |
+| `features.yaml` | `features` and `core`, the grouping of the code (§4.1). Each entry: `id`, `description`, `requirements` (at least one; a requirement in at most one entry) and `api: [{header, includes, implemented_by}]` | Folders, scope of headers, checker |
 | `layers.yaml` | `layers`, ordered from the top (application) to the bottom (platform), each with `decisions` (`DEC-nnn`); and `allow_sideways` | Layering diagram, validator |
-| `components/<id>.yaml` | One component; the file name is its `id`. `subsystem` (mandatory, a declared subsystem), optional `lines` (contents shown as lines in its box), layer, `path` (mandatory: its own ESP-IDF component directory, `main` or `components/<dir>`), `sources` (globs of the files it owns; default all sources under `path`), `interfaces` (its public headers, each `{header, includes}`; `includes` lists headers of the same component), `uses` (headers of other components it includes), `idf_requires` (ESP-IDF or managed components), `hardware` (buses or devices of the brief), `requirements` (`F-REQ-nnn` or `NF-REQ-nnn`), `decisions` (`DEC-nnn`) | `uses` gives the component's edges: the organigram and the lines of the block and layering diagrams |
+| `components/<id>.yaml` | One component; the file name is its `id`. `subsystem` (mandatory, a declared subsystem), `feature` (a feature or core group of `features.yaml`; required for every component except `main`), optional `lines` (contents shown as lines in its box), layer, `interfaces` (its public headers, each `{header, includes}`; `includes` lists headers of the same component), `uses` (headers of other components it includes), `idf_requires` (ESP-IDF or managed components), `hardware` (buses or devices of the brief), `requirements` (`F-REQ-nnn` or `NF-REQ-nnn`), `decisions` (`DEC-nnn`) | `uses` gives the component's edges: the organigram and the lines of the block and layering diagrams |
 | `concurrency.yaml` | `tasks`, `isrs`: owner component, priority, stack, source (optional file) | Task table under the organigram, the checker |
 
 Validate:
@@ -49,7 +50,9 @@ Exit 0 when valid, 1 with one error per line. Besides each file's schema it chec
 - every `id` is snake_case (words joined by single underscores); diagrams show it with spaces, and there is no `name` field
 - header names are unique in the project; a component's header is `<id>.h` or `<id>_<role>.h`
 - `includes` name headers of the same component; every `uses` names a declared header, and a component does not use its own
-- every declared header has a user: a `uses`, or an `includes` of another header of the same component
+- every declared header has a user: a `uses`, or an `includes` of another header of the same component (for an api header, a user other than its implementer)
+- a component interface is in the `uses` only of components of the same feature or core group; from outside, and from `main`, only api headers are used
+- `features.yaml`: ids are unique across features and core; every entry has requirements, and a requirement is in one entry only; `implemented_by` is a component of the same entry; api header names follow the entry (`<id>.h` or `<id>_<role>.h`); every component except `main` names a declared entry; core uses no feature; no cycle between entries (edges come from `uses`)
 - every id is unique across subsystems, layers, components and the brief's actors, buses, devices and interfaces; `system` is reserved
 - every reference exists: a component's subsystem, layer, `hardware` (in the brief); an aspect's device and that device's bus; a subsystem's class; a task's or ISR's component
 - dependencies go down or sideways, never up; sideways only with `allow_sideways`
@@ -57,6 +60,37 @@ Exit 0 when valid, 1 with one error per line. Besides each file's schema it chec
 - every subsystem has at least one component
 
 Tests: `python -m unittest discover -s tests`.
+
+### 4.1 Features, core and folders
+
+The code is grouped into features (the product's parts) and core groups (code that several features use), both listed in `features.yaml` with their requirements. A feature may use core and other features, core may use only core, and no cycle is allowed. Subsystems keep their own meaning (ownership, organigram). Folders are derived from the manifest, so they cannot drift from it:
+
+```
+main/                                                        main (app_main, start order)
+components/features/<feature>/<feature>_api/include/*.h      the header-only api component
+components/features/<feature>/impl/<id>/                     a component of the feature
+components/core/<group>/<group>_api/, components/core/<group>/impl/<id>/    the same for a core group
+```
+
+A header is either an api header (declared in `features.yaml`, defined by one `implemented_by` component, usable by everyone) or a component interface (declared in the component's file, usable only inside its feature or core group). An edge to an api header lands on the component that implements it. Build wiring, proved with `idf.py` (ESP-IDF v6.1) and PlatformIO (`espressif32@7.1.0`) on `examples/features/`:
+
+```cmake
+cmake_minimum_required(VERSION 3.16)
+
+# esp-architecture: search the folder of every feature and core group, and its impl/ folder, for components.
+file(GLOB architecture_dirs LIST_DIRECTORIES true
+     "${CMAKE_CURRENT_LIST_DIR}/components/features/*"
+     "${CMAKE_CURRENT_LIST_DIR}/components/core/*"
+     "${CMAKE_CURRENT_LIST_DIR}/components/features/*/impl"
+     "${CMAKE_CURRENT_LIST_DIR}/components/core/*/impl")
+set(EXTRA_COMPONENT_DIRS ${architecture_dirs})
+
+include($ENV{IDF_PATH}/tools/cmake/project.cmake)
+idf_build_set_property(MINIMAL_BUILD ON)   # build only what main requires, followed transitively
+project(my_project)
+```
+
+`main/CMakeLists.txt` requires the api component of every api it includes and, for linking only, every component that implements an api. A component requires only the api components it includes, never the component behind an api. With `MINIMAL_BUILD` on, a component that no REQUIRES reaches is not built, so main must name the implementers: a build without them fails at link time. PlatformIO needs `src_dir = main` in `platformio.ini` (`[platformio]` section) and builds the same project. `examples/features/` is a working project.
 
 ## 5. The checker
 
@@ -66,16 +100,17 @@ python plugin/tools/check_architecture.py --project <project root>
 
 The architecture comes first, like a failing test: the manifest is written before the code. Code that breaks the architecture fails the check. A component without code is missing, which is progress, not a failure. No violation is ever accepted ([Workflow](Workflow.md)).
 
-The checker reads the manifest folder `.esp-architecture/manifest/` and validates it with the brief's `world.yaml` (`--world`, default `../brief/world.yaml` next to the manifest's folder), as `validate_manifest.py` does. Then it reads the project's ESP-IDF component directories: `main/` and `components/*/` with a `CMakeLists.txt`. Each finding has a stable key:
+The checker reads the manifest folder `.esp-architecture/manifest/` and validates it with the brief's `world.yaml` (`--world`, default `../brief/world.yaml` next to the manifest's folder), as `validate_manifest.py` does. Then it reads the project's ESP-IDF component directories, those with a `CMakeLists.txt` in the derived places (§4.1). Each finding has a stable key:
 
 | Key | Meaning |
 |---|---|
-| `include A -> B` | A file of component A includes a header of component B, and A does not use a header of B (`uses`). The detail says `(upward)` when B is in a higher layer. One key per pair of components, not per file. |
-| `requires D -> R` | ESP-IDF component directory D requires R (`REQUIRES`, `PRIV_REQUIRES` or an `idf_component.yml` dependency), and no component in D allows it through `idf_requires` or a `uses` of it. |
-| `shared C` | Component C shares its ESP-IDF component directory with another component, so the build cannot enforce the boundary between them. |
-| `unowned F` | Source file F belongs to no component. |
-| `ambiguous F` | Two components claim file F. |
-| `missing C` | Component C has no source files under its `path` yet. Not a violation. |
+| `include A -> B` | A file of component A includes a header of component B that A does not list in `uses`; this catches a private header of B and a header of another feature's component. The detail says `(upward)` when B is in a higher layer. One key per pair of components, not per file. |
+| `requires D -> R` | ESP-IDF component directory D requires R (`REQUIRES`, `PRIV_REQUIRES` or an `idf_component.yml` dependency), and no component in D allows it. A component may require its `idf_requires`, the api component of each api header it uses, and the components whose interface it uses. `main` may also require every component that implements an api, to link it (§4.1). |
+| `folder D` | D is an ESP-IDF component directory that is the folder of no component and no api (a component in the wrong folder). |
+| `unowned F` | Source file F is in a component or api folder but belongs to no component; an api folder holds only the headers of its api. |
+| `api H F` | Function F of api header H has no definition in the component that implements H (a regex finds the prototypes; macros and function pointers can fool it). |
+| `init H` | Api header H declares no `<H without .h>_init` function. |
+| `missing C` | Component C has no source files in its folder yet. Not a violation. |
 
 The report has one line per violation, the list of missing components and a progress line, for example `4 of 12 components have code, 0 violations`. Exit 0 when the only findings are `missing`, 1 on any other finding or an invalid manifest, 2 on bad usage.
 
@@ -161,8 +196,8 @@ The gateway example has no records: it is not a reviewed design, and the pilot (
 |---|---|---|
 | dependencies | 001 layers point down, 002 no cycles, 003 one ESP-IDF component per component, 004 REQUIRES/PRIV_REQUIRES match the design, 005 main lists its requirements, 006 includes only from dependencies | 001–004, 006 (validator, checker); 005 by review |
 | hardware | 010 bus driver apart from device drivers, 011 one driver per shared bus and a recorded sharing decision, 012 drivers as adapters with a uniform interface, 013 components named for the role, not the chip | 011 is marked `shared` in the hardware block diagram; the rest by review |
-| interfaces | 020 private state, 021 public headers are the interface, 022 a component initializes what it depends on, 023 small interfaces, 024 application logic testable on a host | review |
-| structure | 030 subsystems drawn as blocks holding their components, 031 subsystems bundle what is used together, 032 combine or split by use, 033 shared resources have an owner | 030 (validator, generator), 033 marked `shared` in the organigram; 031 is planned as a check ([#15](https://github.com/jRmx0/esp-architecture/issues/15)) |
+| interfaces | 020 private state, 021 public headers (api and component interface) are the interface and the only edges, 022 a component initializes what it depends on and every api has `_init`, 023 small interfaces, 024 application logic testable on a host, 025 snake_case names | 021, 025 (validator, checker); 022 `_init` (checker); the rest by review |
+| structure | 030 subsystems drawn as blocks holding their components, 031 subsystems bundle what is used together, 032 combine or split by use, 033 shared resources have an owner, 034 features and core with derived folders | 030, 034 (validator, checker, generator), 033 marked `shared` in the organigram; 031 is planned as a check ([#15](https://github.com/jRmx0/esp-architecture/issues/15)) |
 | concurrency | 040 short interrupt handlers that hand work to tasks, 041 interrupts only when timing needs them, 042 shared data protected, 043 priorities follow importance | review |
 
 Rules come from published embedded-systems design guidance and the ESP-IDF documentation; the exact sources are in the maintainers' local map (§3).

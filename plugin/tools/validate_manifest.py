@@ -43,24 +43,75 @@ def shown(i):
     return i.replace("_", " ")
 
 
-def header_owner(manifest):
-    """{header: the component that declares it}; the first declaration wins (a duplicate is reported by validate)."""
+def entries(manifest):
+    """[(kind, entry)]: the features, then the core groups, from features.yaml."""
+    return [("feature", e) for e in manifest.get("features", [])] + [("core", e) for e in manifest.get("core", [])]
+
+
+def entry_of(manifest):
+    """{component id: (kind, entry id)} for the components that name a declared feature or core group."""
+    kinds = {e["id"]: k for k, e in entries(manifest)}
+    return {c["id"]: (kinds[c["feature"]], c["feature"]) for c in manifest["components"] if c.get("feature") in kinds}
+
+
+def entry_dir(kind, eid):
+    return f"components/{'features' if kind == 'feature' else 'core'}/{eid}"
+
+
+def api_path(kind, eid):
+    """The folder of an entry's header-only api component, <eid>_api."""
+    return f"{entry_dir(kind, eid)}/{eid}_api"
+
+
+def component_path(manifest, c):
+    """A component's folder, derived from its feature or core group; main is main/. None when it has no known entry."""
+    if c["id"] == "main":
+        return "main"
+    e = entry_of(manifest).get(c["id"])
+    return f"{entry_dir(*e)}/impl/{c['id']}" if e else None
+
+
+def header_table(manifest):
+    """{header: {owner, home, api}}: owner is the component an edge to the header lands on (the implementing
+    component for an api header), home the feature or core group it belongs to (None for main), api whether it is
+    an api header. The first declaration wins; validate reports a duplicate."""
     out = {}
     for c in manifest["components"]:
         for i in c.get("interfaces", []):
-            out.setdefault(i["header"], c["id"])
+            out.setdefault(i["header"], {"owner": c["id"], "home": c.get("feature"), "api": False})
+    for _, e in entries(manifest):
+        for a in e.get("api", []):
+            out.setdefault(a["header"], {"owner": a["implemented_by"], "home": e["id"], "api": True})
     return out
+
+
+def header_owner(manifest):
+    """{header: the component an edge to it lands on}."""
+    return {h: i["owner"] for h, i in header_table(manifest).items()}
 
 
 def owners_of(manifest, headers):
     """The components that own the headers, in order, once each; unknown headers are skipped."""
-    owner = header_owner(manifest)
-    return list(dict.fromkeys(owner[h] for h in headers if h in owner))
+    owner, comps = header_owner(manifest), {c["id"] for c in manifest["components"]}
+    return list(dict.fromkeys(owner[h] for h in headers if owner.get(h) in comps))
 
 
 def direct_deps(manifest):
     """{component: components it uses}: the owners of the headers in its `uses`, itself left out."""
     return {c["id"]: [o for o in owners_of(manifest, c.get("uses", [])) if o != c["id"]] for c in manifest["components"]}
+
+
+def entry_deps(manifest):
+    """{entry id: entries it uses}, from the headers its components use (main belongs to no entry)."""
+    table, home = header_table(manifest), {c["id"]: c.get("feature") for c in manifest["components"]}
+    out = {e["id"]: [] for _, e in entries(manifest)}
+    for c in manifest["components"]:
+        if home[c["id"]] in out:
+            for h in c.get("uses", []):
+                to = table.get(h, {}).get("home")
+                if to in out and to != home[c["id"]] and to not in out[home[c["id"]]]:
+                    out[home[c["id"]]].append(to)
+    return out
 
 
 def effective_deps(manifest):
@@ -153,6 +204,7 @@ def validate(manifest, world=None):
             errors.append(f"subsystem {s['id']}: parent cycle")
 
     errors += header_errors(manifest)
+    errors += entry_errors(manifest)
 
     rank = {l: i for i, l in enumerate(layers)}  # 0 = top
     sideways = manifest.get("allow_sideways", True)
@@ -167,7 +219,7 @@ def validate(manifest, world=None):
         for h in c.get("uses", []):
             if h not in owner:
                 errors.append(f"component {c['id']}: uses unknown header {h}")
-            elif owner[h] == c["id"]:
+            elif owner[h] == c["id"] and not header_table(manifest)[h]["api"]:
                 errors.append(f"component {c['id']}: uses its own header {h}")
         for dep in eff[c["id"]]:
             if comps[dep]["layer"] in rank:
@@ -194,33 +246,77 @@ def validate(manifest, world=None):
 
 
 def header_errors(manifest):
-    """Header names are unique in the project and fit their component; `includes` stay inside the component;
-    every header has a user: a component that uses it, or a header of the same component that includes it."""
-    errors, seen, declared = [], {}, set()
-    for c in manifest["components"]:
-        cid = c["id"]
-        own = [i["header"] for i in c.get("interfaces", [])]
-        for i in c.get("interfaces", []):
+    """Header names are unique in the project and fit their owner; `includes` stay inside the component or api;
+    every header has a user (an api header: a user other than its implementer): a component that uses it, or a
+    header of the same set that includes it. A component interface is used only inside its own feature or core
+    group; from outside, only api headers."""
+    errors, seen, included = [], {}, set()
+    comps = {c["id"]: c for c in manifest["components"]}
+    sets = [(f"component {c['id']}", c["id"], c.get("interfaces", [])) for c in manifest["components"]]
+    sets += [(f"{kind} {e['id']} api", e["id"], e.get("api", [])) for kind, e in entries(manifest)]
+    for label, ident, items in sets:
+        own = [i["header"] for i in items]
+        for i in items:
             h = i["header"]
             if h in seen:
-                errors.append(f"header {h}: declared twice (components {seen[h]} and {cid})")
-            seen.setdefault(h, cid)
-            if not (h == f"{cid}.h" or re.fullmatch(re.escape(cid) + r"_[a-z0-9]+(_[a-z0-9]+)*\.h", h)):
-                errors.append(f"component {cid}: header {h} must be {cid}.h or {cid}_<role>.h")
+                errors.append(f"header {h}: declared twice ({seen[h]} and {label})")
+            seen.setdefault(h, label)
+            if not (h == f"{ident}.h" or re.fullmatch(re.escape(ident) + r"_[a-z0-9]+(_[a-z0-9]+)*\.h", h)):
+                errors.append(f"{label}: header {h} must be {ident}.h or {ident}_<role>.h")
             for inc in i.get("includes", []):
                 if inc == h:
                     errors.append(f"header {h}: includes itself")
                 elif inc not in own:
-                    other = next((o["id"] for o in manifest["components"] if inc in [x["header"] for x in o.get("interfaces", [])]), None)
-                    errors.append(f"header {h}: includes {inc}, which is "
-                                  + (f"a header of component {other}, not of {cid}" if other else "not a declared header"))
+                    errors.append(f"header {h}: includes {inc}, which is not a header of {label.removesuffix(' api')}"
+                                  if inc in {x for _, _, its in sets for it in its for x in [it["header"]]}
+                                  else f"header {h}: includes {inc}, which is not a declared header")
+            included.update(i.get("includes", []))
+    table = header_table(manifest)
+    users = set(included)
     for c in manifest["components"]:
-        for i in c.get("interfaces", []):
-            declared.update(i.get("includes", []))
-    users = set(declared)
+        for h in c.get("uses", []):
+            info = table.get(h)
+            if info and not (info["api"] and info["owner"] == c["id"]):
+                users.add(h)  # an implementer's own use of its api header does not count
+            if info and not info["api"] and info["owner"] != c["id"] and (c.get("feature") is None or info["home"] != c.get("feature")):
+                errors.append(f"component {c['id']}: {h} is an interface of component {info['owner']}; only components of "
+                              f"{info['home'] or 'main'} may use it, others use an api header")
+    errors += [f"header {h}: declared in {where} but nothing uses it" for h, where in seen.items() if h not in users]
+    return errors
+
+
+def entry_errors(manifest):
+    """features.yaml: unique ids, requirements served once, implementers, folders, no core-to-feature use, no cycle."""
+    errors, ids, reqs = [], {}, {}
+    comps = {c["id"]: c for c in manifest["components"]}
+    for kind, e in entries(manifest):
+        if e["id"] in ids:
+            errors.append(f"{kind} {e['id']}: id used twice in features.yaml")
+        ids[e["id"]] = kind
+        for r in e.get("requirements", []):
+            if r in reqs:
+                errors.append(f"{r}: in both {reqs[r]} and {e['id']}; a requirement is in at most one feature or core group")
+            reqs.setdefault(r, e["id"])
+        if f"{e['id']}_api" in comps:
+            errors.append(f"{kind} {e['id']}: the api component {e['id']}_api has the id of a component")
+        for a in e.get("api", []):
+            by = comps.get(a["implemented_by"])
+            if by is None:
+                errors.append(f"{kind} {e['id']}: api {a['header']} is implemented_by {a['implemented_by']}, which is not declared")
+            elif by.get("feature") != e["id"]:
+                errors.append(f"{kind} {e['id']}: api {a['header']} is implemented_by {a['implemented_by']}, which is not a component of {e['id']}")
     for c in manifest["components"]:
-        users.update(c.get("uses", []))
-    errors += [f"header {h}: declared in {cid} but nothing uses it" for h, cid in seen.items() if h not in users]
+        f = c.get("feature")
+        if c["id"] == "main":
+            if f is not None:
+                errors.append("component main: belongs to no feature or core group")
+        elif f is None:
+            errors.append(f"component {c['id']}: feature is required (a feature or core group of features.yaml)")
+        elif f not in ids:
+            errors.append(f"component {c['id']}: feature {f} is not declared in features.yaml")
+    deps = entry_deps(manifest)
+    errors += [f"core group {a} uses feature {b}" for a, bs in deps.items() if ids.get(a) == "core" for b in bs if ids.get(b) == "feature"]
+    errors += [f"dependency cycle between {' -> '.join(cyc)}" for cyc in _cycles(deps)]
     return errors
 
 

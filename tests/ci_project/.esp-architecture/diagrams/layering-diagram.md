@@ -7,7 +7,6 @@ Layers from the top; each box joined to what it uses below.
 ```mermaid
 flowchart TD
   subgraph n_app["app"]
-    n_ui["ui"]
   end
   subgraph n_drivers["drivers"]
     n_keys["keys"]

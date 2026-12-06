@@ -7,7 +7,6 @@ Layers from the top; each box joined to what it uses below.
 ```mermaid
 flowchart TD
   subgraph n_l4_app["l4 app"]
-    n_app_main["app main"]
     n_supervisor["supervisor"]
   end
   subgraph n_l3_services["l3 services"]
@@ -43,7 +42,6 @@ flowchart TD
   n_l3_services ~~~ n_l2_codecs
   n_l2_codecs ~~~ n_l1_links
   n_l1_links ~~~ n_l0_platform
-  n_app_main --- n_supervisor
   n_board_link --- n_bl_uart
   n_board_link --- n_mqtt_link
   n_board_link --- n_rmx_codec

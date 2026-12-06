@@ -81,15 +81,15 @@ rules:
 
   - id: RULE-021
     area: interfaces
-    rule: "A component's interface is its public headers, each declared in its manifest file; everything else is internal. Every edge is a declared use of a header, and a declared header that nothing uses is an error."
-    rationale: "A small declared interface is what lets a component be replaced, tested alone or handed to another developer without hidden coupling. Naming the header on every edge makes each dependency visible, and an unused header shows an interface that is wider than its users need."
-    checked_by: [validate_manifest]
+    rule: "Interfaces are public headers declared in the manifest, at two levels: the api of a feature or core group (headers of its header-only api component) and the interface of a component (headers of the component). Everything else is internal. Every edge is a declared use of a header. A component interface is used only inside its own feature or core group; from outside, including main, only api headers are used. A declared header that nothing uses is an error."
+    rationale: "A small declared interface is what lets a component be replaced, tested alone or handed to another developer without hidden coupling. Naming the header on every edge makes each dependency visible, and an unused header shows an interface that is wider than its users need. Outsiders that see only the api can change the inside of a feature freely."
+    checked_by: [validate_manifest, check_architecture]
 
   - id: RULE-022
     area: interfaces
-    rule: "A component initializes the components it depends on, and an init function is safe to call more than once."
+    rule: "A component initializes the components it depends on, and an init function is safe to call more than once. Every feature api header has a <header>_init function."
     rationale: "Each component then starts on its own, in any product that uses it. A repeatable init can also bring a module back to a known state after a partial failure."
-    checked_by: [review]
+    checked_by: [check_architecture, review]
 
   - id: RULE-023
     area: interfaces
@@ -135,6 +135,12 @@ rules:
     checked_by: [generate_diagrams, review]
 
   # --- Tasks and interrupts ----------------------------------------------------------------------
+  - id: RULE-034
+    area: structure
+    rule: "The code is grouped into features, each with its own requirements and a header-only api. Code that several features use is a core group with its own requirements. A feature may use core and other features, core uses only core, and there is no cycle. A component's folder is derived from its feature or core group, and the folders of the project match the manifest."
+    rationale: "Each feature reads as one unit with a small api, and what it needs from outside is named. A cycle between features, or core that reaches up into a feature, ties the parts together so that none can change alone. Derived folders cannot drift from the design."
+    checked_by: [validate_manifest, check_architecture]
+
   - id: RULE-040
     area: concurrency
     rule: "An interrupt handler stays short; it captures the event and hands the work to a task (queue, task notification), and calls only interrupt-safe functions."

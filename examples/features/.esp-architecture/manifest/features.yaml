@@ -1,0 +1,18 @@
+version: 1
+features:
+- id: sensing
+  description: One filtered sample
+  requirements: [F-REQ-001]
+  api:
+  - {header: sensing.h, implemented_by: sensing_sampler}
+- id: reporting
+  description: Prints the sample
+  requirements: [F-REQ-002]
+  api:
+  - {header: reporting.h, implemented_by: reporting_printer}
+core:
+- id: platform
+  description: The clock
+  requirements: [NF-REQ-003]
+  api:
+  - {header: platform.h, implemented_by: platform_clock}

@@ -1,8 +1,7 @@
 version: 1
-id: ui
+id: main
 subsystem: core
 layer: app
-path: main
-description: UI
+description: starts the device
 decisions: [DEC-001]
 requirements: [F-REQ-001]

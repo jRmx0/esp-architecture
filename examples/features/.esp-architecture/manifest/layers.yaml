@@ -1,0 +1,11 @@
+version: 1
+layers:
+- id: app
+  description: starts the features
+  decisions: &id001 [DEC-001]
+- id: services
+  description: the features
+  decisions: *id001
+- id: platform
+  description: the core group
+  decisions: *id001

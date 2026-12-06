@@ -2,9 +2,8 @@
 version: 1
 id: usage
 subsystem: server_link
+feature: server_link
 layer: l3_services
-path: main
-sources: [main/usage.*]
 description: Byte counters per link and topic
 interfaces:
 - {header: usage.h}

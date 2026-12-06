@@ -40,7 +40,7 @@ class Hooks(unittest.TestCase):
 
     def forbidden_include(self):
         self.write("main/ui.c", '#include "keys.h"\n')
-        self.write("components/keys/include/keys.h", "void keys_read(void);\n")
+        self.write("components/features/input/impl/keys/include/keys.h", "void keys_read(void);\n")
 
     def test_missing_components_only_pass(self):
         self.assertIsNone(self.hook("post", "main/ui.c"))
@@ -50,13 +50,13 @@ class Hooks(unittest.TestCase):
         self.forbidden_include()
         d = self.hook("post", "main/ui.c")
         self.assertEqual(d["decision"], "block")
-        self.assertIn("include ui -> keys", d["reason"])
+        self.assertIn("include main -> keys", d["reason"])
 
     def test_forbidden_include_blocks_the_end_of_the_turn(self):
         self.forbidden_include()
         d = self.hook("stop")
         self.assertEqual(d["decision"], "block")
-        self.assertIn("include ui -> keys", d["reason"])
+        self.assertIn("include main -> keys", d["reason"])
 
     def test_stale_diagrams_block_the_end_of_the_turn(self):
         (self.project / ".esp-architecture/diagrams/organigram.md").unlink()

@@ -10,7 +10,6 @@
     "id",
     "subsystem",
     "layer",
-    "path",
     "description"
   ],
   "properties": {
@@ -32,22 +31,12 @@
       "description": "The subsystem it belongs to.",
       "$ref": "#/$defs/id"
     },
-    "layer": {
+    "feature": {
+      "description": "The feature or core group (an id in features.yaml) it belongs to. Required for every component except main. Its folder is derived: components/features/<feature>/impl/<id>, or components/core/<group>/impl/<id>; main is in main/.",
       "$ref": "#/$defs/id"
     },
-    "path": {
-      "description": "Its ESP-IDF component directory, relative to the project root: main, or components/<dir>. One directory per component; check_architecture.py reports a directory shared by two components.",
-      "type": "string",
-      "pattern": "^(main|components/[A-Za-z0-9_.-]+)$"
-    },
-    "sources": {
-      "description": "Globs, relative to the project root, of the files this component owns. Default: every .c/.h/.cpp/.hpp under path. Needed when several components share one ESP-IDF component directory.",
-      "type": "array",
-      "uniqueItems": true,
-      "items": {
-        "type": "string",
-        "minLength": 1
-      }
+    "layer": {
+      "$ref": "#/$defs/id"
     },
     "description": {
       "type": "string",

@@ -33,6 +33,8 @@ Turns the hand-drawn diagrams into architecture as code. The drafts in `.esp-arc
 | a block drawn as one box | its subsystem's `layer`; the box has the subsystem's `name`, and its components' lines go to it (`main` is never drawn) |
 | Tasks and interrupts named in the drafts | `tasks`, `isrs` |
 
+Every component gets a `path`, its own ESP-IDF component directory: `main` for the component `main`, `components/<id>` for every other one. The architecture comes before the code, so the directory need not exist yet: `check_architecture.py` reports a component without code as missing, which does not fail. Add `sources` only when the developer decides that two components share a directory, `interfaces` for the public headers the drafts or the brief name, and `idf_requires` for the ESP-IDF or managed components (for example `esp_driver_uart`, `espressif/mqtt`) a component can use. Without `idf_requires`, the checker fails on every such `REQUIRES` once the code exists.
+
 Every subsystem, layer and component cites the design decisions behind it (`decisions: [DEC-nnn]`), each a record in `design-decisions/DEC-nnn-slug.md` that cites the requirements it serves. Write a record for each real choice the drafts made; ask the developer for the alternatives when the drafts do not show them.
 
 ## Steps

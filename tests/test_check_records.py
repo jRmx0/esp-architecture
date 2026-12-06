@@ -16,7 +16,7 @@ MANIFEST = {
     "version": 1,
     "subsystems": [{"id": "core", "description": "all of it", "decisions": ["DEC-001"]}],
     "layers": [{"id": "app", "description": "top", "decisions": ["DEC-001"]}],
-    "components": [{"id": "ui", "subsystem": "core", "layer": "app", "description": "UI",
+    "components": [{"id": "ui", "subsystem": "core", "layer": "app", "path": "main", "description": "UI",
                     "decisions": ["DEC-002"], "requirements": ["F-REQ-001"]}],
 }
 

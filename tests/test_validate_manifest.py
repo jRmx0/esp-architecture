@@ -28,8 +28,8 @@ MINIMAL = {
     "subsystems": [{"id": "core", "description": "everything"}],
     "layers": [{"id": "app", "description": "top"}, {"id": "drivers", "description": "bottom"}],
     "components": [
-        {"id": "ui", "subsystem": "core", "layer": "app", "description": "UI", "depends_on": ["flash_drv"]},
-        {"id": "flash_drv", "subsystem": "core", "layer": "drivers", "description": "flash driver", "hardware": ["flash"]},
+        {"id": "ui", "subsystem": "core", "layer": "app", "path": "components/ui", "description": "UI", "depends_on": ["flash_drv"]},
+        {"id": "flash_drv", "subsystem": "core", "layer": "drivers", "path": "components/flash_drv", "description": "flash driver", "hardware": ["flash"]},
     ],
     "tasks": [{"id": "ui", "component": "ui", "priority": 3, "stack": 4096}],
 }
@@ -56,6 +56,14 @@ def m(**edits):
 class Valid(unittest.TestCase):
     def test_minimal_is_valid(self):
         self.assertEqual(validate(copy.deepcopy(MINIMAL)), [])
+
+    def test_path_is_required(self):
+        d = m(a=lambda d: d["components"][0].pop("path"))
+        self.assertTrue(any("'path' is a required property" in e for e in validate(d)))
+
+    def test_path_is_main_or_a_component_directory(self):
+        d = m(a=lambda d: d["components"][0].update(path="src/ui"))
+        self.assertTrue(any("does not match" in e for e in validate(d)))
 
     def test_gateway_target_architecture_is_valid(self):
         load = lambda n: yaml.safe_load((GATEWAY / n).read_text(encoding="utf-8"))
@@ -172,15 +180,15 @@ class Rejects(unittest.TestCase):
     def test_sideways_forbidden(self):
         def edit(d):
             d["allow_sideways"] = False
-            d["components"].append({"id": "logger", "subsystem": "core", "layer": "app", "description": "log"})
+            d["components"].append({"id": "logger", "subsystem": "core", "layer": "app", "path": "components/logger", "description": "log"})
             d["components"][0]["depends_on"].append("logger")
         self.check(m(a=edit), "same layer")
 
     def test_cycle(self):
         def edit(d):
             d["components"] += [
-                {"id": "a", "subsystem": "core", "layer": "app", "description": "a", "depends_on": ["b"]},
-                {"id": "b", "subsystem": "core", "layer": "app", "description": "b", "depends_on": ["a"]},
+                {"id": "a", "subsystem": "core", "layer": "app", "path": "components/a", "description": "a", "depends_on": ["b"]},
+                {"id": "b", "subsystem": "core", "layer": "app", "path": "components/b", "description": "b", "depends_on": ["a"]},
             ]
         self.check(m(a=edit), "dependency cycle: a -> b -> a")
 

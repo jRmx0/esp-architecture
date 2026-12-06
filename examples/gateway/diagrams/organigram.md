@@ -25,8 +25,8 @@ flowchart TD
     n_ntrip["ntrip"]
   end
   subgraph n_app["app"]
-    n_app_main["app main"]
     n_gwstate["gwstate"]
+    n_main["main"]
     n_supervisor["supervisor"]
   end
   subgraph n_platform["platform"]
@@ -39,7 +39,6 @@ flowchart TD
   n_gpio_board["GPIO"]
   n_uart_modem["UART1"]
   n_uart0_console["UART0"]
-  n_app_main --> n_supervisor
   n_board_link --> n_bl_uart
   n_board_link --> n_mqtt_link
   n_board_link --> n_rmx_codec
@@ -48,6 +47,7 @@ flowchart TD
   n_cell --> n_gw_link
   n_devcert --> n_settings
   n_gwstate --> n_settings
+  n_main --> n_supervisor
   n_metrics --> n_mqtt_link
   n_mqtt_link --> n_devcert
   n_mqtt_link --> n_usage
@@ -73,6 +73,8 @@ flowchart TD
   n_cell --> n_uart_modem
   n_cell --> n_gpio_board
   n_devcert --> n_uart0_console
+  classDef main stroke-width:3px
+  class n_main main
   classDef bus stroke:#58a6ff,stroke-width:2px
   class n_uart2_board,n_gpio_board,n_uart_modem,n_uart0_console bus
   classDef shared stroke:#d98e04,stroke-width:2px

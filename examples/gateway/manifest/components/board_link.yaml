@@ -2,9 +2,9 @@
 version: 1
 id: board_link
 subsystem: autopilot_link
+feature: autopilot_link
 layer: l3_services
-path: components/board_link
 description: Board link to the autopilot (planned, rmx-mower-gateway#62)
+uses: [bl_uart.h, server_link_mqtt_link.h, platform_rmx_codec.h, platform_gw_link.h]
 interfaces:
 - {header: board_link.h}
-uses: [bl_uart.h, mqtt_link.h, rmx_codec.h, gw_link.h]

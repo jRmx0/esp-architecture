@@ -38,21 +38,30 @@ FULL = dict(copy.deepcopy(MANIFEST), **{
 })
 FULL["subsystems"] = [{"id": "core", "class": "owner", "description": "everything"},
                       {"id": "flash_driver", "class": "driver", "description": "flash"}]
-FULL["components"][0]["interfaces"] = [{"header": "ui.h"}]
-FULL["components"][1].update(subsystem="flash_driver", hardware=["nor", "lcd"], lines=["read", "write"])
-FULL["components"].append({"id": "main", "subsystem": "core", "layer": "app", "path": "components/main_c", "description": "main",
-                           "uses": ["ui.h", "flash.h"]})
-FULL["components"].append({"id": "menu", "subsystem": "core", "layer": "app", "path": "components/menu", "description": "menu"})
+FULL["features"] = [{"id": "display", "description": "shows", "requirements": ["F-REQ-001"],
+                     "api": [{"header": "display.h", "implemented_by": "ui"}]}]
+FULL["core"] = [{"id": "storage", "description": "keeps", "requirements": ["NF-REQ-002"],
+                 "api": [{"header": "storage.h", "implemented_by": "flash"}]}]
+FULL["components"] = [
+    {"id": "ui", "subsystem": "core", "feature": "display", "layer": "app", "description": "UI", "uses": ["storage.h"]},
+    {"id": "flash", "subsystem": "flash_driver", "feature": "storage", "layer": "drivers", "description": "flash",
+     "hardware": ["nor", "lcd"], "lines": ["read", "write"]},
+    {"id": "main", "subsystem": "core", "layer": "app", "description": "main", "uses": ["display.h", "storage.h"]},
+    {"id": "menu", "subsystem": "core", "feature": "display", "layer": "app", "description": "menu"},
+]
 
 
-def part(i, sub, layer="drivers", **kw):
-    return dict(id=i, subsystem=sub, layer=layer, path=f"components/{i}", description=i, **kw)
+def part(i, sub, layer="drivers", feature="modem", **kw):
+    c = dict(id=i, subsystem=sub, layer=layer, description=i, **kw)
+    return dict(c, feature=feature) if feature else c
 
 
 # Owners inside owners; arrows between the components that use each other's headers (ORG-03).
 NESTED = {
     "version": 1,
     "layers": [{"id": "app", "description": "top"}, {"id": "drivers", "description": "bottom"}],
+    "features": [{"id": "modem", "description": "m", "requirements": ["F-REQ-001"],
+                  "api": [{"header": "modem.h", "implemented_by": "modem_controller"}]}],
     "subsystems": [
         {"id": "top", "description": "entry"},
         {"id": "controller", "class": "owner", "description": "c"},
@@ -61,9 +70,8 @@ NESTED = {
         {"id": "led", "class": "driver", "description": "l"},
     ],
     "components": [
-        part("main", "top", "app", uses=["modem_controller.h"]),
-        part("modem_controller", "controller", "app", uses=["operation.h", "data_link.h", "led_driver.h"],
-             interfaces=[{"header": "modem_controller.h"}]),
+        part("main", "top", "app", feature=None, uses=["modem.h"]),
+        part("modem_controller", "controller", "app", uses=["operation.h", "data_link.h", "led_driver.h"]),
         part("to_modem_buffer", "modem_bridge", "app", uses=["data_link.h"]),
         part("to_autopilot_buffer", "modem_bridge", "app"),
         part("data_link", "modem_driver", interfaces=[{"header": "data_link.h"}]),
@@ -221,11 +229,12 @@ class Render(unittest.TestCase):
     def test_shared_block_badges_no_lines(self):
         m = copy.deepcopy(FULL)
         m["subsystems"].append({"id": "counts", "class": "shared_1", "badge": "C", "description": "counts"})
-        m["components"].append({"id": "counters", "subsystem": "counts", "layer": "app", "path": "components/counters", "description": "counts",
-                                "interfaces": [{"header": "counters.h"}]})
+        m["core"].append({"id": "counting", "description": "c", "requirements": ["NF-REQ-003"],
+                          "api": [{"header": "counting.h", "implemented_by": "counters"}]})
+        m["components"].append({"id": "counters", "subsystem": "counts", "feature": "counting", "layer": "app", "description": "counts"})
         for c in m["components"]:
             if c["id"] in ("flash", "menu"):
-                c.setdefault("uses", []).append("counters.h")
+                c.setdefault("uses", []).append("counting.h")
         text = mermaid(gd.render(WORLD, m, "x")["software-block-diagram"])
         c = "<span style='color:#d29922'>Ⓒ</span>"
         self.assertIn(f'n_counts["{c} counts"]', text)

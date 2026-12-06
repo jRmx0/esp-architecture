@@ -112,6 +112,10 @@ def check(root, manifest):
                        if d not in records]
             errors += [f"{where}: {r} is not in requirements.md" for r in item.get("requirements", [])
                        if r not in reqs]
+    for kind in ("features", "core"):
+        for item in manifest.get(kind, []):
+            errors += [f"{kind[:-1] if kind == 'features' else kind} {item['id']}: {r} is not in requirements.md"
+                       for r in item.get("requirements", []) if r not in reqs]
     errors += [f"{path}:{n}: {r} is not in requirements.md" for path, n, r in citations(root) if r not in reqs]
     return errors
 

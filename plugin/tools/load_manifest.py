@@ -1,8 +1,8 @@
 """Load an .esp-architecture/manifest/ folder: one schema per file kind, joined into one manifest dict.
 
-Files: layers.yaml, subsystems.yaml, aspects.yaml (optional), concurrency.yaml (optional) and
+Files: layers.yaml, subsystems.yaml, features.yaml, aspects.yaml (optional), concurrency.yaml (optional) and
 components/<id>.yaml, one per component, named by its id. Each file has `version: 1`.
-The joined dict has the keys version, allow_sideways, layers, subsystems, aspects, tasks, isrs and
+The joined dict has the keys version, allow_sideways, layers, subsystems, features, core, aspects, tasks, isrs and
 components; the generators and checks read only that.
 """
 import json
@@ -12,9 +12,9 @@ import jsonschema
 import yaml
 
 SCHEMAS = pathlib.Path(__file__).resolve().parent.parent / "schema"
-FILES = {"layers": "layers.yaml", "subsystems": "subsystems.yaml", "aspects": "aspects.yaml",
-         "concurrency": "concurrency.yaml"}
-REQUIRED = ("layers", "subsystems")
+FILES = {"layers": "layers.yaml", "subsystems": "subsystems.yaml", "features": "features.yaml",
+         "aspects": "aspects.yaml", "concurrency": "concurrency.yaml"}
+REQUIRED = ("layers", "subsystems", "features")
 
 
 def manifest_dir(root):
@@ -34,7 +34,8 @@ def split(m):
     """{file path relative to the manifest folder: that file's content} for a joined manifest dict."""
     v = {"version": m.get("version", 1)}
     out = {"layers.yaml": {**v, **{k: m[k] for k in ("allow_sideways", "layers") if k in m}},
-           "subsystems.yaml": {**v, "subsystems": m.get("subsystems", [])}}
+           "subsystems.yaml": {**v, "subsystems": m.get("subsystems", [])},
+           "features.yaml": {**v, **{k: m[k] for k in ("features", "core") if k in m}}}
     if "aspects" in m:
         out["aspects.yaml"] = {**v, "aspects": m["aspects"]}
     if "tasks" in m or "isrs" in m:

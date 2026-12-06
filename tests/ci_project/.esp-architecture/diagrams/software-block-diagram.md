@@ -9,11 +9,7 @@ flowchart TD
   n_button["button"]
   subgraph cpu_box["ESP32"]
     n_gpio["GPIO"]
-    subgraph n_core["core"]
-      n_keys["keys"]
-      n_ui["ui"]
-      n_keys ~~~ n_ui
-    end
+    n_core["core"]
   end
   n_gpio --- n_button
   classDef bus stroke:#58a6ff,stroke-width:2px

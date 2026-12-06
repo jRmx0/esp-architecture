@@ -43,12 +43,9 @@ flowchart TD
       n_board_link ~~~ p_n_bl_uart
     end
     subgraph n_app["app"]
-      n_app_main["app main"]
       n_gwstate["gwstate"]
       n_supervisor["supervisor"]
-      p_n_app_main[" "]
-      n_app_main ~~~ n_supervisor
-      n_gwstate ~~~ p_n_app_main
+      n_gwstate ~~~ n_supervisor
     end
     subgraph n_platform["platform"]
       n_gw_link["gw link"]
@@ -81,5 +78,5 @@ flowchart TD
   classDef device fill:none,stroke:#888
   class n_sim7600,n_user_led,n_autopilot_board,n_ch9102 device
   classDef pad fill:none,stroke:none
-  class p_n_devcert,p_n_bl_uart,p_n_app_main pad
+  class p_n_devcert,p_n_bl_uart pad
 ```

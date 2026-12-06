@@ -1,0 +1,5 @@
+version: 1
+subsystems:
+- id: firmware
+  description: everything
+  decisions: [DEC-001]

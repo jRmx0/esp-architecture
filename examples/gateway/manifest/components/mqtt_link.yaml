@@ -2,10 +2,9 @@
 version: 1
 id: mqtt_link
 subsystem: server_link
+feature: server_link
 layer: l3_services
-path: main
-sources: [main/mqtt_link.*]
 description: esp-mqtt client and route table
+uses: [devcert.h, usage.h, platform_gw_link.h]
 interfaces:
 - {header: mqtt_link.h}
-uses: [devcert.h, usage.h, gw_link.h]

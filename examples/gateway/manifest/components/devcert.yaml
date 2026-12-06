@@ -2,11 +2,10 @@
 version: 1
 id: devcert
 subsystem: server_link
+feature: server_link
 layer: l3_services
-path: main
-sources: [main/devcert.*, main/creds.*]
 description: Device key, CSR, provisioning console
 hardware: [uart0_console]
+uses: [platform_settings.h]
 interfaces:
 - {header: devcert.h}
-uses: [settings.h]

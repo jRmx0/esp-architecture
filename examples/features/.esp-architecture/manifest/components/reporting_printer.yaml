@@ -1,0 +1,9 @@
+version: 1
+id: reporting_printer
+subsystem: firmware
+feature: reporting
+layer: services
+description: Prints the sample
+decisions: [DEC-001]
+uses: [sensing.h, platform.h]
+requirements: [F-REQ-002]

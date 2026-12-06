@@ -30,10 +30,12 @@ MINIMAL = {
     "subsystems": [{"id": "core", "description": "everything"}],
     "layers": [{"id": "app", "description": "top"}, {"id": "drivers", "description": "bottom"}],
     "components": [
-        {"id": "ui", "subsystem": "core", "layer": "app", "path": "components/ui", "description": "UI", "uses": ["flash_drv.h"]},
-        {"id": "flash_drv", "subsystem": "core", "layer": "drivers", "path": "components/flash_drv", "description": "flash driver", "hardware": ["flash"],
-         "interfaces": [{"header": "flash_drv.h"}]},
+        {"id": "ui", "subsystem": "core", "feature": "display", "layer": "app", "description": "UI", "uses": ["storage.h"]},
+        {"id": "flash_drv", "subsystem": "core", "feature": "storage", "layer": "drivers", "description": "flash driver", "hardware": ["flash"]},
     ],
+    "features": [{"id": "display", "description": "shows things", "requirements": ["F-REQ-001"]}],
+    "core": [{"id": "storage", "description": "keeps things", "requirements": ["NF-REQ-002"],
+              "api": [{"header": "storage.h", "implemented_by": "flash_drv"}]}],
     "tasks": [{"id": "ui", "component": "ui", "priority": 3, "stack": 4096}],
 }
 
@@ -59,14 +61,6 @@ def m(**edits):
 class Valid(unittest.TestCase):
     def test_minimal_is_valid(self):
         self.assertEqual(validate(copy.deepcopy(MINIMAL)), [])
-
-    def test_path_is_required(self):
-        d = m(a=lambda d: d["components"][0].pop("path"))
-        self.assertTrue(any("'path' is a required property" in e for e in validate(d)))
-
-    def test_path_is_main_or_a_component_directory(self):
-        d = m(a=lambda d: d["components"][0].update(path="src/ui"))
-        self.assertTrue(any("does not match" in e for e in validate(d)))
 
     def test_gateway_target_architecture_is_valid(self):
         manifest, errors = lm.load(GATEWAY / "manifest")
@@ -174,7 +168,7 @@ class Rejects(unittest.TestCase):
     def test_sideways_forbidden(self):
         def edit(d):
             d["allow_sideways"] = False
-            d["components"].append({"id": "logger", "subsystem": "core", "layer": "app", "path": "components/logger", "description": "log",
+            d["components"].append({"id": "logger", "subsystem": "core", "layer": "app", "description": "log",
                                    "interfaces": [{"header": "logger.h"}]})
             d["components"][0]["uses"].append("logger.h")
         self.check(m(a=edit), "same layer")
@@ -182,8 +176,8 @@ class Rejects(unittest.TestCase):
     def test_cycle(self):
         def edit(d):
             d["components"] += [
-                {"id": "a", "subsystem": "core", "layer": "app", "path": "components/a", "description": "a", "uses": ["b.h"], "interfaces": [{"header": "a.h"}]},
-                {"id": "b", "subsystem": "core", "layer": "app", "path": "components/b", "description": "b", "uses": ["a.h"], "interfaces": [{"header": "b.h"}]},
+                {"id": "a", "subsystem": "core", "layer": "app", "description": "a", "uses": ["b.h"], "interfaces": [{"header": "a.h"}]},
+                {"id": "b", "subsystem": "core", "layer": "app", "description": "b", "uses": ["a.h"], "interfaces": [{"header": "b.h"}]},
             ]
         self.check(m(a=edit), "dependency cycle: a -> b -> a")
 
@@ -218,7 +212,7 @@ class Headers(unittest.TestCase):
             self.check(m(a=lambda d: d["components"][1].update(id=bad)), "does not match")
 
     def test_duplicate_header(self):
-        self.check(m(a=lambda d: d["components"][0].update(interfaces=[{"header": "flash_drv.h"}])), "header flash_drv.h: declared twice")
+        self.check(m(a=lambda d: d["components"][0].update(interfaces=[{"header": "storage.h"}])), "header storage.h: declared twice")
 
     def test_header_name_follows_the_component(self):
         self.check(m(a=lambda d: d["components"][1].update(interfaces=[{"header": "flash_drv.h"}, {"header": "other.h"}],
@@ -231,23 +225,124 @@ class Headers(unittest.TestCase):
         def edit(d):
             d["components"][1]["interfaces"] = [{"header": "flash_drv.h", "includes": ["flash_drv_close.h"]}, {"header": "flash_drv_close.h"}]
             d["components"][0]["interfaces"] = [{"header": "ui.h", "includes": ["flash_drv.h"]}]
-            d["components"][0]["uses"] = ["flash_drv.h"]
         errors = validate(m(a=edit))
-        self.assertIn("header ui.h: includes flash_drv.h, which is a header of component flash_drv, not of ui", errors)
+        self.assertIn("header ui.h: includes flash_drv.h, which is not a header of component ui", errors)
         self.assertFalse(any("flash_drv_close.h" in e for e in errors), errors)  # included by a sibling: used
 
     def test_includes_unknown_header(self):
-        self.check(m(a=lambda d: d["components"][1]["interfaces"][0].update(includes=["ghost.h"])), "ghost.h, which is not a declared header")
+        self.check(m(a=lambda d: d["components"][1].update(interfaces=[{"header": "flash_drv.h", "includes": ["ghost.h"]}])),
+                   "ghost.h, which is not a declared header")
 
     def test_unused_header(self):
-        self.check(m(a=lambda d: d["components"][1]["interfaces"].append({"header": "flash_drv_close.h"})),
-                   "header flash_drv_close.h: declared in flash_drv but nothing uses it")
-        self.check(m(a=lambda d: d["components"][0].pop("uses")), "header flash_drv.h: declared in flash_drv but nothing uses it")
+        self.check(m(a=lambda d: d["components"][1].update(interfaces=[{"header": "flash_drv_close.h"}])),
+                   "header flash_drv_close.h: declared in component flash_drv but nothing uses it")
+        self.check(m(a=lambda d: d["components"][0].pop("uses")), "header storage.h: declared in core storage api but nothing uses it")
 
     def test_derived_edges(self):
         d = split(m())[0]
-        self.assertEqual(vm.effective_deps(d), {"ui": ["flash_drv"], "flash_drv": []})
+        self.assertEqual(vm.effective_deps(d), {"ui": ["flash_drv"], "flash_drv": []})  # an api header: the edge lands on its implementer
         self.assertEqual(vm.shown("flash_drv"), "flash drv")
+
+
+def comp(i, layer, feature, **kw):
+    return {"id": i, "subsystem": "core", "layer": layer, **({"feature": feature} if feature else {}), "description": i, **kw}
+
+
+def entry(i, req, **kw):
+    return {"id": i, "description": i, "requirements": [req], **kw}
+
+
+class Features(unittest.TestCase):
+    def check(self, manifest, fragment):
+        errors = validate(manifest)
+        self.assertTrue(any(fragment in e for e in errors), errors)
+
+    def test_feature_is_required_but_for_main(self):
+        self.check(m(a=lambda d: d["components"][0].pop("feature")), "component ui: feature is required")
+        self.assertEqual(validate(m(a=lambda d: d["components"].append(comp("main", "app", None)))), [])
+
+    def test_main_belongs_to_no_feature(self):
+        self.check(m(a=lambda d: d["components"].append(comp("main", "app", "display"))), "component main: belongs to no feature")
+
+    def test_unknown_feature(self):
+        self.check(m(a=lambda d: d["components"][0].update(feature="ghost")), "feature ghost is not declared in features.yaml")
+
+    def test_folders_are_derived(self):
+        d = split(m(a=lambda d: d["components"].append(comp("main", "app", None))))[0]
+        paths = {c["id"]: vm.component_path(d, c) for c in d["components"]}
+        self.assertEqual(paths, {"ui": "components/features/display/impl/ui", "flash_drv": "components/core/storage/impl/flash_drv",
+                                 "main": "main"})
+        self.assertEqual(vm.api_path("core", "storage"), "components/core/storage/storage_api")
+
+    def test_entry_needs_a_requirement(self):
+        self.check(m(a=lambda d: d["features"][0].update(requirements=[])), "should be non-empty")
+        self.check(m(a=lambda d: d["features"][0].pop("requirements")), "'requirements' is a required property")
+
+    def test_requirement_in_one_entry_only(self):
+        self.check(m(a=lambda d: d["core"][0].update(requirements=["F-REQ-001"])), "F-REQ-001: in both display and storage")
+
+    def test_entry_ids_are_unique(self):
+        self.check(m(a=lambda d: d["core"][0].update(id="display")), "id used twice in features.yaml")
+
+    def test_implemented_by(self):
+        self.check(m(a=lambda d: d["core"][0]["api"][0].update(implemented_by="ui")),
+                   "api storage.h is implemented_by ui, which is not a component of storage")
+        self.check(m(a=lambda d: d["core"][0]["api"][0].update(implemented_by="ghost")), "implemented_by ghost, which is not declared")
+
+    def test_api_header_names_and_unused(self):
+        self.check(m(a=lambda d: d["core"][0]["api"][0].update(header="store.h")), "header store.h must be storage.h or storage_<role>.h")
+        self.check(m(a=lambda d: d["components"][0].pop("uses")), "nothing uses it")
+        # the implementer using its own api does not count as a user
+        self.check(m(a=lambda d: d["components"][0].pop("uses"), b=lambda d: d["components"][1].update(uses=["storage.h"])), "nothing uses it")
+
+    def test_api_includes_stay_in_the_api(self):
+        def edit(d):
+            d["core"][0]["api"] = [{"header": "storage.h", "includes": ["storage_types.h"], "implemented_by": "flash_drv"},
+                                   {"header": "storage_types.h", "implemented_by": "flash_drv"}]
+        self.assertEqual(validate(m(a=edit)), [])
+        self.check(m(a=lambda d: d["core"][0]["api"][0].update(includes=["ui.h"])), "ui.h, which is not a declared header")
+
+    def test_api_component_name_is_taken(self):
+        self.check(m(a=lambda d: d["components"][0].update(id="storage_api")), "the api component storage_api has the id of a component")
+
+    def test_component_interface_stays_in_its_entry(self):
+        def edit(d):
+            d["components"][1]["interfaces"] = [{"header": "flash_drv.h"}]
+            d["components"][0]["uses"] = ["storage.h", "flash_drv.h"]
+        self.check(m(a=edit), "component ui: flash_drv.h is an interface of component flash_drv; only components of storage may use it")
+
+    def test_component_interface_is_used_inside_its_entry(self):
+        def edit(d):
+            d["components"].append(comp("flash_helper", "drivers", "storage", uses=["flash_drv.h"]))
+            d["components"][1]["interfaces"] = [{"header": "flash_drv.h"}]
+        self.assertEqual(validate(m(a=edit)), [])
+
+    def test_main_uses_only_api_headers(self):
+        def edit(d):
+            d["components"].append(comp("main", "app", None, uses=["storage.h", "flash_drv.h"]))
+            d["components"][1]["interfaces"] = [{"header": "flash_drv.h"}]
+        self.check(m(a=edit), "component main: flash_drv.h is an interface of component flash_drv; only components of storage may use it")
+
+    def test_core_never_uses_a_feature(self):
+        def edit(d):
+            d["features"][0]["api"] = [{"header": "display.h", "implemented_by": "ui"}]
+            d["components"][1]["uses"] = ["display.h"]
+            d["components"][1]["layer"] = "app"
+        self.check(m(a=edit), "core group storage uses feature display")
+
+    def test_features_form_no_cycle(self):
+        def edit(d):
+            d["features"] += [entry("a", "F-REQ-003", api=[{"header": "a.h", "implemented_by": "a_impl"}]),
+                              entry("b", "F-REQ-002", api=[{"header": "b.h", "implemented_by": "b_impl"}])]
+            d["components"] += [comp("a_impl", "app", "a", uses=["b.h"]), comp("b_impl", "app", "b", uses=["a.h"])]
+        self.check(m(a=edit), "dependency cycle between a -> b -> a")
+
+    def test_feature_may_use_core_and_other_features(self):
+        def edit(d):
+            d["features"] += [entry("a", "F-REQ-003", api=[{"header": "a.h", "implemented_by": "a_impl"}]),
+                              entry("b", "F-REQ-002")]
+            d["components"] += [comp("a_impl", "app", "a", uses=["storage.h"]), comp("b_impl", "app", "b", uses=["a.h"])]
+        self.assertEqual(validate(m(a=edit)), [])
 
 
 class Cli(unittest.TestCase):

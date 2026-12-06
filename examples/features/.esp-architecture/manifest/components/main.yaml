@@ -1,0 +1,8 @@
+version: 1
+id: main
+subsystem: firmware
+layer: app
+description: Starts every feature
+decisions: [DEC-001]
+uses: [platform.h, sensing.h, reporting.h]
+requirements: [F-REQ-001, F-REQ-002]

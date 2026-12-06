@@ -1,0 +1,13 @@
+version: 1
+system: {name: features demo, description: prints a sample}
+context:
+  actors:
+  - {id: developer, kind: person, description: reads the console}
+  flows:
+  - {to: developer, data: samples, from: system}
+hardware:
+  processor: ESP32
+  open: true
+  buses: []
+  devices: []
+interfaces: []

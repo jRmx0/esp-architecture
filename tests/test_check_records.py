@@ -18,7 +18,8 @@ MANIFEST = {
     "version": 1,
     "subsystems": [{"id": "core", "description": "all of it", "decisions": ["DEC-001"]}],
     "layers": [{"id": "app", "description": "top", "decisions": ["DEC-001"]}],
-    "components": [{"id": "ui", "subsystem": "core", "layer": "app", "path": "main", "description": "UI",
+    "features": [{"id": "display", "description": "shows", "requirements": ["F-REQ-001"]}],
+    "components": [{"id": "ui", "subsystem": "core", "feature": "display", "layer": "app", "description": "UI",
                     "decisions": ["DEC-002"], "requirements": ["F-REQ-001"]}],
 }
 
@@ -92,6 +93,15 @@ class Records(unittest.TestCase):
             self.assertEqual(p.errors(), ["subsystem core: cites no decision", "layer app: cites no decision",
                                           "component ui: cites no decision"])
 
+    def test_feature_requirements_must_exist(self):
+        m = edit(features={"requirements": ["F-REQ-001", "F-REQ-009"]})
+        with Project(manifest=m) as p:
+            self.assertEqual(p.errors(), ["feature display: F-REQ-009 is not in requirements.md"])
+        m = edit(features={})
+        m["core"] = [{"id": "storage", "description": "s", "requirements": ["F-REQ-008"]}]
+        with Project(manifest=m) as p:
+            self.assertEqual(p.errors(), ["core storage: F-REQ-008 is not in requirements.md"])
+
     def test_dangling_ids_in_manifest(self):
         with Project(manifest=edit(components={"decisions": ["DEC-009"], "requirements": ["F-REQ-009"]})) as p:
             self.assertEqual(p.errors(), ["component ui: DEC-009 has no record in .esp-architecture/design-decisions",
@@ -151,7 +161,8 @@ class Records(unittest.TestCase):
             self.assertEqual(p.errors(), ["subsystem core: DEC-001 has no record in .esp-architecture/design-decisions",
                                           "layer app: DEC-001 has no record in .esp-architecture/design-decisions",
                                           "component ui: DEC-002 has no record in .esp-architecture/design-decisions",
-                                          "component ui: F-REQ-001 is not in requirements.md"])
+                                          "component ui: F-REQ-001 is not in requirements.md",
+                                          "feature display: F-REQ-001 is not in requirements.md"])
 
     def test_code_and_docs_cite_existing_requirements(self):
         with Project() as p:

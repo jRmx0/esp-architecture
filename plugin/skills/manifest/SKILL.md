@@ -30,15 +30,35 @@ Turns the hand-drawn diagrams into architecture as code. The drafts in `.esp-arc
 | an arrow to a communication box | the component's `hardware` lists that bus |
 | Layering diagram: a layer | a layer in `layers.yaml`, ordered from the top; its label is its `id` with spaces; each component's `layer` |
 | a block drawn as one box | its subsystem's `layer`; the box is labeled with the subsystem's `id`, and its components' lines go to it (`main` is never drawn) |
+| a feature or a core group (not drawn yet) | an entry in `features.yaml`; its `api` headers are what other entries include |
 | Tasks and interrupts named in the drafts | `tasks`, `isrs` in `concurrency.yaml` |
 
 An ID is the name in snake_case, the same name everywhere (RULE-025): a draft box labeled "modem controller" is the component `modem_controller`. There is no `name` field.
 
-Files, each with `version: 1`: `layers.yaml` (`layers`, and `allow_sideways`), `subsystems.yaml`, `aspects.yaml` and `concurrency.yaml` (both optional), and one `components/<id>.yaml` per component, named by its `id`.
+Files, each with `version: 1`: `layers.yaml` (`layers`, and `allow_sideways`), `subsystems.yaml`, `features.yaml` (`features` and `core`), `aspects.yaml` and `concurrency.yaml` (both optional), and one `components/<id>.yaml` per component, named by its `id`.
 
 A component declares its public headers in `interfaces` as `{header, includes}`: a header is named `<id>.h` or `<id>_<role>.h` and is unique in the project, and `includes` names other headers of the same component that it extends or joins. A component lists in `uses` every header of another component that it includes. A declared header that nothing uses fails the validator (RULE-021), so declare a header only when a draft's line needs it.
 
-Every component gets a `path`, its own ESP-IDF component directory: `main` for the component `main`, `components/<id>` for every other one. The architecture comes before the code, so the directory need not exist yet: `check_architecture.py` reports a component without code as missing, which does not fail. Add `sources` only when the developer decides that two components share a directory, and `idf_requires` for the ESP-IDF or managed components (for example `esp_driver_uart`, `espressif/mqtt`) a component can use. Without `idf_requires`, the checker fails on every such `REQUIRES` once the code exists.
+Group the code into features and core groups in `features.yaml`. A feature is a part of the product; a core group holds code that several features use. Each entry has an `id`, a `description`, `requirements` (at least one `F-REQ-nnn` or `NF-REQ-nnn` from the brief; a requirement in one entry only) and its `api`: `[{header, includes, implemented_by}]`, headers that other entries and `main` include (named `<id>.h` or `<id>_<role>.h`; `implemented_by` is the one component of the entry that defines their functions; every api header has a `<header>_init` function that is safe to call twice). A feature may use core and other features, core may use only core, and there is no cycle. Every component except `main` has `feature: <id>`, a feature or core group. A component interface (`interfaces`) is used only inside its entry; from outside, and from `main`, a component `uses` api headers.
+
+The folders are derived, so do not write a `path`: `main/` for `main`, `components/features/<id>/impl/<component>/` or `components/core/<id>/impl/<component>/` for a component, and the header-only api component in `components/<features|core>/<id>/<id>_api/`. The architecture comes before the code, so the folders need not exist yet: `check_architecture.py` reports a component without code as missing, which does not fail. Add `idf_requires` for the ESP-IDF or managed components (for example `esp_driver_uart`, `espressif/mqtt`) a component can use. Without `idf_requires`, the checker fails on every such `REQUIRES` once the code exists.
+
+The project's top-level `CMakeLists.txt` finds the derived folders with a glob (tested with `idf.py`, ESP-IDF v6.1, and PlatformIO `espressif32@7.1.0`, `MINIMAL_BUILD` on; `examples/features/` in the plugin repository is a working project):
+
+```cmake
+cmake_minimum_required(VERSION 3.16)
+file(GLOB architecture_dirs LIST_DIRECTORIES true
+     "${CMAKE_CURRENT_LIST_DIR}/components/features/*"
+     "${CMAKE_CURRENT_LIST_DIR}/components/core/*"
+     "${CMAKE_CURRENT_LIST_DIR}/components/features/*/impl"
+     "${CMAKE_CURRENT_LIST_DIR}/components/core/*/impl")
+set(EXTRA_COMPONENT_DIRS ${architecture_dirs})
+include($ENV{IDF_PATH}/tools/cmake/project.cmake)
+idf_build_set_property(MINIMAL_BUILD ON)
+project(my_project)
+```
+
+`main/CMakeLists.txt` requires the api component of each api it includes and, to link them, every component that implements an api; a component requires only the api components it includes, never the component behind an api. PlatformIO needs `src_dir = main` under `[platformio]`.
 
 Every subsystem, layer and component cites the design decisions behind it (`decisions: [DEC-nnn]`), each a record in `design-decisions/DEC-nnn-slug.md` that cites the requirements it serves. Write a record for each real choice the drafts made; ask the developer for the alternatives when the drafts do not show them.
 

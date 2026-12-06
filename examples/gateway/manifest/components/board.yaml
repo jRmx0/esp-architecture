@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../../../plugin/schema/component.schema.json
+version: 1
+id: board
+subsystem: cellular
+layer: l0_platform
+path: main
+sources: [main/board.*]
+description: Pins, PWRKEY pulse, status LED
+hardware: [gpio_board]
+interfaces:
+- {header: board.h}

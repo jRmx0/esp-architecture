@@ -1,9 +1,0 @@
-version: 1
-subsystems:
-  - {id: core, description: everything, decisions: [DEC-001]}
-layers:
-  - {id: app, description: top, decisions: [DEC-001]}
-  - {id: drivers, description: bottom, decisions: [DEC-001]}
-components:
-  - {id: ui, subsystem: core, layer: app, path: main, description: UI, decisions: [DEC-001], requirements: [F-REQ-001]}
-  - {id: keys, subsystem: core, layer: drivers, path: components/keys, description: button driver, decisions: [DEC-001], requirements: [F-REQ-001]}

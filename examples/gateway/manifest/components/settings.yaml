@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../../../plugin/schema/component.schema.json
+version: 1
+id: settings
+subsystem: platform
+layer: l0_platform
+path: main
+sources: [main/settings.*]
+description: The only NVS opener
+interfaces:
+- {header: settings.h}

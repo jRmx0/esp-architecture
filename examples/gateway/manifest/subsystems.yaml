@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../../plugin/schema/subsystems.schema.json
+version: 1
+subsystems:
+- {id: cellular, description: 'LTE modem, PPP and its pins'}
+- {id: server_link, description: 'MQTT to rmx-server: certificate, commands, OTA, telemetry, byte counts'}
+- {id: autopilot_link, description: Board link to the autopilot and the NTRIP corrections it carries}
+- {id: app, description: 'Init order, supervisor and gateway state'}
+- {id: platform, description: 'NVS, task table, link state and the pure-C codec'}

@@ -9,7 +9,9 @@ import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "plugin" / "tools"))
+import load_manifest as lm  # noqa: E402
 import validate_manifest as vm  # noqa: E402
+from manifest_files import write_manifest  # noqa: E402
 
 GATEWAY = ROOT / "examples" / "gateway"
 WORLD_KEYS = ("system", "context", "hardware")
@@ -28,8 +30,9 @@ MINIMAL = {
     "subsystems": [{"id": "core", "description": "everything"}],
     "layers": [{"id": "app", "description": "top"}, {"id": "drivers", "description": "bottom"}],
     "components": [
-        {"id": "ui", "subsystem": "core", "layer": "app", "path": "components/ui", "description": "UI", "depends_on": ["flash_drv"]},
-        {"id": "flash_drv", "subsystem": "core", "layer": "drivers", "path": "components/flash_drv", "description": "flash driver", "hardware": ["flash"]},
+        {"id": "ui", "subsystem": "core", "layer": "app", "path": "components/ui", "description": "UI", "uses": ["flash_drv.h"]},
+        {"id": "flash_drv", "subsystem": "core", "layer": "drivers", "path": "components/flash_drv", "description": "flash driver", "hardware": ["flash"],
+         "interfaces": [{"header": "flash_drv.h"}]},
     ],
     "tasks": [{"id": "ui", "component": "ui", "priority": 3, "stack": 4096}],
 }
@@ -66,15 +69,16 @@ class Valid(unittest.TestCase):
         self.assertTrue(any("does not match" in e for e in validate(d)))
 
     def test_gateway_target_architecture_is_valid(self):
-        load = lambda n: yaml.safe_load((GATEWAY / n).read_text(encoding="utf-8"))
-        self.assertEqual(vm.validate(load("architecture.yaml"), load("world.yaml")), [])
+        manifest, errors = lm.load(GATEWAY / "manifest")
+        self.assertEqual(errors, [])
+        world = yaml.safe_load((GATEWAY / "world.yaml").read_text(encoding="utf-8"))
+        self.assertEqual(vm.validate(manifest, world), [])
 
 
 def nested(d):
-    """core owns store, which holds flash_drv; ui directs store as a whole."""
+    """core owns store, which holds flash_drv."""
     d["subsystems"].append({"id": "store", "parent": "core", "description": "storage"})
     d["components"][1]["subsystem"] = "store"
-    d["components"][0]["depends_on"] = ["store"]
 
 
 class Nesting(unittest.TestCase):
@@ -82,15 +86,16 @@ class Nesting(unittest.TestCase):
         self.assertEqual(validate(m(a=nested)), [])
 
     def test_subsystem_dependency_expands_to_its_members(self):
-        d = m(a=nested, b=lambda d: d["subsystems"][1].update(depends_on=["ui"]))
+        d = m(a=nested, b=lambda d: d["subsystems"][1].update(uses=["ui.h"]),
+              c=lambda d: d["components"][0].update(interfaces=[{"header": "ui.h"}]))
         self.assertEqual(vm.effective_deps(split(d)[0]), {"ui": ["flash_drv"], "flash_drv": ["ui"]})
         errors = validate(d)
         self.assertTrue(any("upward" in e for e in errors), errors)
         self.assertTrue(any("dependency cycle" in e for e in errors), errors)
 
     def test_owner_dependency_reaches_inner_components(self):
-        d = m(a=nested, b=lambda d: d["components"][0].pop("depends_on"),
-              c=lambda d: d["subsystems"].append({"id": "top", "description": "t", "depends_on": ["store"]}),
+        d = m(a=nested, b=lambda d: d["components"][0].pop("uses"),
+              c=lambda d: d["subsystems"].append({"id": "top", "description": "t", "uses": ["flash_drv.h"]}),
               e=lambda d: d["components"][0].update(subsystem="top"))
         self.assertEqual(vm.effective_deps(split(d)[0])["ui"], ["flash_drv"])
 
@@ -115,8 +120,8 @@ class Nesting(unittest.TestCase):
         self.assertIn("subsystem core: parent cycle", errors)
 
     def test_subsystem_undeclared_dependency(self):
-        errors = validate(m(a=nested, b=lambda d: d["subsystems"][1].update(depends_on=["ghost"])))
-        self.assertIn("subsystem store: depends on undeclared component or subsystem ghost", errors)
+        errors = validate(m(a=nested, b=lambda d: d["subsystems"][1].update(uses=["ghost.h"])))
+        self.assertIn("subsystem store: uses unknown header ghost.h", errors)
 
 
 class Rejects(unittest.TestCase):
@@ -125,7 +130,9 @@ class Rejects(unittest.TestCase):
         self.assertTrue(any(fragment in e for e in errors), errors)
 
     def test_schema_unknown_key(self):
-        self.check(m(a=lambda d: d.update(extra=1)), "Additional properties")
+        self.check(m(a=lambda d: d["components"][0].update(extra=1)), "Additional properties")
+        self.check(m(a=lambda d: d["components"][0].update(name="UI")), "Additional properties")
+        self.check(m(a=lambda d: d["components"][0].update(depends_on=["flash_drv"])), "Additional properties")
 
     def test_schema_bad_id(self):
         self.check(m(a=lambda d: d["components"][0].update(id="Bad-Id")), "does not match")
@@ -158,10 +165,6 @@ class Rejects(unittest.TestCase):
         self.check(m(a=lambda d: d.update(aspects=[{k: v for k, v in ok.items() if k != "title"}])), "needs a title")
         self.check(m(a=lambda d: d.update(aspects=[ok, ok])), "listed twice")
 
-    def test_world_keys_belong_to_the_brief(self):
-        errors = vm.validate(copy.deepcopy(MINIMAL), {})
-        self.assertTrue(any("'system' were unexpected" in e or "system" in e for e in errors), errors)
-
     def test_duplicate_task(self):
         self.check(m(a=lambda d: d["tasks"].append(dict(d["tasks"][0]))), "task ui: id used twice")
 
@@ -169,31 +172,33 @@ class Rejects(unittest.TestCase):
         self.check(m(a=lambda d: d["components"][0].update(layer="nope")), "layer nope is not declared")
 
     def test_undeclared_dependency(self):
-        self.check(m(a=lambda d: d["components"][0].update(depends_on=["ghost"])), "undeclared component ghost")
+        self.check(m(a=lambda d: d["components"][0].update(uses=["ghost.h"])), "uses unknown header ghost.h")
 
     def test_self_dependency(self):
-        self.check(m(a=lambda d: d["components"][0].update(depends_on=["ui"])), "depends on itself")
+        self.check(m(a=lambda d: d["components"][0].update(interfaces=[{"header": "ui.h"}], uses=["ui.h"])),
+                   "uses its own header ui.h")
 
     def test_upward(self):
-        self.check(m(a=lambda d: d["components"][1].update(depends_on=["ui"])), "upward")
+        self.check(m(a=lambda d: d["components"][1].update(uses=["ui.h"]),
+                     b=lambda d: d["components"][0].update(interfaces=[{"header": "ui.h"}])), "upward")
 
     def test_sideways_forbidden(self):
         def edit(d):
             d["allow_sideways"] = False
-            d["components"].append({"id": "logger", "subsystem": "core", "layer": "app", "path": "components/logger", "description": "log"})
-            d["components"][0]["depends_on"].append("logger")
+            d["components"].append({"id": "logger", "subsystem": "core", "layer": "app", "path": "components/logger", "description": "log",
+                                   "interfaces": [{"header": "logger.h"}]})
+            d["components"][0]["uses"].append("logger.h")
         self.check(m(a=edit), "same layer")
 
     def test_cycle(self):
         def edit(d):
             d["components"] += [
-                {"id": "a", "subsystem": "core", "layer": "app", "path": "components/a", "description": "a", "depends_on": ["b"]},
-                {"id": "b", "subsystem": "core", "layer": "app", "path": "components/b", "description": "b", "depends_on": ["a"]},
+                {"id": "a", "subsystem": "core", "layer": "app", "path": "components/a", "description": "a", "uses": ["b.h"], "interfaces": [{"header": "a.h"}]},
+                {"id": "b", "subsystem": "core", "layer": "app", "path": "components/b", "description": "b", "uses": ["a.h"], "interfaces": [{"header": "b.h"}]},
             ]
         self.check(m(a=edit), "dependency cycle: a -> b -> a")
 
     def test_subsystems_required(self):
-        self.check(m(a=lambda d: d.pop("subsystems")), "'subsystems' is a required property")
         self.check(m(a=lambda d: d.update(subsystems=[])), "should be non-empty")
         self.check(m(a=lambda d: d["components"][0].pop("subsystem")), "'subsystem' is a required property")
 
@@ -214,33 +219,104 @@ class Rejects(unittest.TestCase):
         self.check(m(a=lambda d: d["tasks"][0].update(component="ghost")), "component ghost is not declared")
 
 
+class Headers(unittest.TestCase):
+    def check(self, manifest, fragment):
+        errors = validate(manifest)
+        self.assertTrue(any(fragment in e for e in errors), errors)
+
+    def test_non_snake_case_ids(self):
+        for bad in ("Flash", "flash-drv", "flash__drv", "flash_", "1flash"):
+            self.check(m(a=lambda d: d["components"][1].update(id=bad)), "does not match")
+
+    def test_duplicate_header(self):
+        self.check(m(a=lambda d: d["components"][0].update(interfaces=[{"header": "flash_drv.h"}])), "header flash_drv.h: declared twice")
+
+    def test_header_name_follows_the_component(self):
+        self.check(m(a=lambda d: d["components"][1].update(interfaces=[{"header": "flash_drv.h"}, {"header": "other.h"}],
+                                                           uses=[])), "header other.h must be flash_drv.h or flash_drv_<role>.h")
+        self.check(m(a=lambda d: d["components"][1].update(interfaces=[{"header": "flash_drv.h"}, {"header": "flash_driver.h"}])),
+                   "must be flash_drv.h or flash_drv_<role>.h")
+        self.check(m(a=lambda d: d["components"][1].update(interfaces=[{"header": "Flash_drv.h"}])), "does not match")
+
+    def test_includes_stay_in_the_component(self):
+        def edit(d):
+            d["components"][1]["interfaces"] = [{"header": "flash_drv.h", "includes": ["flash_drv_close.h"]}, {"header": "flash_drv_close.h"}]
+            d["components"][0]["interfaces"] = [{"header": "ui.h", "includes": ["flash_drv.h"]}]
+            d["components"][0]["uses"] = ["flash_drv.h"]
+        errors = validate(m(a=edit))
+        self.assertIn("header ui.h: includes flash_drv.h, which is a header of component flash_drv, not of ui", errors)
+        self.assertFalse(any("flash_drv_close.h" in e for e in errors), errors)  # included by a sibling: used
+
+    def test_includes_unknown_header(self):
+        self.check(m(a=lambda d: d["components"][1]["interfaces"][0].update(includes=["ghost.h"])), "ghost.h, which is not a declared header")
+
+    def test_unused_header(self):
+        self.check(m(a=lambda d: d["components"][1]["interfaces"].append({"header": "flash_drv_close.h"})),
+                   "header flash_drv_close.h: declared in flash_drv but nothing uses it")
+        self.check(m(a=lambda d: d["components"][0].pop("uses")), "header flash_drv.h: declared in flash_drv but nothing uses it")
+
+    def test_derived_edges(self):
+        d = split(m())[0]
+        self.assertEqual(vm.effective_deps(d), {"ui": ["flash_drv"], "flash_drv": []})
+        self.assertEqual(vm.shown("flash_drv"), "flash drv")
+
+
 class Cli(unittest.TestCase):
-    def run_on(self, text, world=None):
+    def run_on(self, manifest, world=None, edit=None):
+        """Write manifest (a joined dict) as a manifest folder, let edit(folder) change it, then run the CLI."""
         with tempfile.TemporaryDirectory() as tmp:
-            p = pathlib.Path(tmp) / "manifest" / "architecture.yaml"
-            p.parent.mkdir()
-            p.write_text(text, encoding="utf-8")
+            folder = pathlib.Path(tmp) / "manifest"
+            write_manifest(folder, manifest)
+            if edit:
+                edit(folder)
             if world is not None:
                 (pathlib.Path(tmp) / "brief").mkdir()
                 (pathlib.Path(tmp) / "brief" / "world.yaml").write_text(yaml.safe_dump(world), encoding="utf-8")
-            return vm.main(["validate_manifest.py", str(p)])
+            return vm.main(["validate_manifest.py", str(folder)])
 
     def test_valid_exits_0(self):
         manifest, world = split(copy.deepcopy(MINIMAL))
-        self.assertEqual(self.run_on(yaml.safe_dump(manifest), world), 0)
+        self.assertEqual(self.run_on(manifest, world), 0)
 
     def test_hardware_needs_the_brief(self):
         manifest, _ = split(copy.deepcopy(MINIMAL))
-        self.assertEqual(self.run_on(yaml.safe_dump(manifest)), 1)
+        self.assertEqual(self.run_on(manifest), 1)
 
-    def test_invalid_exits_1(self):
-        self.assertEqual(self.run_on("version: 2\n"), 1)
+    def test_file_name_must_be_the_component_id(self):
+        manifest, world = split(copy.deepcopy(MINIMAL))
+        self.assertEqual(self.run_on(manifest, world, lambda f: (f / "components" / "ui.yaml").rename(f / "components" / "gui.yaml")), 1)
+        _, errors = lm.load(self.folder_with(lambda f: (f / "components" / "ui.yaml").rename(f / "components" / "gui.yaml")))
+        self.assertTrue(any("file name must be the component's id" in e for e in errors), errors)
+
+    def folder_with(self, edit):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(lambda: __import__("shutil").rmtree(tmp, ignore_errors=True))
+        write_manifest(pathlib.Path(tmp), split(copy.deepcopy(MINIMAL))[0])
+        edit(pathlib.Path(tmp))
+        return tmp
+
+    def test_stray_and_missing_files(self):
+        _, errors = lm.load(self.folder_with(lambda f: (f / "extra.yaml").write_text("version: 1\n")))
+        self.assertIn("extra.yaml: not a manifest file", errors)
+        _, errors = lm.load(self.folder_with(lambda f: (f / "layers.yaml").unlink()))
+        self.assertIn("layers.yaml: missing", errors)
+        _, errors = lm.load(self.folder_with(lambda f: (f / "components" / "readme.md").write_text("x")))
+        self.assertTrue(any("readme.md" in e for e in errors), errors)
+
+    def test_every_file_has_a_version(self):
+        _, errors = lm.load(self.folder_with(lambda f: (f / "layers.yaml").write_text("layers: [{id: app, description: top}]\n")))
+        self.assertTrue(any("'version' is a required property" in e for e in errors), errors)
 
     def test_broken_yaml_exits_1(self):
-        self.assertEqual(self.run_on("layers: [\n"), 1)
+        manifest, world = split(copy.deepcopy(MINIMAL))
+        self.assertEqual(self.run_on(manifest, world, lambda f: (f / "layers.yaml").write_text("layers: [\n")), 1)
 
     def test_empty_file_exits_1(self):
-        self.assertEqual(self.run_on(""), 1)
+        manifest, world = split(copy.deepcopy(MINIMAL))
+        self.assertEqual(self.run_on(manifest, world, lambda f: (f / "subsystems.yaml").write_text("")), 1)
+
+    def test_not_a_folder_exits_1(self):
+        self.assertEqual(vm.main(["validate_manifest.py", "no/such/folder"]), 1)
 
 
 if __name__ == "__main__":

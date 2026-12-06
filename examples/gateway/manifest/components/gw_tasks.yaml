@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../../../plugin/schema/component.schema.json
+version: 1
+id: gw_tasks
+subsystem: platform
+layer: l0_platform
+path: main
+sources: [main/gw_tasks.*]
+description: Task table and liveness counters

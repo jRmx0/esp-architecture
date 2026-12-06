@@ -1,6 +1,6 @@
 # Software block diagram
 
-Generated from .esp-architecture/brief/world.yaml and .esp-architecture/manifest/architecture.yaml by generate_diagrams.py; do not edit. Compare with the hand-drawn draft: compare_diagrams.py.
+Generated from .esp-architecture/brief/world.yaml and .esp-architecture/manifest by generate_diagrams.py; do not edit. Compare with the hand-drawn draft: compare_diagrams.py.
 
 From the hardware to the product function.
 
@@ -10,9 +10,9 @@ flowchart TD
   subgraph cpu_box["ESP32"]
     n_gpio["GPIO"]
     subgraph n_core["core"]
-      n_ui["ui"]
       n_keys["keys"]
-      n_ui ~~~ n_keys
+      n_ui["ui"]
+      n_keys ~~~ n_ui
     end
   end
   n_gpio --- n_button

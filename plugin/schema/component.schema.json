@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jRmx0/esp-architecture/plugin/schema/component.schema.json",
+  "title": "Component",
+  "description": "manifest/components/<id>.yaml: one component. The file name is the component's id.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "id",
+    "subsystem",
+    "layer",
+    "path",
+    "description"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "id": {
+      "$ref": "#/$defs/id"
+    },
+    "lines": {
+      "description": "Contents shown as lines in its box, under its name and a separator: data or actions rather than blocks of their own.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "subsystem": {
+      "description": "The subsystem it belongs to.",
+      "$ref": "#/$defs/id"
+    },
+    "layer": {
+      "$ref": "#/$defs/id"
+    },
+    "path": {
+      "description": "Its ESP-IDF component directory, relative to the project root: main, or components/<dir>. One directory per component; check_architecture.py reports a directory shared by two components.",
+      "type": "string",
+      "pattern": "^(main|components/[A-Za-z0-9_.-]+)$"
+    },
+    "sources": {
+      "description": "Globs, relative to the project root, of the files this component owns. Default: every .c/.h/.cpp/.hpp under path. Needed when several components share one ESP-IDF component directory.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "idf_requires": {
+      "description": "ESP-IDF or managed components it may use (as in REQUIRES / PRIV_REQUIRES).",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "hardware": {
+      "description": "Buses or devices of brief/world.yaml it drives.",
+      "$ref": "#/$defs/ids"
+    },
+    "interfaces": {
+      "description": "Its public headers. includes: headers of this component that the header includes (extends or joins). A header nobody uses fails validation.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "header"
+        ],
+        "properties": {
+          "header": {
+            "$ref": "#/$defs/header"
+          },
+          "includes": {
+            "$ref": "#/$defs/headers"
+          }
+        }
+      }
+    },
+    "requirements": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^(NF|F)-REQ-[0-9]{3}$"
+      }
+    },
+    "decisions": {
+      "$ref": "#/$defs/decisions"
+    },
+    "uses": {
+      "description": "Headers of other components it includes. They give the component's edges: layer direction, organigram arrows.",
+      "$ref": "#/$defs/headers"
+    }
+  },
+  "$defs": {
+    "id": {
+      "description": "snake_case: lower-case words joined by single underscores. Diagrams show it with spaces.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$"
+    },
+    "ids": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/id"
+      }
+    },
+    "header": {
+      "description": "A public header file name.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*\\.h$"
+    },
+    "headers": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/header"
+      }
+    },
+    "decisions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^DEC-[0-9]{3}$"
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../../../plugin/schema/component.schema.json
+version: 1
+id: monitor
+subsystem: server_link
+layer: l3_services
+path: main
+sources: [main/monitor.*]
+description: Monitor sessions

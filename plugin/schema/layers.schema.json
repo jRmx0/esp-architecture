@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jRmx0/esp-architecture/plugin/schema/layers.schema.json",
+  "title": "Layers",
+  "description": "manifest/layers.yaml: the layering diagram's layers, from the top (application) to the bottom (platform).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "layers"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "allow_sideways": {
+      "description": "Whether a component may depend on another in the same layer. Dependencies downward are always allowed, upward never.",
+      "type": "boolean",
+      "default": true
+    },
+    "layers": {
+      "description": "Layering diagram. Ordered from the top (application) to the bottom (platform).",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "description"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "decisions": {
+            "$ref": "#/$defs/decisions"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "description": "snake_case: lower-case words joined by single underscores. Diagrams show it with spaces.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$"
+    },
+    "decisions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^DEC-[0-9]{3}$"
+      }
+    }
+  }
+}

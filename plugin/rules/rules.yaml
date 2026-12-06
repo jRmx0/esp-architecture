@@ -81,9 +81,9 @@ rules:
 
   - id: RULE-021
     area: interfaces
-    rule: "A component's interface is its public headers, listed in the manifest's interfaces; everything else is internal."
-    rationale: "A small declared interface is what lets a component be replaced, tested alone or handed to another developer without hidden coupling."
-    checked_by: [review]
+    rule: "A component's interface is its public headers, each declared in its manifest file; everything else is internal. Every edge is a declared use of a header, and a declared header that nothing uses is an error."
+    rationale: "A small declared interface is what lets a component be replaced, tested alone or handed to another developer without hidden coupling. Naming the header on every edge makes each dependency visible, and an unused header shows an interface that is wider than its users need."
+    checked_by: [validate_manifest]
 
   - id: RULE-022
     area: interfaces
@@ -102,6 +102,12 @@ rules:
     rule: "The application logic takes its inputs and gives its outputs through one interface, so it can run on a host with recorded data."
     rationale: "Separating the logic (model) from input and output (view) lets the algorithm be developed and regression-tested on a PC, away from the hardware."
     checked_by: [review]
+
+  - id: RULE-025
+    area: interfaces
+    rule: "An ID is the name in snake_case, and diagrams show it with spaces. A component's header is named <id>.h or <id>_<role>.h, and header names are unique in the project."
+    rationale: "One name is used everywhere: manifest, diagrams, folders and includes. A header name that starts with its component's ID tells a reader who owns it, and a unique name keeps an include from reaching the wrong component."
+    checked_by: [validate_manifest]
 
   # --- Structure ---------------------------------------------------------------------------------
   - id: RULE-030

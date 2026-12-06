@@ -1,0 +1,8 @@
+version: 1
+layers:
+- id: app
+  description: top
+  decisions: [DEC-001]
+- id: drivers
+  description: bottom
+  decisions: [DEC-001]

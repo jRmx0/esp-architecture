@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../../plugin/schema/layers.schema.json
+# NOTE: an example, not a reviewed design. Transcribed from the as-built rmx-mower-gateway with two fixes
+# (no cell -> usage; supervisor -> ntrip); it will be replaced by the design made in the pilot
+# (rmx-lt/rmx-mower-gateway#120). System, context and hardware are in ../world.yaml (the brief).
+version: 1
+layers:
+- {id: l4_app, description: Init order and the supervisor}
+- {id: l3_services, description: 'MQTT, board link, NTRIP, commands, OTA, state, metrics'}
+- {id: l2_codecs, description: 'Pure C, no ESP-IDF or FreeRTOS includes, host-tested'}
+- {id: l1_links, description: 'Modem and PPP, board UART'}
+- {id: l0_platform, description: 'Pins, NVS, task table, link state'}

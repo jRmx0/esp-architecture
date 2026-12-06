@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../../../plugin/schema/component.schema.json
+version: 1
+id: gwstate
+subsystem: app
+layer: l3_services
+path: main
+sources: [main/gwstate.*]
+description: Boot counter, clock, gateway/state fields
+interfaces:
+- {header: gwstate.h}
+uses: [settings.h]

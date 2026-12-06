@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../../../plugin/schema/component.schema.json
+version: 1
+id: rmx_codec
+subsystem: platform
+layer: l2_codecs
+path: components/rmx_codec
+description: COBS, CRC-16, frames, firmware chunks, commands, NTRIP codec, recovery
+interfaces:
+- {header: rmx_codec.h}

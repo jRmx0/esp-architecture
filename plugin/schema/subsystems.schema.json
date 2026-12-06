@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jRmx0/esp-architecture/plugin/schema/subsystems.schema.json",
+  "title": "Subsystems",
+  "description": "manifest/subsystems.yaml: the blocks of the software block diagram: a box, or a container of its components when it has several.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "subsystems"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "subsystems": {
+      "description": "The blocks of the software block diagram: a box, or a container of its components when it has several. Mandatory; a small project may have one.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "description"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "class": {
+            "description": "Its class in the software block diagram, from plugin/skills/software-block-diagram/classes.yaml (driver, system_driver, owner, owner_driver, ...).",
+            "$ref": "#/$defs/id"
+          },
+          "parent": {
+            "description": "The owner block it sits inside, in the software block diagram and the organigram.",
+            "$ref": "#/$defs/id"
+          },
+          "layer": {
+            "description": "The layer it is drawn in as one box in the layering diagram, under its name: its members' lines lift to that box, and lines between its members are left out. Omit to draw each component.",
+            "$ref": "#/$defs/id"
+          },
+          "badge": {
+            "description": "A shared block's badge letter (SWB-15), shown circled in its shared class's color. Only with a shared_N class, and required by one.",
+            "type": "string",
+            "pattern": "^[A-Z]$"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "decisions": {
+            "$ref": "#/$defs/decisions"
+          },
+          "uses": {
+            "description": "Headers its components may all include, by default: an arrow from its box in the organigram to the component that owns each header.",
+            "$ref": "#/$defs/headers"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "description": "snake_case: lower-case words joined by single underscores. Diagrams show it with spaces.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$"
+    },
+    "header": {
+      "description": "A public header file name.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*\\.h$"
+    },
+    "headers": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/header"
+      }
+    },
+    "decisions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^DEC-[0-9]{3}$"
+      }
+    }
+  }
+}

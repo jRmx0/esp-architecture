@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../../../plugin/schema/component.schema.json
+version: 1
+id: gw_link
+subsystem: platform
+layer: l0_platform
+path: main
+sources: [main/gw_link.*]
+description: Link-state bits and GW_EVENT edges
+interfaces:
+- {header: gw_link.h}

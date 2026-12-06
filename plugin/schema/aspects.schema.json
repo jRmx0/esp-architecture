@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jRmx0/esp-architecture/plugin/schema/aspects.schema.json",
+  "title": "Aspects",
+  "description": "manifest/aspects.yaml: software block diagram: what the firmware stores, exchanges, switches or senses on each device, grouped by the bus it uses.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "aspects"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "aspects": {
+      "description": "Software block diagram: what the firmware stores, exchanges, switches or senses on each device, grouped by the bus it uses.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "device",
+          "bus",
+          "names"
+        ],
+        "properties": {
+          "device": {
+            "description": "A device of brief/world.yaml.",
+            "$ref": "#/$defs/id"
+          },
+          "bus": {
+            "description": "One of the device's buses.",
+            "$ref": "#/$defs/id"
+          },
+          "title": {
+            "description": "The group's title; required with more than one name.",
+            "type": "string",
+            "minLength": 1
+          },
+          "names": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "description": "snake_case: lower-case words joined by single underscores. Diagrams show it with spaces.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$"
+    }
+  }
+}

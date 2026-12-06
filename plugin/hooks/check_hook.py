@@ -7,7 +7,7 @@ stop  before the agent ends its turn: block the end while check_architecture.py 
       generate_diagrams.py --check fails. Blocks once per stop (not when stop_hook_active), and only
       when git shows changes under main/, components/ or .esp-architecture/ (always outside git).
 Missing components are not a problem. Does nothing in a project without
-.esp-architecture/manifest/architecture.yaml, or when ESP_ARCHITECTURE_HOOKS=off.
+.esp-architecture/manifest/layers.yaml, or when ESP_ARCHITECTURE_HOOKS=off.
 Prints the hook's JSON decision on stdout when it blocks; nothing otherwise.
 """
 import json
@@ -17,7 +17,7 @@ import subprocess
 import sys
 
 TOOLS = pathlib.Path(__file__).resolve().parent.parent / "tools"
-MANIFEST = pathlib.Path(".esp-architecture/manifest/architecture.yaml")
+MANIFEST = pathlib.Path(".esp-architecture/manifest/layers.yaml")
 
 
 def run(tool, project, *args):

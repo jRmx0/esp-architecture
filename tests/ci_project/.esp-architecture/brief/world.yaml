@@ -1,0 +1,14 @@
+version: 1
+system: {name: demo, description: demo device}
+context:
+  actors:
+    - {id: user, kind: person, description: presses the button}
+  flows:
+    - {from: user, to: system, data: button press}
+hardware:
+  processor: ESP32
+  buses:
+    - {id: gpio, kind: gpio, description: button line}
+  devices:
+    - {id: button, bus: gpio, description: push button}
+interfaces: []

@@ -52,3 +52,24 @@ Then it tells the developer how the code follows. If the change only adds compon
 ## Sessions
 
 Every skill can run in any session, one after another. A diagram skill that finds a gap in the brief runs the `brief` skill in the same session. One worker session per skill is used only by orchestrator `init`, or if the developer asks for it.
+
+## The CI check
+
+The plugin ships a GitHub Actions workflow, `plugin/templates/esp-architecture.yml`. It runs the checks in CI on every pull request and on pushes to `development` and `main`:
+
+1. `validate_brief.py`: the brief is well formed.
+2. `validate_manifest.py`: the manifest is valid.
+3. `check_records.py`: every decision has a record.
+4. `generate_diagrams.py --check`: the generated diagrams are up to date.
+5. `check_architecture.py`: the code obeys the manifest. Missing components pass, violations fail.
+
+The workflow gets the tools from this repo at a release tag, for example `v0.1.10`. It does not use the plugin that is installed on the developer's computer. The checker's report (the missing components and the progress line) shows in the job summary.
+
+To add the check to a project:
+
+1. Copy `plugin/templates/esp-architecture.yml` to `.github/workflows/esp-architecture.yml` in the project.
+2. If the project's branches are not `development` and `main`, change `branches`.
+3. Add the workflow in the first architecture-only PR. CI passes, because every component is missing.
+4. After the merge, make the job `architecture` a required status check in the branch protection rules of the default branch.
+
+To get a newer version of the checks, change `ref` to a newer release tag. If the new checker finds violations, fix them in the same PR.

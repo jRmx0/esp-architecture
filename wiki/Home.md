@@ -8,7 +8,7 @@ AI agents that write ESP-IDF firmware tend to ignore architecture. The plugin ma
 
 ## 2. Current state
 
-The plugin installs in Claude Code. Its skills (§9) take a project from what it builds to architecture as code; it has no hooks yet. It ships the manifest schema and its validator (§4), the checker that compares the code with the manifest (§5), the diagram generator (§6), the records lint (§7) and the rule catalog (§8). The skills and hooks are planned in the epic's sub-issues.
+The plugin installs in Claude Code. Its skills (§9) take a project from what it builds to architecture as code; it has no hooks yet. It ships the manifest schema and its validator (§4), the checker that compares the code with the manifest (§5), the diagram generator (§6), the records lint (§7), the rule catalog (§8) and a CI workflow that runs the checks ([Workflow](Workflow.md)). The skills and hooks are planned in the epic's sub-issues.
 
 ## 3. Rule sources
 

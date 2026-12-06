@@ -1,0 +1,54 @@
+# Workflow: architecture first, then code
+
+How a project works with the esp-architecture plugin. The skills, tools and checks are in [Home](Home.md).
+
+## Architecture first
+
+You write the architecture before the code. The code starts from an empty tree. Old code of the project, a tag or another project can be example code for the `brief` skill. Example code saves questions. It is never truth and never a starting point for the new code.
+
+## Red to green
+
+The architecture works like a test in test-driven development. `check_architecture.py` reports a component without code as `missing`. A missing component is the red test: it shows the work that is left, and it does not fail CI. If a component has code that obeys the manifest, it is green.
+
+A violation fails CI. The violations are `include`, `requires`, `shared`, `unowned` and `ambiguous` ([Home](Home.md) §5).
+
+## The first architecture: orchestrator `init`
+
+If the project has no `.esp-architecture/`, the `orchestrator` skill picks `init`. The developer can also ask for `init`. It runs the skills in order, one worker session per skill: `brief`, the five diagram skills, then `manifest`.
+
+The last step is a PR to `development` with only the architecture. Every component has a `path`, and the PR adds the CI check. The PR has no source code. The checker reports every component as missing, and CI passes.
+
+## Changes to the architecture
+
+The architecture can be wrong. A new feature or a better idea can show that it is wrong, and then you change it. Every change goes through the skills: the drafts, the manifest, the generated diagrams, and a DEC record (a design decision record) for a change that is a decision.
+
+A change goes in the same PR as the code that needs it. The architecture commit comes before the code commits. CI fails on one without the other.
+
+### Small change
+
+A small change touches one or two components and adds no subsystem or layer. It does not use the orchestrator. The coding session does these steps:
+
+1. If a requirement or a hardware fact changes, run the `brief` skill.
+2. Run the skills of the affected drafts.
+3. Run the `manifest` skill, with the generated diagrams and the comparison.
+4. If the change is a decision, write a DEC record.
+5. Commit the architecture.
+6. Commit the code, in the same PR.
+
+The agent tells the developer which path it took. The developer can override it.
+
+### Big change: orchestrator `modify`
+
+If `.esp-architecture/` exists, the `orchestrator` skill picks `modify`. It runs in one session:
+
+1. It asks what changes.
+2. It finds the skills that the change touches (`brief`, the affected drafts, `manifest`) and runs them itself, one after another.
+3. It runs all checks.
+4. If the change is a decision, it writes a DEC record.
+5. It ends with the architecture commit.
+
+Then it tells the developer how the code follows. If the change only adds components, an architecture-only PR is enough, because CI passes with the new components missing. If the change moves or renames components that have code, one or more code sessions follow on the same branch. CI fails until the code follows.
+
+## Sessions
+
+Every skill can run in any session, one after another. A diagram skill that finds a gap in the brief runs the `brief` skill in the same session. One worker session per skill is used only by orchestrator `init`, or if the developer asks for it.

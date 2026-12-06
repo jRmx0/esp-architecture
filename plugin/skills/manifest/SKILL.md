@@ -10,7 +10,7 @@ Turns the hand-drawn diagrams into architecture as code. The drafts in `.esp-arc
 ## Boundaries
 
 - **Read only the brief and the drafts** (`.esp-architecture/brief/`, `.esp-architecture/draft/`), never the project's code. A fact the manifest needs but neither holds becomes an open question in `brief/open-questions.md` (`- Asked by: manifest`, `- Blocks: ...`).
-- **Write** `.esp-architecture/manifest/architecture.yaml`, `.esp-architecture/design-decisions/` and the generated `.esp-architecture/diagrams/`. Never a draft: a draft that must change goes back to its diagram skill, in another session.
+- **Write** `.esp-architecture/manifest/architecture.yaml`, `.esp-architecture/design-decisions/` and the generated `.esp-architecture/diagrams/`. Never a draft: a draft that must change goes back to its diagram skill, which runs in this session before the manifest goes on.
 - What the project builds (system, context, hardware, interfaces) stays in `brief/world.yaml`; the manifest holds only the design and refers to the brief's ids.
 
 ## From the drafts to the manifest

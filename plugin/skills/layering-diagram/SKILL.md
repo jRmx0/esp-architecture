@@ -18,7 +18,7 @@ Draws the layers of the software, from the boxes that go off the processor at th
   - Blocks: <what cannot be drawn without it>
   ```
 
-  Draw the rest, and tell the developer to answer it with the brief skill in another session. Never invent a fact.
+  Draw the rest, then run the brief skill in this session to answer it, and come back to the drawing. Never invent a fact.
 - **Write only** `.esp-architecture/draft/layering-diagram.md`, new questions in `.esp-architecture/brief/open-questions.md`, and records of design choices in `.esp-architecture/design-decisions/` when the developer makes one worth keeping.
 
 ## Rules
@@ -42,4 +42,4 @@ Draws the layers of the software, from the boxes that go off the processor at th
    ```
    ````
 
-5. When the developer approves, go on with whatever is left. Commit the draft only when they ask for it (for example "Approved, commit"). The developer stops when satisfied and starts the next skill in a new session.
+5. When the developer approves, go on with whatever is left. Commit the draft only when they ask for it (for example "Approved, commit").

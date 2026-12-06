@@ -1,13 +1,12 @@
 """Generate an ESP-IDF project's Mermaid diagrams from its brief and manifest, one file per diagram.
 
-usage: python generate_diagrams.py [--project DIR] [--world FILE] [--manifest FILE] [--out DIR] [--check | --as-is]
+usage: python generate_diagrams.py [--project DIR] [--world FILE] [--manifest FILE] [--out DIR] [--check]
 
 Reads <project>/.esp-architecture/brief/world.yaml and .esp-architecture/manifest/architecture.yaml and writes
 <out>/<diagram>.md (default <project>/.esp-architecture/diagrams/), one file per diagram skill: context-diagram,
 hardware-block-diagram, software-block-diagram, organigram, layering-diagram. Each is compared with the
 hand-drawn draft of the same name by compare_diagrams.py. Styles come only from each skill's classes.yaml.
 --check   exit 1 when a file is missing or differs from what the inputs generate (stale diagrams)
---as-is   print the include graph the code has now (from check_architecture), for discovery
 """
 import argparse
 import math
@@ -20,7 +19,6 @@ import yaml
 TOOLS = pathlib.Path(__file__).resolve().parent
 SKILLS = TOOLS.parent / "skills"
 sys.path.insert(0, str(TOOLS))
-from check_architecture import include_edges, owned_files  # noqa: E402
 from validate_manifest import chain, effective_deps, layer_box, layer_lines, load_world, schema_errors, validate  # noqa: E402
 
 DIAGRAMS = ("context-diagram", "hardware-block-diagram", "software-block-diagram", "organigram", "layering-diagram")
@@ -352,32 +350,13 @@ def render(w, m, src):
     return {d: f"# {TITLES[d]}\n\n{head}\n\n{text}\n\n{body}\n" for d, (text, body) in bodies.items()}
 
 
-def as_is(root, m):
-    comps = {c["id"]: c for c in m["components"]}
-    rank = {l["id"]: i for i, l in enumerate(m["layers"])}
-    edges = include_edges(root, owned_files(root, comps.values()))
-    deps = effective_deps(m)
-    out, bad = ["flowchart TD"], []
-    for n, ((src, dst), _) in enumerate(sorted(edges.items())):
-        out.append(f"  {node(src)}[{label(src)}] --> {node(dst)}[{label(dst)}]")
-        if dst not in deps[src]:
-            bad.append(str(n))
-    if bad:
-        out.append(f"  linkStyle {','.join(bad)} stroke:#d33,stroke-width:2px")  # discovery only, never compared
-    upward = sum(1 for s, d in edges if rank[comps[d]["layer"]] < rank[comps[s]["layer"]])
-    return (f"Includes between components in the code now: {len(edges)} edges, {len(bad)} not in the manifest (red), "
-            f"{upward} upward.\n\n" + fence(out) + "\n")
-
-
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--project", default=".")
     ap.add_argument("--world")
     ap.add_argument("--manifest")
     ap.add_argument("--out")
-    mode = ap.add_mutually_exclusive_group()
-    mode.add_argument("--check", action="store_true")
-    mode.add_argument("--as-is", action="store_true")
+    ap.add_argument("--check", action="store_true")
     args = ap.parse_args(argv[1:])
     root = pathlib.Path(args.project).resolve()
     arch = root / ".esp-architecture"
@@ -399,10 +378,6 @@ def main(argv):
         return 1
     for e in validate(m, w):  # still drawable
         print(f"warning: {manifest_path}: {e}", file=sys.stderr)
-
-    if args.as_is:
-        sys.stdout.write(as_is(root, m))
-        return 0
 
     def rel(p):
         try:

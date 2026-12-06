@@ -1,6 +1,6 @@
 # esp-architecture: architecture as code for ESP-IDF projects
 
-What the [esp-architecture](https://github.com/jRmx0/esp-architecture) plugin is and how it is used. The plan and open work are in [epic #1](https://github.com/jRmx0/esp-architecture/issues/1).
+What the [esp-architecture](https://github.com/jRmx0/esp-architecture) plugin is and how it is used. The plan and open work are in [epic #1](https://github.com/jRmx0/esp-architecture/issues/1). How a project works with it, architecture first and then code, is in [Workflow](Workflow.md).
 
 ## 1. Purpose
 
@@ -60,7 +60,7 @@ Tests: `python -m unittest discover -s tests`.
 python plugin/tools/check_architecture.py --project <project root>
 ```
 
-The architecture comes first, like a failing test: the manifest is written before the code. Code that breaks the architecture fails the check. A component without code is missing, which is progress, not a failure. There is no baseline of accepted violations.
+The architecture comes first, like a failing test: the manifest is written before the code. Code that breaks the architecture fails the check. A component without code is missing, which is progress, not a failure. No violation is ever accepted ([Workflow](Workflow.md)).
 
 The checker reads `.esp-architecture/manifest/architecture.yaml` and validates it with the brief's `world.yaml` (`--world`, default `../brief/world.yaml` next to the manifest's folder), as `validate_manifest.py` does. Then it reads the project's ESP-IDF component directories: `main/` and `components/*/` with a `CMakeLists.txt`. Each finding has a stable key:
 
@@ -94,7 +94,6 @@ The gap is mostly between the sketch and a manifest precise enough to enforce. C
 ```
 python plugin/tools/generate_diagrams.py --project <project root> [--world FILE] [--manifest FILE] [--out DIR]
 python plugin/tools/generate_diagrams.py --project <project root> --check
-python plugin/tools/generate_diagrams.py --project <project root> --as-is
 python plugin/tools/compare_diagrams.py --project <project root> [DIAGRAM ...]
 ```
 
@@ -108,13 +107,13 @@ The generator writes one Mermaid flowchart per diagram skill (§9.2) into `--out
 | Organigram | `components`, `depends_on`, `tasks`, `isrs` | One arrow per dependency, from the one that directs; `main`, drivers (components of a driver subsystem) and `shared` (more than one boss) marked; a task table follows |
 | Layering | `layers`, `components` | One subgraph per layer from the top, the communication boxes the components use in the bottom one; a line from each component to what it uses; `large` where more than one uses it |
 
-`--check` exits 1 when a file is missing or differs from what the inputs generate. `--as-is` prints the include graph the code has now (from the checker), with includes the manifest does not allow in red; it is for discovery, never compared.
+`--check` exits 1 when a file is missing or differs from what the inputs generate.
 
 `compare_diagrams.py` compares each draft in `.esp-architecture/draft/` with the generated diagram of the same name as graphs: boxes by their label under the labels of the subgraphs around them, lines with their kind and label, and classes. Ids, layout, empty pad boxes, invisible links and the order of lines are ignored, and `<br/>` breaks in a title are spaces. Exit 0 when all match, 1 with one difference per line.
 
 A manifest with schema errors is refused. Rule errors (an upward edge, a cycle) only warn, so a design under discussion can still be drawn; the checker is what blocks.
 
-Examples, rendered on GitHub: `examples/gateway/diagrams/` (target) and `examples/gateway/as-is.md` (code at rmx-lt/rmx-mower-gateway `725a2ce`: 69 edges, 47 not in the manifest, 6 upward).
+Example, rendered on GitHub: `examples/gateway/diagrams/`.
 
 ## 7. Requirements and decision records
 
@@ -165,17 +164,17 @@ Rules come from published embedded-systems design guidance and the ESP-IDF docum
 
 ## 9. Skills
 
-The skills take a project from what it builds to architecture as code, one step at a time. Each runs in its own session: the developer starts a skill, works with it until satisfied, and starts the next one. There are no approval gates. A skill commits only when the developer approves and asks for it (for example "Approved, commit"); approval alone means it goes on with whatever is left. Skills, not agents, because every step is a conversation with the developer.
+The skills take a project from what it builds to architecture as code, one step at a time. Skills run in any session, one after another: the developer works with a skill until satisfied, then goes on with the next. A diagram skill that finds a gap in the brief runs the `brief` skill in the same session. There are no approval gates. A skill commits only when the developer approves and asks for it (for example "Approved, commit"); approval alone means it goes on with whatever is left. Skills, not agents, because every step is a conversation with the developer.
 
-1. **`brief`**: what the project builds. The only skill that reads the world: it asks the developer and may read the project's code.
+1. **`brief`**: what the project builds. The only skill that reads the world: it asks the developer and may read example code.
 2. **Diagram skills**, one per diagram (§9.2): they read only the brief and their own rules, and draw by hand with the developer.
 3. **`manifest`**: writes the manifest from the hand-drawn diagrams, generates the diagrams and compares them with the drafts until they match (§4, §6).
 
-The **`orchestrator`** skill runs this flow from one session: it works out the next step from `.esp-architecture/`, starts each skill as a worker session the developer opens (one at a time, same checkout and branch; where the host cannot start sessions it names the skill to run), checks what the worker left, and sends open questions back to a `brief` worker before the next step. It writes nothing under `.esp-architecture/` itself, with one exception: a project with an older `.esp-architecture/` (no `brief/`) is moved to `.esp-architecture-archive/` (committed on its own when the developer asks), which the brief worker reads as example code and which is deleted once the manifest matches.
+The **`orchestrator`** skill has two modes ([Workflow](Workflow.md)). `init`, for a project without `.esp-architecture/`, runs the flow from one session: it works out the next step, starts each skill as a worker session the developer opens (one at a time, same checkout and branch; where the host cannot start sessions it names the skill to run), checks what the worker left, and sends open questions back to a `brief` worker before the next step. It writes nothing under `.esp-architecture/` itself and ends with an architecture-only PR. `modify`, for a big change to an existing `.esp-architecture/`, runs the affected skills itself in one session and ends with the architecture commit.
 
 ### 9.1 The brief: `.esp-architecture/brief/`
 
-The brief is the ground truth. A project's existing code is an example that saves questions, not truth: nothing is checked against it, and a fact needs no reference to its source. A line belongs in the brief when the developer could say it without any design in mind; everything about how the project is built is design.
+The brief is the ground truth. Example code (any code the developer points to: the project's old code, a tag, other projects) saves questions; it is not truth and never a starting point for the new code: nothing is checked against it, and a fact needs no reference to its source. A line belongs in the brief when the developer could say it without any design in mind; everything about how the project is built is design.
 
 | File | Holds |
 |---|---|

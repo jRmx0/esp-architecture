@@ -18,8 +18,15 @@ Violations:
   unowned F          source file F is in a component or api folder but belongs to no component
   api H F            function F of api header H has no definition in the component that implements H
   init H             api header H declares no <H without .h>_init function
+  undeclared H       header H is in the include/ folder of a component or an api but the manifest does not declare it
+  absent H           the manifest declares header H (component interface or api) but no such file exists
+  unused A -> f      A lists header H in `uses` but its .c files never name function f, which H or a header H
+                     includes declares
+  verb H f           function f of header H lacks the prefix <H without .h>_; on the component interface of a
+                     drivers-layer component it must also be <prefix>_open, _close, _read, _write or _ioctl_<action>
+  extern H v         header H declares the non-const extern variable v
 Not a violation:
-  missing C          component C has no source files in its folder yet
+  missing C          component C has no .c file in its folder yet (headers come first)
 """
 import argparse
 import pathlib
@@ -32,6 +39,9 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from validate_manifest import (api_path, component_path, effective_deps, entries, header_table, load, load_world,  # noqa: E402
                                validate)
 
+DRIVER_LAYER = "drivers"  # the layer whose component interfaces are bound to the driver verbs
+DRIVER_VERB = re.compile(r"(open|close|read|write|ioctl_\w+)$")
+HEADER_EXT = {".h", ".hpp", ".hh"}
 SOURCE_EXT = {".c", ".h", ".cpp", ".hpp", ".cc", ".hh"}
 DEFINITION_EXT = {".c", ".cpp", ".cc"}
 INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*"([^"]+)"', re.M)
@@ -90,6 +100,25 @@ def prototypes(text):
     return [m[2] for m in PROTOTYPE.finditer(clean(text)) if "typedef" not in m[1].split()]
 
 
+EXTERN = re.compile(r'\bextern\b(?!\s*")([^;{}]*);')
+
+
+def extern_variables(text):
+    """The non-const extern variables a header declares. shortcut: regex over the text without comments; a
+    function pointer variable is read by its (*name)."""
+    out = []
+    for m in EXTERN.finditer(clean(text)):
+        decl = m[1]
+        if "(" in decl and "(*" not in decl.replace(" ", ""):
+            continue  # a function
+        if "const" in decl.rsplit("*", 1)[-1].split():
+            continue  # the variable itself is const (for a pointer, const after the last *)
+        name = re.search(r"\(\s*\*\s*(\w+)", decl) or re.search(r"(\w+)\s*(?:\[[^\]]*\]\s*)*$", decl)
+        if name:
+            out.append(name[1])
+    return out
+
+
 def defines(text, name):
     return re.search(r"^[ \t]*[\w\s\*]+?\b" + re.escape(name) + r"\s*\([^;{}]*\)\s*\{", clean(text), re.M) is not None
 
@@ -104,6 +133,38 @@ def folders(root, manifest):
     for kind, e in entries(manifest):
         out[api_path(kind, e["id"])] = ("api", kind, e)
     return out
+
+
+def header_files(root, manifest):
+    """{declared header: its file}: a component interface is looked for in its component's folder, an api header in
+    the api folder. A header with no file is left out (it is `absent`)."""
+    out = {}
+    for c in manifest["components"]:
+        rel = component_path(manifest, c)
+        for i in c.get("interfaces", []):
+            f = next(iter(sorted((root / rel).rglob(i["header"]))), None) if rel and (root / rel).is_dir() else None
+            if f:
+                out[i["header"]] = f
+    for kind, e in entries(manifest):
+        api_dir = root / api_path(kind, e["id"])
+        for a in e.get("api", []):
+            f = next(iter(sorted(api_dir.rglob(a["header"]))), None) if api_dir.is_dir() else None
+            if f:
+                out[a["header"]] = f
+    return out
+
+
+def header_functions(files, header, seen=None):
+    """The functions a header declares, then those of the declared headers it includes, each once."""
+    seen = set() if seen is None else seen
+    seen.add(header)
+    text = files[header].read_text(encoding="utf-8", errors="replace")
+    names = prototypes(text)
+    for m in INCLUDE.finditer(text):
+        inc = pathlib.PurePosixPath(m.group(1)).name
+        if inc in files and inc not in seen:
+            names += header_functions(files, inc, seen)
+    return list(dict.fromkeys(names))
 
 
 def sources_in(root, rel):
@@ -165,7 +226,7 @@ def allowed_requires(manifest, c, table, apis, impls):
 
 
 def find_violations(root, manifest):
-    """{finding key: example detail}. Keys start with the kind: include, requires, folder, unowned, api, init, missing."""
+    """{finding key: example detail}. Keys start with the kind: include, requires, folder, unowned, api, init, undeclared, absent, verb, extern, unused, missing."""
     comps = {c["id"]: c for c in manifest["components"]}
     rank = {l["id"]: i for i, l in enumerate(manifest["layers"])}
     where = folders(root, manifest)
@@ -176,8 +237,8 @@ def find_violations(root, manifest):
 
     for c in comps.values():
         rel = component_path(manifest, c)
-        if not rel or not sources_in(root, rel):
-            found[f"missing {c['id']}"] = f"no source files in {rel or 'its folder'}"
+        if not rel or not any(f.suffix in DEFINITION_EXT for f in sources_in(root, rel)):
+            found[f"missing {c['id']}"] = f"no .c file in {rel or 'its folder'}"
 
     uses = {c["id"]: set(c.get("uses", [])) for c in comps.values()}
     for (src, dst), loc in include_findings(root, owners, uses).items():
@@ -206,11 +267,55 @@ def find_violations(root, manifest):
         if rel in dirs or (root / rel).is_dir():
             for f in sources_in(root, rel):
                 key = f.relative_to(root).as_posix()
-                if key not in owners:
+                if key not in owners and not (f.suffix in HEADER_EXT and f.parent.name == "include"):  # that one is `undeclared`
                     found[f"unowned {key}"] = "no component owns it (an api folder holds only the headers of its api)"
     if "main" not in where and (root / "main").is_dir():
         for f in sources_in(root, "main"):
             found[f"unowned {f.relative_to(root).as_posix()}"] = "no component main in the manifest"
+
+    files = header_files(root, manifest)
+    declared = {}
+    for c in comps.values():
+        rel = component_path(manifest, c)
+        for i in c.get("interfaces", []):
+            declared[i["header"]] = (rel, c)
+        for h in sorted(f.name for f in (root / rel / "include").rglob("*") if f.suffix in HEADER_EXT) if rel and (root / rel / "include").is_dir() else []:
+            if h not in {i["header"] for i in c.get("interfaces", [])}:
+                found[f"undeclared {h}"] = f"{rel}/include: not in the interfaces of {c['id']}"
+    for kind, e in entries(manifest):
+        rel = api_path(kind, e["id"])
+        names = {a["header"] for a in e.get("api", [])}
+        for a in e.get("api", []):
+            declared[a["header"]] = (rel, comps.get(a["implemented_by"]))
+        for h in sorted(f.name for f in (root / rel / "include").rglob("*") if f.suffix in HEADER_EXT) if (root / rel / "include").is_dir() else []:
+            if h not in names:
+                found[f"undeclared {h}"] = f"{rel}/include: not in the api of {e['id']}"
+    for h, (rel, owner) in sorted(declared.items()):
+        if h not in files:
+            found[f"absent {h}"] = f"declared, but no file {h} in {rel}"
+            continue
+        text = files[h].read_text(encoding="utf-8", errors="replace")
+        prefix = h[:-2] + "_"
+        driver = not table[h]["api"] and owner is not None and owner["layer"] == DRIVER_LAYER
+        for fn in dict.fromkeys(prototypes(text)):
+            if not fn.startswith(prefix):
+                found[f"verb {h} {fn}"] = f"a function of {h} starts with {prefix}"
+            elif driver and not DRIVER_VERB.fullmatch(fn[len(prefix):]):
+                found[f"verb {h} {fn}"] = f"a driver interface has only {prefix}open, close, read, write and ioctl_<action>"
+        for v in extern_variables(text):
+            found[f"extern {h} {v}"] = "a public header declares no non-const extern variable"
+
+    for c in comps.values():
+        rel = component_path(manifest, c)
+        code = "\n".join(clean(f.read_text(encoding="utf-8", errors="replace")) for f in sources_in(root, rel)
+                         if f.suffix in DEFINITION_EXT) if rel else ""
+        if not code:
+            continue
+        for h in c.get("uses", []):
+            if h in files:
+                for fn in header_functions(files, h):
+                    if not re.search(r"\b" + re.escape(fn) + r"\b", code):
+                        found[f"unused {c['id']} -> {fn}"] = f"{c['id']} uses {h} but never calls {fn}"
 
     for kind, e in entries(manifest):
         api_dir = root / api_path(kind, e["id"])

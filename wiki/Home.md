@@ -98,7 +98,7 @@ project(my_project)
 python plugin/tools/check_architecture.py --project <project root>
 ```
 
-The architecture comes first, like a failing test: the manifest is written before the code. Code that breaks the architecture fails the check. A component without code is missing, which is progress, not a failure. No violation is ever accepted ([Workflow](Workflow.md)).
+The architecture comes first, like a failing test: the manifest is written before the code. Code that breaks the architecture fails the check. A component without a `.c` file is missing, which is progress, not a failure. No violation is ever accepted ([Workflow](Workflow.md)).
 
 The checker reads the manifest folder `.esp-architecture/manifest/` and validates it with the brief's `world.yaml` (`--world`, default `../brief/world.yaml` next to the manifest's folder), as `validate_manifest.py` does. Then it reads the project's ESP-IDF component directories, those with a `CMakeLists.txt` in the derived places (§4.1). Each finding has a stable key:
 
@@ -110,7 +110,12 @@ The checker reads the manifest folder `.esp-architecture/manifest/` and validate
 | `unowned F` | Source file F is in a component or api folder but belongs to no component; an api folder holds only the headers of its api. |
 | `api H F` | Function F of api header H has no definition in the component that implements H (a regex finds the prototypes; macros and function pointers can fool it). |
 | `init H` | Api header H declares no `<H without .h>_init` function. |
-| `missing C` | Component C has no source files in its folder yet. Not a violation. |
+| `undeclared H` | Header H is in the `include/` folder of a component or an api, and the manifest does not declare it (`interfaces` or `api`). |
+| `absent H` | The manifest declares header H (component interface or api), and no file of that name exists in the component's or the api's folder. Headers come before code, so the header must exist even when no `.c` file does. |
+| `unused A -> f` | A lists a header in `uses`, but its `.c` files never name function f, which that header or a header it includes declares (full use). Comments do not count. |
+| `verb H f` | Function f of header H does not start with `<H without .h>_`; on the component interface of a drivers-layer component (layer id `drivers`) it must also be `open`, `close`, `read`, `write` or `ioctl_<action>` after the prefix. Api headers are not bound to the verbs. |
+| `extern H v` | Header H declares the non-const `extern` variable v. |
+| `missing C` | Component C has no `.c` file in its folder yet. Not a violation. |
 
 The report has one line per violation, the list of missing components and a progress line, for example `4 of 12 components have code, 0 violations`. Exit 0 when the only findings are `missing`, 1 on any other finding or an invalid manifest, 2 on bad usage.
 
@@ -195,8 +200,8 @@ The gateway example has no records: it is not a reviewed design, and the pilot (
 | Area | Rules | Enforced by a tool |
 |---|---|---|
 | dependencies | 001 layers point down, 002 no cycles, 003 one ESP-IDF component per component, 004 REQUIRES/PRIV_REQUIRES match the design, 005 main lists its requirements, 006 includes only from dependencies | 001–004, 006 (validator, checker); 005 by review |
-| hardware | 010 bus driver apart from device drivers, 011 one driver per shared bus and a recorded sharing decision, 012 drivers as adapters with a uniform interface, 013 components named for the role, not the chip | 011 is marked `shared` in the hardware block diagram; the rest by review |
-| interfaces | 020 private state, 021 public headers (api and component interface) are the interface and the only edges, 022 a component initializes what it depends on and every api has `_init`, 023 small interfaces, 024 application logic testable on a host, 025 snake_case names | 021, 025 (validator, checker); 022 `_init` (checker); the rest by review |
+| hardware | 010 bus driver apart from device drivers, 011 one driver per shared bus and a recorded sharing decision, 012 drivers as adapters with a uniform interface, 013 components named for the role, not the chip | 011 is marked `shared` in the hardware block diagram; 012 verbs by the checker, behavior by review; the rest by review |
+| interfaces | 020 private state, 021 public headers (api and component interface) are the interface and the only edges, 022 a component initializes what it depends on and every api has `_init`, 023 small interfaces, 024 application logic testable on a host, 025 snake_case names | 020 no non-const extern (checker), the rest by review; 021, 025 (validator, checker); 022 `_init` (checker), the rest by review; the others by review |
 | structure | 030 subsystems drawn as blocks holding their components, 031 subsystems bundle what is used together, 032 combine or split by use, 033 shared resources have an owner, 034 features and core with derived folders | 030, 034 (validator, checker, generator), 033 marked `shared` in the organigram; 031 is planned as a check ([#15](https://github.com/jRmx0/esp-architecture/issues/15)) |
 | concurrency | 040 short interrupt handlers that hand work to tasks, 041 interrupts only when timing needs them, 042 shared data protected, 043 priorities follow importance | review |
 

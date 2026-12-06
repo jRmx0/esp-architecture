@@ -33,7 +33,7 @@ API = "components/core/storage/storage_api"
 
 FILES = {
     "main/CMakeLists.txt": 'idf_component_register(SRCS "ui.c" INCLUDE_DIRS "." PRIV_REQUIRES storage_api flash esp_timer)\n',
-    "main/ui.c": '#include "storage.h"\n#include "esp_timer.h"\n',
+    "main/ui.c": '#include "storage.h"\n#include "esp_timer.h"\nvoid app(void) { storage_init(); storage_read(); }\n',
     f"{API}/CMakeLists.txt": 'idf_component_register(INCLUDE_DIRS "include")\n',
     f"{API}/include/storage.h": "void storage_init(void);\nint storage_read(void);\n",
     f"{FLASH}/CMakeLists.txt": 'idf_component_register(SRCS "flash.c" PRIV_REQUIRES storage_api esp_driver_spi)\n',
@@ -101,7 +101,7 @@ class Violations(unittest.TestCase):
 
     def test_include_of_a_header_not_in_uses(self):
         with Project() as p:
-            p.write("main/ui.c", '#include "storage.h"\n#include "storage_private.h"\n')
+            p.write("main/ui.c", '#include "storage.h"\n#include "storage_private.h"\nvoid app(void) { storage_init(); storage_read(); }\n')
             p.write(f"{FLASH}/storage_private.h", "")
             self.assertEqual(p.violations()["include main -> flash"], "main/ui.c:2")
 
@@ -111,7 +111,7 @@ class Violations(unittest.TestCase):
                                                        "description": "m", "uses": ["storage.h"]}])
         with Project(m) as p:
             p.write("components/features/radio/impl/modem/CMakeLists.txt", 'idf_component_register(SRCS "modem.c" PRIV_REQUIRES storage_api)\n')
-            p.write("components/features/radio/impl/modem/modem.c", '#include "storage.h"\n#include "storage_private.h"\n')
+            p.write("components/features/radio/impl/modem/modem.c", '#include "storage.h"\n#include "storage_private.h"\nvoid app(void) { storage_init(); storage_read(); }\n')
             p.write(f"{FLASH}/storage_private.h", "")
             self.assertEqual(list(p.violations()), ["include modem -> flash"])
 
@@ -137,7 +137,7 @@ class Violations(unittest.TestCase):
                                                        "description": "m", "uses": ["storage.h"]}])
         with Project(m) as p:
             p.write("components/features/radio/impl/modem/CMakeLists.txt", 'idf_component_register(SRCS "modem.c" PRIV_REQUIRES storage_api)\n')
-            p.write("components/features/radio/impl/modem/modem.c", '#include "storage.h"\n')
+            p.write("components/features/radio/impl/modem/modem.c", '#include "storage.h"\nvoid app(void) { storage_init(); storage_read(); }\n')
             self.assertEqual(p.violations(), {})
             p.write("components/features/radio/impl/modem/CMakeLists.txt", 'idf_component_register(SRCS "modem.c" PRIV_REQUIRES flash)\n')
             self.assertIn("requires modem -> flash", p.violations())
@@ -163,8 +163,8 @@ class Violations(unittest.TestCase):
 
     def test_unowned_file(self):
         with Project() as p:
-            p.write(f"{API}/include/other.h", "")
-            self.assertEqual(list(p.violations()), [f"unowned {API}/include/other.h"])
+            p.write(f"{API}/other.c", "")
+            self.assertEqual(list(p.violations()), [f"unowned {API}/other.c"])
 
     def test_main_files_need_a_main_component(self):
         m = dict(MANIFEST, features=MANIFEST["features"],
@@ -219,9 +219,112 @@ class Violations(unittest.TestCase):
                                      "components/features/display/impl/ui", "main"])
 
 
+CACHE = "components/core/storage/impl/cache"
+IFACE = dict(
+    MANIFEST,
+    components=[
+        MANIFEST["components"][0],
+        dict(MANIFEST["components"][1], interfaces=[{"header": "flash.h", "includes": ["flash_info.h"]}, {"header": "flash_info.h"}]),
+        {"id": "cache", "subsystem": "core", "feature": "storage", "layer": "app", "description": "caches", "uses": ["flash.h"]},
+    ],
+)
+IFACE_FILES = {
+    **FILES,
+    f"{FLASH}/include/flash.h": '#include "flash_info.h"\nvoid flash_open(void);\nint flash_read(void);\nint flash_ioctl_erase(int sector);\n',
+    f"{FLASH}/include/flash_info.h": "int flash_info_read(void);\n",
+    f"{CACHE}/CMakeLists.txt": 'idf_component_register(SRCS "cache.c" PRIV_REQUIRES flash)\n',
+    f"{CACHE}/cache.c": '#include "flash.h"\nvoid c(void) { flash_open(); flash_read(); flash_ioctl_erase(0); flash_info_read(); }\n',
+}
+IFACE_FILES[f"{FLASH}/CMakeLists.txt"] = 'idf_component_register(SRCS "flash.c" PRIV_REQUIRES storage_api esp_driver_spi)\n'
+
+
+class Interfaces(unittest.TestCase):
+    def test_clean(self):
+        with Project(IFACE, IFACE_FILES) as p:
+            self.assertEqual(p.violations(), {})
+
+    def test_undeclared_header_in_a_component(self):
+        with Project(IFACE, IFACE_FILES) as p:
+            p.write(f"{FLASH}/include/flash_extra.h", "")
+            self.assertEqual(list(p.violations()), ["undeclared flash_extra.h"])
+
+    def test_undeclared_header_in_an_api(self):
+        with Project() as p:
+            p.write(f"{API}/include/other.h", "")
+            self.assertEqual(list(p.violations()), ["undeclared other.h"])
+
+    def test_private_header_outside_include_is_fine(self):
+        with Project(IFACE, IFACE_FILES) as p:
+            p.write(f"{FLASH}/flash_private.h", "")
+            self.assertEqual(p.violations(), {})
+
+    def test_absent_component_header(self):
+        files = {k: v for k, v in IFACE_FILES.items() if not k.endswith("flash_info.h")}
+        with Project(IFACE, files) as p:
+            self.assertEqual(list(p.violations()), ["absent flash_info.h"])
+
+    def test_absent_api_header(self):
+        with Project(files={k: v for k, v in FILES.items() if not k.endswith("storage.h")}) as p:
+            self.assertEqual(list(p.violations()), ["absent storage.h"])
+
+    def test_unused_function(self):
+        with Project(IFACE, IFACE_FILES) as p:
+            p.write(f"{CACHE}/cache.c", '#include "flash.h"\nvoid c(void) { flash_open(); flash_read(); flash_info_read(); }\n')
+            self.assertEqual(list(p.violations()), ["unused cache -> flash_ioctl_erase"])
+
+    def test_unused_function_of_an_included_header(self):
+        with Project(IFACE, IFACE_FILES) as p:
+            p.write(f"{CACHE}/cache.c", '#include "flash.h"\nvoid c(void) { flash_open(); flash_read(); flash_ioctl_erase(0); }\n')
+            self.assertEqual(list(p.violations()), ["unused cache -> flash_info_read"])
+
+    def test_a_call_in_a_comment_is_not_a_use(self):
+        with Project(IFACE, IFACE_FILES) as p:
+            p.write(f"{CACHE}/cache.c", '#include "flash.h"\n// flash_read();\nvoid c(void) { flash_open(); flash_ioctl_erase(0); flash_info_read(); }\n')
+            self.assertEqual(list(p.violations()), ["unused cache -> flash_read"])
+
+    def test_driver_verb(self):
+        with Project(IFACE, IFACE_FILES) as p:
+            p.write(f"{FLASH}/include/flash.h", '#include "flash_info.h"\nvoid flash_open(void);\nint flash_read(void);\nint flash_erase(void);\n'
+                                                 'int flash_ioctl_erase(int sector);\n')
+            p.write(f"{CACHE}/cache.c", '#include "flash.h"\nvoid c(void) { flash_open(); flash_read(); flash_ioctl_erase(0); flash_info_read(); }\n')
+            self.assertEqual(list(p.violations()), ["verb flash.h flash_erase", "unused cache -> flash_erase"])
+
+    def test_prefix_at_both_levels(self):
+        with Project(IFACE, IFACE_FILES) as p:
+            p.write(f"{API}/include/storage.h", "void storage_init(void);\nint storage_read(void);\nint other_read(void);\n")
+            p.write(f"{FLASH}/flash.c", '#include "storage.h"\nvoid storage_init(void) {}\nint storage_read(void) { return 0; }\nint other_read(void) { return 0; }\n')
+            p.write("main/ui.c", '#include "storage.h"\nvoid app(void) { storage_init(); storage_read(); other_read(); }\n')
+            self.assertEqual(list(p.violations()), ["verb storage.h other_read"])
+
+    def test_an_api_is_not_bound_to_the_driver_verbs(self):
+        with Project() as p:
+            p.write(f"{API}/include/storage.h", "void storage_init(void);\nint storage_read(void);\nint storage_flush(void);\n")
+            p.write(f"{FLASH}/flash.c", '#include "storage.h"\nvoid storage_init(void) {}\nint storage_read(void) { return 0; }\nint storage_flush(void) { return 0; }\n')
+            p.write("main/ui.c", '#include "storage.h"\nvoid app(void) { storage_init(); storage_read(); storage_flush(); }\n')
+            self.assertEqual(p.violations(), {})
+
+    def test_non_const_extern(self):
+        with Project(IFACE, IFACE_FILES) as p:
+            p.write(f"{FLASH}/include/flash.h", '#include "flash_info.h"\nvoid flash_open(void);\nint flash_read(void);\nint flash_ioctl_erase(int sector);\n'
+                                                 'extern int flash_count;\nextern const int flash_max;\n#ifdef __cplusplus\nextern "C" {\n#endif\n')
+            self.assertEqual(list(p.violations()), ["extern flash.h flash_count"])
+
+    def test_extern_variables_by_regex(self):
+        text = 'extern "C" {\nextern int a;\nextern const char *b;\nextern const char c[];\nextern char d[4];\nint f(void);\nextern int g(void);\n}\n'
+        self.assertEqual(ca.extern_variables(text), ["a", "b", "d"])
+
+    def test_headers_only_project_passes_with_every_component_missing(self):
+        headers = {k: v for k, v in IFACE_FILES.items() if k.endswith(".h")}
+        with Project(IFACE, headers) as p:
+            code, out = p.run()
+            self.assertEqual(code, 0, out)
+            self.assertIn("missing: cache, flash, main", out)
+            self.assertIn("0 of 3 components have code, 0 violations", out)
+
+
 class Report(unittest.TestCase):
-    def test_manifest_without_code_is_all_missing_and_passes(self):
-        with Project(files={}) as p:
+    def test_headers_only_is_all_missing_and_passes(self):
+        with Project(files={f"{API}/include/storage.h": FILES[f"{API}/include/storage.h"]}) as p:
             code, out = p.run()
             self.assertEqual(code, 0)
             self.assertIn("missing: flash, main", out)

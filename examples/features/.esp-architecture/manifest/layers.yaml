@@ -8,4 +8,5 @@ layers:
   decisions: *id001
 - id: platform
   description: the core group
+  drivers: true
   decisions: *id001

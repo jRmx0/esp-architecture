@@ -23,7 +23,7 @@ Violations:
   unused A -> f      A lists header H in `uses` but its .c files never name function f, which H or a header H
                      includes declares
   verb H f           function f of header H lacks the prefix <H without .h>_; on the component interface of a
-                     drivers-layer component it must also be <prefix>_open, _close, _read, _write or _ioctl_<action>
+                     component in the layer marked `drivers: true` it must also be <prefix>_open, _close, _read, _write or _ioctl_<action>
   extern H v         header H declares the non-const extern variable v
 Not a violation:
   missing C          component C has no .c file in its folder yet (headers come first)
@@ -39,7 +39,6 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from validate_manifest import (api_path, component_path, effective_deps, entries, header_table, load, load_world,  # noqa: E402
                                validate)
 
-DRIVER_LAYER = "drivers"  # the layer whose component interfaces are bound to the driver verbs
 DRIVER_VERB = re.compile(r"(open|close|read|write|ioctl_\w+)$")
 HEADER_EXT = {".h", ".hpp", ".hh"}
 SOURCE_EXT = {".c", ".h", ".cpp", ".hpp", ".cc", ".hh"}
@@ -274,6 +273,7 @@ def find_violations(root, manifest):
             found[f"unowned {f.relative_to(root).as_posix()}"] = "no component main in the manifest"
 
     files = header_files(root, manifest)
+    driver_layers = {l["id"] for l in manifest["layers"] if l.get("drivers")}  # none flagged: no verb check on interfaces
     declared = {}
     for c in comps.values():
         rel = component_path(manifest, c)
@@ -296,7 +296,7 @@ def find_violations(root, manifest):
             continue
         text = files[h].read_text(encoding="utf-8", errors="replace")
         prefix = h[:-2] + "_"
-        driver = not table[h]["api"] and owner is not None and owner["layer"] == DRIVER_LAYER
+        driver = not table[h]["api"] and owner is not None and owner["layer"] in driver_layers
         for fn in dict.fromkeys(prototypes(text)):
             if not fn.startswith(prefix):
                 found[f"verb {h} {fn}"] = f"a function of {h} starts with {prefix}"

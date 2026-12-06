@@ -150,6 +150,9 @@ def validate(manifest, world=None):
     hw = world.get("hardware", {})
     layers = [l["id"] for l in manifest["layers"]]
     subsystems = [s["id"] for s in manifest["subsystems"]]
+    flagged = [l["id"] for l in manifest["layers"] if l.get("drivers")]
+    if len(flagged) > 1:
+        errors.append(f"layers {', '.join(flagged)} all have drivers: true; only one layer can hold the drivers")
     comps = {c["id"]: c for c in manifest["components"]}
     buses = [b["id"] for b in hw.get("buses", [])]
     dev_buses = {d["id"]: [d["bus"]] if isinstance(d["bus"], str) else d["bus"] for d in hw.get("devices", [])}

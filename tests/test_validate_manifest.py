@@ -165,6 +165,12 @@ class Rejects(unittest.TestCase):
         self.check(m(a=lambda d: d["components"][1].update(uses=["ui.h"]),
                      b=lambda d: d["components"][0].update(interfaces=[{"header": "ui.h"}])), "upward")
 
+    def test_at_most_one_driver_layer(self):
+        def edit(d):
+            for l in d["layers"]:
+                l["drivers"] = True
+        self.check(m(a=edit), "only one layer can hold the drivers")
+
     def test_sideways_forbidden(self):
         def edit(d):
             d["allow_sideways"] = False

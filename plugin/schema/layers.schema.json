@@ -39,6 +39,10 @@
           },
           "decisions": {
             "$ref": "#/$defs/decisions"
+          },
+          "drivers": {
+            "description": "True on the layer that holds the drivers (at most one layer). The component interfaces of its components are bound to the driver verbs: <header>_open, _close, _read, _write and _ioctl_<action>.",
+            "type": "boolean"
           }
         }
       }

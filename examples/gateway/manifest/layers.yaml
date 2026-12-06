@@ -7,5 +7,5 @@ layers:
 - {id: l4_app, description: Init order and the supervisor}
 - {id: l3_services, description: 'MQTT, board link, NTRIP, commands, OTA, state, metrics'}
 - {id: l2_codecs, description: 'Pure C, no ESP-IDF or FreeRTOS includes, host-tested'}
-- {id: l1_links, description: 'Modem and PPP, board UART'}
+- {id: l1_links, description: 'Modem and PPP, board UART', drivers: true}
 - {id: l0_platform, description: 'Pins, NVS, task table, link state'}

@@ -17,7 +17,7 @@ from manifest_files import write_manifest  # noqa: E402
 MANIFEST = {
     "version": 1,
     "subsystems": [{"id": "core", "description": "everything"}],
-    "layers": [{"id": "app", "description": "top"}, {"id": "drivers", "description": "bottom"}],
+    "layers": [{"id": "app", "description": "top"}, {"id": "drivers", "description": "bottom", "drivers": True}],
     "features": [{"id": "display", "description": "shows things", "requirements": ["F-REQ-001"]}],
     "core": [{"id": "storage", "description": "keeps things", "requirements": ["NF-REQ-002"],
               "api": [{"header": "storage.h", "implemented_by": "flash"}]}],
@@ -239,6 +239,15 @@ IFACE_FILES[f"{FLASH}/CMakeLists.txt"] = 'idf_component_register(SRCS "flash.c" 
 
 
 class Interfaces(unittest.TestCase):
+    def test_the_driver_layer_is_the_one_marked_not_the_one_named_drivers(self):
+        layers = [{"id": "app", "description": "top"}, {"id": "hal", "description": "bottom", "drivers": True}]
+        comps = [dict(c, layer="hal") if c["id"] != "main" else c for c in IFACE["components"]]
+        for marked, expected in ((layers, ["verb flash.h flash_erase"]), ([dict(l, drivers=False) for l in layers], [])):
+            with Project(dict(IFACE, layers=marked, components=comps), IFACE_FILES) as p:
+                p.write(f"{FLASH}/include/flash.h", IFACE_FILES[f"{FLASH}/include/flash.h"] + "int flash_erase(void);\n")
+                p.write(f"{CACHE}/cache.c", IFACE_FILES[f"{CACHE}/cache.c"].replace("flash_info_read();", "flash_info_read(); flash_erase();"))
+                self.assertEqual(list(p.violations()), expected)
+
     def test_clean(self):
         with Project(IFACE, IFACE_FILES) as p:
             self.assertEqual(p.violations(), {})

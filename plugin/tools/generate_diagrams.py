@@ -172,7 +172,10 @@ def grid(ids, indent):
 def software(w, m):
     """Devices with their aspects outside the processor; inside it, the communication boxes and one box per
     subsystem: a container of its components when it has several, else one box. Lines: aspect to bus, bus to
-    the subsystem whose components drive it, and between subsystems whose components depend on each other."""
+    the subsystem whose components drive it, and between subsystems whose components depend on each other. The component `main` is left out."""
+    comps = [c for c in m["components"] if c["id"] != "main"]  # the diagram has no main; nor a block left empty
+    m = dict(m, components=comps, subsystems=[s for s in m["subsystems"]
+                                              if any(s["id"] in chain(m, c["subsystem"]) for c in comps)])
     hw = w.get("hardware", {})
     buses, devices = hw.get("buses", []), hw.get("devices", [])
     dev_buses = {d["id"]: bus_ids(d) for d in devices}

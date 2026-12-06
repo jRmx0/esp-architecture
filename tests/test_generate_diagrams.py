@@ -40,6 +40,7 @@ FULL["subsystems"] = [{"id": "core", "name": "core", "class": "owner", "descript
 FULL["components"][1].update(subsystem="store", hardware=["nor", "lcd"], lines=["read", "write"])
 FULL["components"].append({"id": "main", "subsystem": "core", "layer": "app", "description": "main",
                            "depends_on": ["ui", "flash"]})
+FULL["components"].append({"id": "menu", "subsystem": "core", "layer": "app", "description": "menu"})
 
 
 def part(i, sub, layer="drivers", **kw):
@@ -181,6 +182,7 @@ class Render(unittest.TestCase):
         inner = [e for e in edges if any(("modem bridge", ()) in p for p in e[1:3])]
         self.assertEqual(inner, [])  # SWB-11: lines go to the outer block
         self.assertIn(("---", (cpu, ("controller", ())), (cpu, ("modem driver", ())), ""), edges)
+        self.assertFalse(any(("main", ()) in b for b in boxes))  # SWB: no main, nor its block left empty
 
     def test_layering_is_a_flowchart(self):
         text = mermaid(self.files["layering-diagram"])
@@ -202,7 +204,7 @@ class Render(unittest.TestCase):
         m["subsystems"].append({"id": "cnt", "name": "counters", "class": "shared_1", "badge": "C", "description": "counts"})
         m["components"].append({"id": "counters", "subsystem": "cnt", "layer": "app", "description": "counts"})
         for c in m["components"]:
-            if c["id"] in ("flash", "main"):
+            if c["id"] in ("flash", "menu"):
                 c.setdefault("depends_on", []).append("counters")
         text = mermaid(gd.render(WORLD, m, "x")["software-block-diagram"])
         c = "<span style='color:#d29922'>Ⓒ</span>"

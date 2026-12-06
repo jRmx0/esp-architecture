@@ -10,13 +10,13 @@ You write the architecture before the code. The code starts from an empty tree. 
 
 The architecture works like a test in test-driven development. `check_architecture.py` reports a component without code as `missing`. A missing component is the red test: it shows the work that is left, and it does not fail CI. If a component has code that obeys the manifest, it is green.
 
-A violation fails CI. The violations are `include`, `requires`, `shared`, `unowned` and `ambiguous` ([Home](Home.md) §5).
+A violation fails CI. The violations are `include`, `requires`, `folder`, `unowned`, `api`, `init`, `undeclared`, `absent`, `unused`, `verb` and `extern` ([Home](Home.md) §5). Missing means no `.c` file yet: the headers come first.
 
 ## The first architecture: orchestrator `init`
 
-If the project has no `.esp-architecture/`, the `orchestrator` skill picks `init`. The developer can also ask for `init`. It runs the skills in order, one worker session per skill: `brief`, the five diagram skills, then `manifest`.
+If the project has no `.esp-architecture/`, the `orchestrator` skill picks `init`. The developer can also ask for `init`. It runs the skills in order, one worker session per skill: `brief`, the five diagram skills, `manifest`, then `interfaces`.
 
-The last step is a PR to `development` with only the architecture. Every component has a `path`, and the PR adds the CI check. The PR has no source code. The checker reports every component as missing, and CI passes.
+The last step is a PR to `development` with only the architecture. Every declared header exists as a file (the `interfaces` skill wrote it), and the PR adds the CI check. The PR has no `.c` file. The checker reports every component as missing, and CI passes. Without the headers it fails with `absent`.
 
 ## Changes to the architecture
 
@@ -30,7 +30,7 @@ A small change touches one or two components and adds no subsystem or layer. It 
 
 1. Run the `brief` skill if a requirement or a hardware fact changes. A new feature starts here, with its requirement in the brief. The code and the documentation of the feature cite the requirement ID.
 2. Run the skills of the affected drafts.
-3. Run the `manifest` skill, with the generated diagrams and the comparison.
+3. Run the `manifest` skill, with the generated diagrams and the comparison, and the `interfaces` skill when a header changes.
 4. If the change is a decision, write a DEC record.
 5. Commit the architecture.
 6. Commit the code, in the same PR.

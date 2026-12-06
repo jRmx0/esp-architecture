@@ -318,6 +318,18 @@ class Interfaces(unittest.TestCase):
                                                  'extern int flash_count;\nextern const int flash_max;\n#ifdef __cplusplus\nextern "C" {\n#endif\n')
             self.assertEqual(list(p.violations()), ["extern flash.h flash_count"])
 
+    def test_the_close_header_holds_only_the_close_function(self):
+        flash_c = dict(IFACE["components"][1], interfaces=[*IFACE["components"][1]["interfaces"], {"header": "flash_close.h"}])
+        cache = dict(IFACE["components"][2], uses=["flash.h", "flash_close.h"])
+        m = dict(IFACE, components=[IFACE["components"][0], flash_c, cache])
+        files = {**IFACE_FILES, f"{FLASH}/include/flash_close.h": "void flash_close(void);\n",
+                 f"{CACHE}/cache.c": IFACE_FILES[f"{CACHE}/cache.c"] + "void r(void) { flash_close(); }\n"}
+        with Project(m, files) as p:
+            self.assertEqual(p.violations(), {})  # flash_close, not flash_close_close
+            p.write(f"{FLASH}/include/flash_close.h", "void flash_close(void);\nint flash_close_close(void);\nint flash_reset(void);\n")
+            p.write(f"{CACHE}/cache.c", files[f"{CACHE}/cache.c"] + "void s(void) { flash_close_close(); flash_reset(); }\n")
+            self.assertEqual(list(p.violations()), ["verb flash_close.h flash_close_close", "verb flash_close.h flash_reset"])
+
     def test_extern_variables_by_regex(self):
         text = 'extern "C" {\nextern int a;\nextern const char *b;\nextern const char c[];\nextern char d[4];\nint f(void);\nextern int g(void);\n}\n'
         self.assertEqual(ca.extern_variables(text), ["a", "b", "d"])

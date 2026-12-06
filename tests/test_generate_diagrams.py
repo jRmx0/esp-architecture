@@ -114,8 +114,8 @@ class Render(unittest.TestCase):
 
     def test_one_file_per_diagram_skill(self):
         self.assertEqual(tuple(self.files), gd.DIAGRAMS)
-        for d in gd.DIAGRAMS:
-            self.assertTrue((ROOT / "plugin" / "skills" / d / "classes.yaml").is_file(), d)
+        for d in gd.DIAGRAMS:  # the interface diagram has no skill yet: its classes are in the generator
+            self.assertTrue((ROOT / "plugin" / "skills" / d / "classes.yaml").is_file() or d == "interface-diagram", d)
 
     def test_styles_only_from_classes(self):
         for d, text in self.files.items():
@@ -193,6 +193,31 @@ class Render(unittest.TestCase):
         self.assertEqual(inner, [])  # SWB-11: lines go to the outer block
         self.assertIn(("---", (cpu, ("controller", ())), (cpu, ("modem driver", ())), ""), edges)
         self.assertFalse(any(("main", ()) in b for b in boxes))  # SWB: no main, nor its block left empty
+
+    def test_interface_diagram_boxes_headers_and_arrows(self):
+        m = copy.deepcopy(FULL)
+        m["components"][1]["interfaces"] = [{"header": "flash.h", "includes": ["flash_info.h"]}, {"header": "flash_info.h"}]
+        m["components"][3]["uses"] = ["flash.h"]
+        text = mermaid(gd.render(WORLD, m, "x")["interface-diagram"])
+        self.assertTrue(text.startswith("flowchart LR"))
+        self.assertIn('subgraph e_display["display (feature)"]', text)
+        self.assertIn('subgraph e_storage["storage (core)"]', text)
+        self.assertIn('    h_storage["storage.h"]', text)  # the api header sits in its group, beside the components
+        self.assertIn('    subgraph n_flash["flash"]\n      h_flash["flash.h"]\n      h_flash_info["flash_info.h"]\n    end', text)
+        self.assertIn('    n_menu["menu"]', text)  # a component without interface headers is a plain box
+        self.assertIn('  n_main["main"]', text)  # main is outside every group
+        self.assertIn("n_ui --> h_storage", text)
+        self.assertIn("n_main --> h_display", text)
+        self.assertIn("n_menu --> h_flash", text)
+        self.assertIn("h_flash -.-> h_flash_info", text)
+        self.assertIn("class h_display,h_storage api", text)
+
+    def test_interface_diagram_is_compared_like_the_others(self):
+        made = mermaid(self.files["interface-diagram"])
+        boxes, edges = cd.parse(made)
+        self.assertIn((("display (feature)", ()), ("display.h", ())), boxes)
+        self.assertIn(("-->", (("main", ()),), (("storage (core)", ()), ("storage.h", ())), ""), edges)
+        self.assertEqual(cd.compare(cd.parse(made), cd.parse(made)), [])
 
     def test_layering_is_a_flowchart(self):
         text = mermaid(self.files["layering-diagram"])

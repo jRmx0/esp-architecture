@@ -4,7 +4,7 @@ usage: python generate_diagrams.py [--project DIR] [--world FILE] [--manifest DI
 
 Reads <project>/.esp-architecture/brief/world.yaml and the manifest folder .esp-architecture/manifest/ and writes
 <out>/<diagram>.md (default <project>/.esp-architecture/diagrams/), one file per diagram skill: context-diagram,
-hardware-block-diagram, software-block-diagram, organigram, layering-diagram. Each is compared with the
+hardware-block-diagram, software-block-diagram, organigram, layering-diagram, interface-diagram. Each is compared with the
 hand-drawn draft of the same name by compare_diagrams.py. Styles come only from each skill's classes.yaml.
 --check   exit 1 when a file is missing or differs from what the inputs generate (stale diagrams)
 """
@@ -19,10 +19,17 @@ import yaml
 TOOLS = pathlib.Path(__file__).resolve().parent
 SKILLS = TOOLS.parent / "skills"
 sys.path.insert(0, str(TOOLS))
-from validate_manifest import (chain, direct_deps, effective_deps, layer_box, layer_lines, load, load_world,  # noqa: E402
-                               shown, validate)
+from validate_manifest import (chain, direct_deps, effective_deps, entries, header_table, layer_box,  # noqa: E402
+                               layer_lines, load, load_world, shown, validate)
 
-DIAGRAMS = ("context-diagram", "hardware-block-diagram", "software-block-diagram", "organigram", "layering-diagram")
+DIAGRAMS = ("context-diagram", "hardware-block-diagram", "software-block-diagram", "organigram", "layering-diagram",
+            "interface-diagram")
+# The interface diagram has no hand-drawing skill yet, so its classes live here (name -> classDef style).
+INTERFACE_CLASSES = {
+    "entry": {"style": "fill:none,stroke:#888,stroke-dasharray:3 3", "use": "A feature's or core group's subgraph."},
+    "api": {"style": "stroke:#58a6ff,stroke-width:2px", "use": "An api header, on the edge of its feature or core group."},
+    "main": {"style": "stroke-width:3px", "use": "The component main."},
+}
 SEPARATE_PINS = {"gpio", "adc", "pwm"}  # each device uses its own pins or channels: no contention
 
 
@@ -41,6 +48,8 @@ def box(title, lines=()):
 
 
 def classes(diagram):
+    if diagram == "interface-diagram":
+        return INTERFACE_CLASSES
     return yaml.safe_load((SKILLS / diagram / "classes.yaml").read_text(encoding="utf-8"))
 
 
@@ -327,9 +336,51 @@ def layering(w, m):
     return fence(out + styled("layering-diagram", cls)) + "\n\n| Layer | Holds |\n|---|---|\n" + table
 
 
+def interfaces(m):
+    """One box per feature and core group (a subgraph) holding its api headers and, as boxes, its components; a
+    component with interface headers is a box that holds them. A solid arrow goes from each component (and main,
+    outside every group) to each header it uses, a dashed arrow from a header to each header it includes. Across
+    groups the arrows reach only api headers: the checker fails any other. Headers with no declaration are not drawn."""
+    table = header_table(m)
+    hid = lambda h: "h_" + h[:-2]
+    out, cls = ["flowchart LR"], {"entry": [], "api": [], "main": []}
+    comps = [c for c in m["components"] if c.get("feature") is not None or c["id"] == "main"]
+
+    def component(c, indent):
+        heads = c.get("interfaces", [])
+        if not heads:
+            return [f"{indent}{node(c['id'])}[{label(shown(c['id']))}]"]
+        return ([f"{indent}subgraph {node(c['id'])}[{label(shown(c['id']))}]"]
+                + [f"{indent}  {hid(i['header'])}[{label(i['header'])}]" for i in heads] + [f"{indent}end"])
+
+    for kind, e in entries(m):
+        sid = f"e_{e['id']}"
+        out.append(f"  subgraph {sid}[{label(shown(e['id']) + f' ({kind})')}]")
+        cls["entry"].append(sid)
+        for a in e.get("api", []):
+            out.append(f"    {hid(a['header'])}[{label(a['header'])}]")
+            cls["api"].append(hid(a["header"]))
+        for c in comps:
+            if c.get("feature") == e["id"]:
+                out += component(c, "    ")
+        out.append("  end")
+    for c in comps:
+        if c["id"] == "main":
+            out += component(c, "  ")
+            cls["main"].append(node("main"))
+    arrows, includes = [], []
+    for c in comps:
+        arrows += [f"  {node(c['id'])} --> {hid(h)}" for h in c.get("uses", []) if h in table]
+        includes += [(i["header"], inc) for i in c.get("interfaces", []) for inc in i.get("includes", [])]
+    for _, e in entries(m):
+        includes += [(a["header"], inc) for a in e.get("api", []) for inc in a.get("includes", [])]
+    arrows += [f"  {hid(a)} -.-> {hid(b)}" for a, b in dict.fromkeys(includes) if a in table and b in table]
+    return fence(out + arrows + styled("interface-diagram", cls))
+
+
 TITLES = {"context-diagram": "Context diagram", "hardware-block-diagram": "Hardware block diagram",
           "software-block-diagram": "Software block diagram", "organigram": "Organigram",
-          "layering-diagram": "Layering diagram"}
+          "layering-diagram": "Layering diagram", "interface-diagram": "Interface diagram"}
 
 
 def render(w, m, src):
@@ -343,6 +394,9 @@ def render(w, m, src):
         "organigram": ("Who directs whom, from the top down (the headers each component uses)."
                        + (f" Shared, more than one boss: {', '.join(shared)}." if shared else ""), org + tasks(m)),
         "layering-diagram": ("Layers from the top; each box joined to what it uses below.", layering(w, m)),
+        "interface-diagram": ("Each feature and core group with its api headers and its components; an arrow from a user "
+                              "to the header it uses, a dashed arrow from a header to the headers it includes.",
+                              interfaces(m)),
     }
     head = f"Generated from {src} by generate_diagrams.py; do not edit. Compare with the hand-drawn draft: compare_diagrams.py."
     return {d: f"# {TITLES[d]}\n\n{head}\n\n{text}\n\n{body}\n" for d, (text, body) in bodies.items()}

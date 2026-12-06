@@ -100,7 +100,7 @@ The interfaces are the real header files, written before the code by the `interf
 - A header is named `<id>.h` or `<id>_<role>.h` (an api header: `<entry>.h` or `<entry>_<role>.h`), unique in the project; a function is `<header without .h>_<verb>`.
 - Full use: a user calls every function its headers declare, including those of the headers they include. A header nobody uses fails, so does a declared header with no file (`absent`) and a header in an `include/` folder that is not declared (`undeclared`).
 - Every api header has `<header>_init`, safe to call twice.
-- On the layer marked `drivers: true`, a component's interface has only `open`, `close`, `read`, `write` and `ioctl_<action>` functions. `close` is in its own header `<id>_close.h`, included only by the component that recovers it; recovery is close then open.
+- On the layer marked `drivers: true`, a component's interface has only `open`, `close`, `read`, `write` and `ioctl_<action>` functions. `close` is in its own header `<id>_close.h`, which holds only `<id>_close` and is included only by the component that recovers it; recovery is close then open.
 - A public header declares no non-const `extern` variable.
 
 ## 5. The checker
@@ -124,7 +124,7 @@ The checker reads the manifest folder `.esp-architecture/manifest/` and validate
 | `undeclared H` | Header H is in the `include/` folder of a component or an api, and the manifest does not declare it (`interfaces` or `api`). |
 | `absent H` | The manifest declares header H (component interface or api), and no file of that name exists in the component's or the api's folder. Headers come before code, so the header must exist even when no `.c` file does. |
 | `unused A -> f` | A lists a header in `uses`, but its `.c` files never name function f, which that header or a header it includes declares (full use). Comments do not count. |
-| `verb H f` | Function f of header H does not start with `<H without .h>_`; on the component interface of a component in the layer marked `drivers: true` it must also be `open`, `close`, `read`, `write` or `ioctl_<action>` after the prefix. Api headers are not bound to the verbs. |
+| `verb H f` | Function f of header H does not start with `<H without .h>_`; on the component interface of a component in the layer marked `drivers: true` it must also be `open`, `close`, `read`, `write` or `ioctl_<action>` after the prefix; the header `<id>_close.h` of such a component holds only `<id>_close`. Api headers are not bound to the verbs. |
 | `extern H v` | Header H declares the non-const `extern` variable v. |
 | `missing C` | Component C has no `.c` file in its folder yet. Not a violation. |
 

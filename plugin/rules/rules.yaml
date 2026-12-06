@@ -62,7 +62,7 @@ rules:
 
   - id: RULE-012
     area: hardware
-    rule: "A driver adapts its hardware to a small, uniform interface, and higher components use only that interface. On the component interface of a drivers-layer component, a function is <header>_open, <header>_close, <header>_read, <header>_write or <header>_ioctl_<action> (one typed function per action). Open is safe to call twice, close brings the hardware to its safe state, and recovery is close then open."
+    rule: "A driver adapts its hardware to a small, uniform interface, and higher components use only that interface. On the component interface of a drivers-layer component, a function is <header>_open, <header>_close, <header>_read, <header>_write or <header>_ioctl_<action> (one typed function per action). Open is safe to call twice, close brings the hardware to its safe state, and recovery is close then open. Close is in its own header <id>_close.h, which holds only <id>_close."
     rationale: "A driver is an adapter. With a stable interface the hardware, or the whole platform, can change below it while the code above stays the same. Stacked adapters cost a little memory and time; that is usually worth it."
     checked_by: [check_architecture, review]
 

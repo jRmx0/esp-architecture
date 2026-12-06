@@ -23,7 +23,8 @@ Violations:
   unused A -> f      A lists header H in `uses` but its .c files never name function f, which H or a header H
                      includes declares
   verb H f           function f of header H lacks the prefix <H without .h>_; on the component interface of a
-                     component in the layer marked `drivers: true` it must also be <prefix>_open, _close, _read, _write or _ioctl_<action>
+                     component in the layer marked `drivers: true` it must also be <prefix>_open, _close, _read, _write or _ioctl_<action>;
+                     the header <id>_close.h holds only the function <id>_close
   extern H v         header H declares the non-const extern variable v
 Not a violation:
   missing C          component C has no .c file in its folder yet (headers come first)
@@ -297,8 +298,12 @@ def find_violations(root, manifest):
         text = files[h].read_text(encoding="utf-8", errors="replace")
         prefix = h[:-2] + "_"
         driver = not table[h]["api"] and owner is not None and owner["layer"] in driver_layers
+        close_header = driver and h == f"{owner['id']}_close.h"  # the one function allowed there is <id>_close
         for fn in dict.fromkeys(prototypes(text)):
-            if not fn.startswith(prefix):
+            if close_header:
+                if fn != f"{owner['id']}_close":
+                    found[f"verb {h} {fn}"] = f"{h} holds only {owner['id']}_close"
+            elif not fn.startswith(prefix):
                 found[f"verb {h} {fn}"] = f"a function of {h} starts with {prefix}"
             elif driver and not DRIVER_VERB.fullmatch(fn[len(prefix):]):
                 found[f"verb {h} {fn}"] = f"a driver interface has only {prefix}open, close, read, write and ioctl_<action>"

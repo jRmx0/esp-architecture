@@ -21,7 +21,7 @@ TOOLS = pathlib.Path(__file__).resolve().parent
 SKILLS = TOOLS.parent / "skills"
 sys.path.insert(0, str(TOOLS))
 from check_architecture import include_edges, owned_files  # noqa: E402
-from validate_manifest import chain, effective_deps, load_world, schema_errors, validate  # noqa: E402
+from validate_manifest import chain, effective_deps, layer_box, layer_lines, load_world, schema_errors, validate  # noqa: E402
 
 DIAGRAMS = ("context-diagram", "hardware-block-diagram", "software-block-diagram", "organigram", "layering-diagram")
 SEPARATE_PINS = {"gpio", "adc", "pwm"}  # each device uses its own pins or channels: no contention
@@ -299,29 +299,33 @@ def tasks(m):
 
 
 def layering(w, m):
-    """One subgraph per layer, from the top; the communication boxes the components use sit in the bottom
-    layer. A line joins a component to each one it uses; a component with more than one user is large."""
+    """One subgraph per layer, from the top, under its name; the communication boxes the components use sit in
+    the bottom layer. A subsystem with a `layer` is one box there, its members' lines lifted to it. A line joins
+    a box to each one it uses; a box with more than one user is large. The component `main` is left out."""
+    m = dict(m, components=[dict(c, depends_on=[d for d in c.get("depends_on", []) if d != "main"])
+                            for c in m["components"] if c["id"] != "main"])
     hw = w.get("hardware", {})
     buses = {b["id"]: b for b in hw.get("buses", [])}
     dev_buses = {d["id"]: bus_ids(d) for d in hw.get("devices", [])}
-    used = {c["id"]: list(dict.fromkeys(b for h in c.get("hardware", []) for b in dev_buses.get(h, [h])))
-            for c in m["components"]}
-    bottom = list(dict.fromkeys(b for bs in used.values() for b in bs))
+    box = layer_box(m)
+    names = {s["id"]: s.get("name", s["id"]) for s in m["subsystems"]}
+    names.update({c["id"]: c.get("name", c["id"]) for c in m["components"]})
+    lines = layer_lines(m) + list(dict.fromkeys((box[c["id"]][0], b) for c in m["components"]
+                                                for h in c.get("hardware", []) for b in dev_buses.get(h, [h])))
+    bottom = list(dict.fromkeys(b for _, b in lines if b in buses))
     out, cls, users = ["flowchart TD"], {"layer": [], "bus": [node(b) for b in bottom]}, {}
-    eff = effective_deps(m)
     layers = m["layers"]
     for n, l in enumerate(layers):
-        out.append(f"  subgraph {node(l['id'])}[{label(l['id'])}]")
-        out += [f"    {node(c['id'])}[{label(c.get('name', c['id']))}]" for c in m["components"] if c["layer"] == l["id"]]
+        out.append(f"  subgraph {node(l['id'])}[{label(l.get('name', l['id']))}]")
+        out += [f"    {node(b)}[{label(names[b])}]" for b in dict.fromkeys(b for b, bl in box.values() if bl == l["id"])]
         if n == len(layers) - 1:
             out += [f"    {node(b)}[{label(tag(buses[b]))}]" for b in bottom]
         out.append("  end")
         cls["layer"].append(node(l["id"]))
     out += [f"  {node(a['id'])} ~~~ {node(b['id'])}" for a, b in zip(layers, layers[1:])]
-    for c in m["components"]:
-        for d in eff[c["id"]] + used[c["id"]]:
-            out.append(f"  {node(c['id'])} --- {node(d)}")
-            users.setdefault(d, []).append(c["id"])
+    for a, d in lines:
+        out.append(f"  {node(a)} --- {node(d)}")
+        users.setdefault(d, []).append(a)
     cls["large"] = [node(d) for d, u in users.items() if len(u) > 1 and d not in buses]
     table = "\n".join(f"| `{l['id']}` | {l['description']} |" for l in layers)
     return fence(out + styled("layering-diagram", cls)) + "\n\n| Layer | Holds |\n|---|---|\n" + table

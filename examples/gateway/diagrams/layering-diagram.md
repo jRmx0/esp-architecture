@@ -70,9 +70,9 @@ flowchart TD
   n_gwstate --- n_settings
   n_metrics --- n_mqtt_link
   n_devcert --- n_settings
-  n_devcert --- n_uart0_console
   n_cell --- n_board
   n_cell --- n_gw_link
+  n_devcert --- n_uart0_console
   n_cell --- n_uart_modem
   n_cell --- n_gpio_board
   n_bl_uart --- n_uart2_board

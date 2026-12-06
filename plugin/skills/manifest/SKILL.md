@@ -29,7 +29,8 @@ Turns the hand-drawn diagrams into architecture as code. The drafts in `.esp-arc
 | an arrow to an owner box | `depends_on` names the subsystem; its components may all be called |
 | an arrow from an owner box | the subsystem's own `depends_on`; every component inside it may call the target |
 | an arrow to a communication box | the component's `hardware` lists that bus |
-| Layering diagram: a layer | a `layer`, ordered from the top; each component's `layer` |
+| Layering diagram: a layer | a `layer`, ordered from the top, with `name` (its label); each component's `layer` |
+| a block drawn as one box | its subsystem's `layer`; the box has the subsystem's `name`, and its components' lines go to it (`main` is never drawn) |
 | Tasks and interrupts named in the drafts | `tasks`, `isrs` |
 
 Every subsystem, layer and component cites the design decisions behind it (`decisions: [DEC-nnn]`), each a record in `design-decisions/DEC-nnn-slug.md` that cites the requirements it serves. Write a record for each real choice the drafts made; ask the developer for the alternatives when the drafts do not show them.

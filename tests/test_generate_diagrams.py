@@ -190,7 +190,24 @@ class Render(unittest.TestCase):
         self.assertIn('subgraph n_drivers["drivers"]', text)
         self.assertIn('    n_spi2["SPI2"]', text)  # communication boxes in the bottom layer
         self.assertIn("n_flash --- n_spi2", text)
-        self.assertIn("class n_flash large", text)
+        self.assertNotIn("n_main", text)  # no main, so flash has one user and is not large
+        self.assertNotIn("large", text)
+
+    def test_layering_draws_a_subsystem_with_a_layer_as_one_box(self):
+        m = copy.deepcopy(NESTED)
+        m["layers"][0]["name"] = "product functions"
+        m["subsystems"][2]["layer"] = "app"  # modem bridge
+        m["subsystems"][3]["layer"] = "drivers"  # modem driver
+        m["components"][2]["depends_on"] = ["toa"]  # a line inside the bridge: dropped
+        text = gd.layering({}, m)
+        self.assertIn('subgraph n_app["product functions"]', text)
+        self.assertIn('n_brg["modem bridge"]', text)
+        self.assertIn('n_mdrv["modem driver"]', text)
+        for gone in ("n_main", "n_tom", "n_toa", "n_mdl", "n_mop", "n_brg --- n_brg"):
+            self.assertNotIn(gone, text)
+        self.assertEqual(text.count("n_mctr --- n_mdrv"), 1)  # mdl and mop lifted to one line
+        self.assertIn("n_brg --- n_mdrv", text)
+        self.assertIn("class n_mdrv large", text)  # two users after lifting
 
     def test_unknown_class_refused(self):
         m = copy.deepcopy(FULL)

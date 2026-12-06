@@ -86,6 +86,18 @@ class Nesting(unittest.TestCase):
               e=lambda d: d["components"][0].update(subsystem="top"))
         self.assertEqual(vm.effective_deps(split(d)[0])["ui"], ["flash_drv"])
 
+    def test_subsystem_layer_must_be_declared(self):
+        errors = validate(m(a=nested, b=lambda d: d["subsystems"][1].update(layer="ghost")))
+        self.assertIn("subsystem store: layer ghost is not declared", errors)
+
+    def test_subsystem_box_obeys_the_layer_order(self):
+        d = m(a=nested, b=lambda d: d["subsystems"][1].update(layer="drivers"))
+        self.assertEqual(validate(d), [])
+        self.assertEqual(vm.layer_lines(split(d)[0]), [("ui", "store")])
+        errors = validate(m(a=nested, b=lambda d: d["subsystems"][1].update(layer="app"),
+                            c=lambda d: d.update(allow_sideways=False)))
+        self.assertIn("box ui uses store in the layering diagram: same layer, allow_sideways is false", errors)
+
     def test_undeclared_parent(self):
         errors = validate(m(a=nested, b=lambda d: d["subsystems"][1].update(parent="ghost")))
         self.assertIn("subsystem store: parent ghost is not declared", errors)

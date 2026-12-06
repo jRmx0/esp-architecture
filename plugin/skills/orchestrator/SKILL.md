@@ -1,6 +1,6 @@
 ---
 name: orchestrator
-description: Guide an ESP-IDF project's architecture with the esp-architecture skills (brief, the five diagram skills, manifest) in one of two modes. Mode init builds the first architecture, with one worker session per skill. Mode modify makes a big change to an existing architecture in this session. Use when the developer wants to run the whole esp-architecture flow or asks what the next step is. Also use for a big architecture change, such as a new subsystem or layer, or more than two components.
+description: Guide an ESP-IDF project's architecture with the esp-architecture skills (brief, the five diagram skills, manifest, interfaces) in one of two modes. Mode init builds the first architecture, with one worker session per skill. Mode modify makes a big change to an existing architecture in this session. Use when the developer wants to run the whole esp-architecture flow or asks what the next step is. Also use for a big architecture change, such as a new subsystem or layer, or more than two components.
 ---
 
 # Orchestrator
@@ -35,6 +35,7 @@ Before you start, tell the developer which mode you picked and why. A small chan
 | 5 | `organigram` | `draft/organigram.md` written, the developer approved |
 | 6 | `layering-diagram` | `draft/layering-diagram.md` written, the developer approved |
 | 7 | `manifest` | the four checks in the manifest skill's step 3 pass (`compare_diagrams.py --project .` reports no difference), the developer approved |
+| 8 | `interfaces` | every declared header exists, and `python <plugin>/tools/check_architecture.py --project .` exits 0 with only missing components, the developer approved |
 
 Before any step after the brief, read `.esp-architecture/brief/open-questions.md`. If it has a question, the next step is `brief`, to answer it. If a question's `Blocks` names an earlier drawing, that drawing's skill runs again after the brief.
 
@@ -66,13 +67,13 @@ When a worker ends, or the developer comes back:
 
 ### The last step
 
-After step 7 passes with no open questions, run `python <plugin>/tools/check_architecture.py --project .`. It reports every component as missing and exits 0. Offer a PR to `development` with only the architecture: `.esp-architecture/`, with a `path` for every component, and the CI check. The PR has no source code.
+After step 8 passes with no open questions, run `python <plugin>/tools/check_architecture.py --project .`. It reports every component as missing and exits 0, because every declared header exists and no `.c` file does. Before step 8 it fails with an `absent` finding for each header still to write. Offer a PR to `development` with the architecture and the headers: `.esp-architecture/`, the header files in the api and component folders, and the CI check. The PR has no `.c` file.
 
 ## `modify`
 
 1. Ask the developer what changes.
 2. Find the skills that the change touches: the affected drafts and always `manifest`. Add `brief` for a changed requirement or hardware fact.
-3. Run them in this session, one after another, in the order of the table. Follow each skill's own rules.
+3. Run them in this session, one after another, in the order of the table. Follow each skill's own rules. Run `interfaces` after `manifest` when a header is added, moved or removed.
 4. Run all checks: `validate_brief.py`, the four checks of the manifest skill, and `check_architecture.py --project .`.
 5. If the change is a decision, make sure that a DEC record in `design-decisions/` describes it.
 6. If the developer asks for a commit, commit the architecture in one commit.

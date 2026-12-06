@@ -121,7 +121,7 @@ Every subsystem, layer and component in the manifest exists because of a decisio
 
 **Requirements are the source of truth.** Code, documentation, issues and decision records reference requirement IDs; a requirement never points at them. A new feature starts with its requirement, and its issue, code and documentation cite the ID. A requirement may name an outside specification it relies on (an interface contract, a standard) the way it would name a standard, but not the project's own code or pages.
 
-**Requirements change with the project.** They may be reworded, merged, split, moved, renumbered or removed as development teaches more. Before adding a requirement, review the existing ones: update one that already covers the need instead of adding a near-duplicate. When an ID changes or disappears, update everything that cites it in the same change; `check_records.py` reports records and manifest entries that cite an ID no longer in `requirements.md`.
+**Requirements change with the project.** They may be reworded, merged, split, moved, renumbered or removed as development teaches more. Before adding a requirement, review the existing ones: update one that already covers the need instead of adding a near-duplicate. When an ID changes or disappears, update everything that cites it in the same change; `check_records.py` reports records, manifest entries, code and documentation that cite an ID no longer in `requirements.md`.
 
 
 | File | Format |
@@ -144,6 +144,7 @@ Exit 0 when the records back the manifest, 1 with one error per line. It refuses
 - a record that misses a section, cites no requirement in its Requirements section, or cites one that does not exist;
 - a requirement that no record's Requirements section cites, so nothing in the design serves it;
 - a rule ID in a Rules section that is not in the catalog;
+- a requirement ID cited in a `.c`, `.h`, `.cpp`, `.hpp` or `.md` file of the project that is not in `requirements.md`, with the file and the line. The check skips `build/`, `managed_components/` and every folder whose name starts with a dot (`.git/`, `.pio/`, `.esp-architecture/`, the plugin checkout of the CI workflow). Issues are outside the repo and are not checked;
 - a record whose file name is not `DEC-nnn-slug.md` or whose first heading does not match it, and an ID used twice.
 
 The gateway example has no records: it is not a reviewed design, and the pilot (rmx-lt/rmx-mower-gateway#120) writes the first real ones.

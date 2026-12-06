@@ -2,7 +2,7 @@
 
 usage: python check_records.py [--project DIR]
 
-Reads <project>/.esp-architecture/manifest/architecture.yaml, .esp-architecture/brief/requirements.md and .esp-architecture/design-decisions/DEC-nnn-*.md.
+Reads the manifest folder <project>/.esp-architecture/manifest/, .esp-architecture/brief/requirements.md and .esp-architecture/design-decisions/DEC-nnn-*.md.
 Exit 0 when every component, layer and subsystem cites a decision, every cited ID exists,
 and every decision cites a requirement; 1 with one error per line otherwise; 2 on bad usage.
 Requirement IDs cited in the project's C/C++ sources and Markdown files must exist too.
@@ -21,7 +21,7 @@ import sys
 import yaml
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from validate_manifest import load_world, validate  # noqa: E402
+from validate_manifest import load, load_world, validate  # noqa: E402
 
 REQ_ID = r"(?:NF|F)-REQ-[0-9]{3}"
 REQ = re.compile(rf"\b{REQ_ID}\b")
@@ -120,13 +120,9 @@ def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--project", default=".")
     root = pathlib.Path(ap.parse_args(argv[1:]).project).resolve()
-    path = root / ".esp-architecture" / "manifest" / "architecture.yaml"
-    try:
-        manifest = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    except (OSError, yaml.YAMLError) as e:
-        print(f"{path}: {e}")
-        return 1
-    errors = validate(manifest, load_world(root / ".esp-architecture" / "brief" / "world.yaml"))
+    path = root / ".esp-architecture" / "manifest"
+    manifest, errors = load(path)
+    errors = errors or validate(manifest, load_world(root / ".esp-architecture" / "brief" / "world.yaml"))
     if errors:
         for e in errors:
             print(f"{path}: {e}")

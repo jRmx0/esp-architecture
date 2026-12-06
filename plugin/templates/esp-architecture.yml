@@ -29,7 +29,7 @@ jobs:
       - name: Brief
         run: python "$TOOLS/validate_brief.py" --project .
       - name: Manifest
-        run: python "$TOOLS/validate_manifest.py" .esp-architecture/manifest/architecture.yaml
+        run: python "$TOOLS/validate_manifest.py" .esp-architecture/manifest
       - name: Requirements and decision records
         run: python "$TOOLS/check_records.py" --project .
       - name: Generated diagrams up to date

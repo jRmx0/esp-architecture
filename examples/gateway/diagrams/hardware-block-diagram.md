@@ -1,6 +1,6 @@
 # Hardware block diagram
 
-Generated from world.yaml and architecture.yaml by generate_diagrams.py; do not edit. Compare with the hand-drawn draft: compare_diagrams.py.
+Generated from examples/gateway/world.yaml and examples/gateway/manifest by generate_diagrams.py; do not edit. Compare with the hand-drawn draft: compare_diagrams.py.
 
 The processor and the devices it talks to directly, one line per bus or radio.
 

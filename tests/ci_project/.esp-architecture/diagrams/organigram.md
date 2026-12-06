@@ -1,14 +1,14 @@
 # Organigram
 
-Generated from .esp-architecture/brief/world.yaml and .esp-architecture/manifest/architecture.yaml by generate_diagrams.py; do not edit. Compare with the hand-drawn draft: compare_diagrams.py.
+Generated from .esp-architecture/brief/world.yaml and .esp-architecture/manifest by generate_diagrams.py; do not edit. Compare with the hand-drawn draft: compare_diagrams.py.
 
-Who directs whom, from the top down (`depends_on`).
+Who directs whom, from the top down (the headers each component uses).
 
 ```mermaid
 flowchart TD
   subgraph n_core["core"]
-    n_ui["ui"]
     n_keys["keys"]
+    n_ui["ui"]
   end
   classDef owner fill:#8884,stroke:#aaa,stroke-width:2px
   class n_core owner

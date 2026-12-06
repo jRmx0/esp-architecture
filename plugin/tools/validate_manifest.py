@@ -1,18 +1,20 @@
-"""Validate an .esp-architecture/manifest/architecture.yaml: JSON Schema first, then cross-references and layer rules.
+"""Validate an .esp-architecture/manifest/ folder: JSON Schema per file first, then cross-references, headers and layer rules.
 
-usage: python validate_manifest.py <architecture.yaml> [--world <world.yaml>]
-The brief's world.yaml (default: ../brief/world.yaml next to the manifest's folder) holds the hardware the
-manifest refers to. Exit 0 when valid, 1 with one error per line otherwise.
+usage: python validate_manifest.py <manifest folder> [--world <world.yaml>]
+The folder holds layers.yaml, subsystems.yaml, aspects.yaml, concurrency.yaml and components/<id>.yaml
+(see load_manifest.py). The brief's world.yaml (default: ../brief/world.yaml next to the manifest's folder)
+holds the hardware the manifest refers to. Exit 0 when valid, 1 with one error per line otherwise.
 """
-import json
 import pathlib
+import re
 import sys
 
-import jsonschema
 import yaml
 
 PLUGIN = pathlib.Path(__file__).resolve().parent.parent
-SCHEMA = PLUGIN / "schema" / "architecture.schema.json"
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from load_manifest import load, schema_errors  # noqa: E402,F401  (re-exported for the other tools)
+
 BLOCK_CLASSES = PLUGIN / "skills" / "software-block-diagram" / "classes.yaml"
 
 
@@ -20,14 +22,6 @@ def load_world(path):
     """The brief's world.yaml, or {} when the project has none yet."""
     path = pathlib.Path(path)
     return (yaml.safe_load(path.read_text(encoding="utf-8")) or {}) if path.is_file() else {}
-
-
-def schema_errors(manifest):
-    schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
-    return [
-        f"{'/'.join(map(str, e.absolute_path)) or '(root)'}: {e.message}"
-        for e in jsonschema.Draft202012Validator(schema).iter_errors(manifest)
-    ]
 
 
 def chain(manifest, sid):
@@ -44,17 +38,34 @@ def members(manifest, sid):
     return [c["id"] for c in manifest["components"] if sid in chain(manifest, c["subsystem"])]
 
 
-def effective_deps(manifest):
-    """{component: components it may call}: its depends_on and its owners', a subsystem id expanded to its members."""
-    comps = {c["id"] for c in manifest["components"]}
-    subs = {s["id"]: s for s in manifest["subsystems"]}
+def shown(i):
+    """An id as diagrams show it: its words with spaces."""
+    return i.replace("_", " ")
+
+
+def header_owner(manifest):
+    """{header: the component that declares it}; the first declaration wins (a duplicate is reported by validate)."""
     out = {}
     for c in manifest["components"]:
-        ds = c.get("depends_on", []) + [d for s in chain(manifest, c["subsystem"]) if s in subs
-                                         for d in subs[s].get("depends_on", [])]
-        out[c["id"]] = list(dict.fromkeys(x for d in ds for x in ([d] if d in comps else members(manifest, d))
-                                          if x != c["id"]))
+        for i in c.get("interfaces", []):
+            out.setdefault(i["header"], c["id"])
     return out
+
+
+def owners_of(manifest, headers):
+    """The components that own the headers, in order, once each; unknown headers are skipped."""
+    owner = header_owner(manifest)
+    return list(dict.fromkeys(owner[h] for h in headers if h in owner))
+
+
+def direct_deps(manifest):
+    """{component: components it uses}: the owners of the headers in its `uses`, itself left out."""
+    return {c["id"]: [o for o in owners_of(manifest, c.get("uses", [])) if o != c["id"]] for c in manifest["components"]}
+
+
+def effective_deps(manifest):
+    """{component: components it may call}: the owners of the headers in its own `uses`. Every edge is a component's own."""
+    return direct_deps(manifest)
 
 
 def layer_box(manifest):
@@ -69,7 +80,7 @@ def layer_box(manifest):
 
 
 def layer_lines(manifest):
-    """The layering diagram's lines between boxes, user first: depends_on lifted to the boxes, lines inside a
+    """The layering diagram's lines between boxes, user first: the uses edges lifted to the boxes, lines inside a
     box dropped, each pair once."""
     box, eff = layer_box(manifest), effective_deps(manifest)
     return list(dict.fromkeys((box[c][0], box[d][0]) for c, ds in eff.items() for d in ds if box[c][0] != box[d][0]))
@@ -78,10 +89,13 @@ def layer_lines(manifest):
 def validate(manifest, world=None):
     """Return a list of error strings; empty means valid. world: the brief's world.yaml, for the hardware."""
     errors = schema_errors(manifest)
+    if not manifest.get("components"):
+        errors.append("components: no component file")
     if errors:
         return errors  # cross-reference checks assume the shape is right
 
     world = world or {}
+    owner = header_owner(manifest)
     hw = world.get("hardware", {})
     layers = [l["id"] for l in manifest["layers"]]
     subsystems = [s["id"] for s in manifest["subsystems"]]
@@ -137,11 +151,8 @@ def validate(manifest, world=None):
             errors.append(f"subsystem {s['id']}: parent {p} is not declared")
         elif p is not None and s["id"] in chain(manifest, p):
             errors.append(f"subsystem {s['id']}: parent cycle")
-        for dep in s.get("depends_on", []):
-            if dep == s["id"]:
-                errors.append(f"subsystem {s['id']}: depends on itself")
-            elif dep not in comps and dep not in subsystems:
-                errors.append(f"subsystem {s['id']}: depends on undeclared component or subsystem {dep}")
+
+    errors += header_errors(manifest)
 
     rank = {l: i for i, l in enumerate(layers)}  # 0 = top
     sideways = manifest.get("allow_sideways", True)
@@ -153,11 +164,11 @@ def validate(manifest, world=None):
         for h in c.get("hardware", []):
             if h not in buses and h not in devices:
                 errors.append(f"component {c['id']}: hardware {h} is not a bus or device of the brief")
-        for dep in c.get("depends_on", []):
-            if dep == c["id"]:
-                errors.append(f"component {c['id']}: depends on itself")
-            elif dep not in comps and dep not in subsystems:
-                errors.append(f"component {c['id']}: depends on undeclared component {dep}")
+        for h in c.get("uses", []):
+            if h not in owner:
+                errors.append(f"component {c['id']}: uses unknown header {h}")
+            elif owner[h] == c["id"]:
+                errors.append(f"component {c['id']}: uses its own header {h}")
         for dep in eff[c["id"]]:
             if comps[dep]["layer"] in rank:
                 here, there = rank[c["layer"]], rank[comps[dep]["layer"]]
@@ -179,6 +190,37 @@ def validate(manifest, world=None):
             errors.append(f"box {a} uses {b} in the layering diagram: same layer, allow_sideways is false")
 
     errors += [f"dependency cycle: {' -> '.join(cyc)}" for cyc in _cycles(eff)]
+    return errors
+
+
+def header_errors(manifest):
+    """Header names are unique in the project and fit their component; `includes` stay inside the component;
+    every header has a user: a component that uses it, or a header of the same component that includes it."""
+    errors, seen, declared = [], {}, set()
+    for c in manifest["components"]:
+        cid = c["id"]
+        own = [i["header"] for i in c.get("interfaces", [])]
+        for i in c.get("interfaces", []):
+            h = i["header"]
+            if h in seen:
+                errors.append(f"header {h}: declared twice (components {seen[h]} and {cid})")
+            seen.setdefault(h, cid)
+            if not (h == f"{cid}.h" or re.fullmatch(re.escape(cid) + r"_[a-z0-9]+(_[a-z0-9]+)*\.h", h)):
+                errors.append(f"component {cid}: header {h} must be {cid}.h or {cid}_<role>.h")
+            for inc in i.get("includes", []):
+                if inc == h:
+                    errors.append(f"header {h}: includes itself")
+                elif inc not in own:
+                    other = next((o["id"] for o in manifest["components"] if inc in [x["header"] for x in o.get("interfaces", [])]), None)
+                    errors.append(f"header {h}: includes {inc}, which is "
+                                  + (f"a header of component {other}, not of {cid}" if other else "not a declared header"))
+    for c in manifest["components"]:
+        for i in c.get("interfaces", []):
+            declared.update(i.get("includes", []))
+    users = set(declared)
+    for c in manifest["components"]:
+        users.update(c.get("uses", []))
+    errors += [f"header {h}: declared in {cid} but nothing uses it" for h, cid in seen.items() if h not in users]
     return errors
 
 
@@ -207,14 +249,14 @@ def main(argv):
         print(__doc__.strip(), file=sys.stderr)
         return 2
     path = pathlib.Path(args[0])
-    world_path = pathlib.Path(args[1]) if len(args) == 2 else path.resolve().parent.parent / "brief" / "world.yaml"
+    world_path = pathlib.Path(args[1]) if len(args) == 2 else path.resolve().parent / "brief" / "world.yaml"
     try:
-        manifest = yaml.safe_load(path.read_text(encoding="utf-8"))
         world = load_world(world_path)
     except (OSError, yaml.YAMLError) as e:
-        print(f"{path}: {e}")
+        print(f"{world_path}: {e}")
         return 1
-    errors = validate(manifest if manifest is not None else {}, world)
+    manifest, errors = load(path)
+    errors = errors or validate(manifest, world)
     for e in errors:
         print(f"{path}: {e}")
     return 1 if errors else 0

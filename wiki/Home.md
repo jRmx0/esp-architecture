@@ -14,7 +14,7 @@ The plugin installs in Claude Code. Its skills (§9) take a project from what it
 
 Rules are public, in our own words, each with an ID and a rationale. Where a rule comes from (book, page, context) is kept only in each maintainer's local `sources.local.yaml`, which git ignores, so no copyrighted text or citation is published. Espressif documentation is cited openly. The rules are in `plugin/rules/rules.yaml` (§8). Before a PR that touches them, a maintainer runs `python tools/check_sources.py`: it fails when a rule has no entry (source, location, context) in `sources.local.yaml` or an entry names no rule, and it skips when the file is absent, as in CI.
 
-## 4. The manifest: `.esp-architecture/manifest/architecture.yaml`
+## 4. The manifest: `.esp-architecture/manifest/`
 
 A project keeps its architecture in `.esp-architecture/`, which holds only folders, one per kind of file:
 
@@ -23,31 +23,35 @@ A project keeps its architecture in `.esp-architecture/`, which holds only folde
 | `brief/` | what the project builds: `brief.md`, `world.yaml`, `requirements.md` (§7), `open-questions.md` (§9) | the `brief` skill |
 | `draft/` | hand-written content before it is formalized: the hand-drawn diagrams, `<skill>.md` (§9.2) | the diagram skills |
 | `design-decisions/` | `DEC-nnn-slug.md`, one per design decision (§7) | the diagram and manifest skills |
-| `manifest/` | `architecture.yaml` (this section) | the `manifest` skill |
+| `manifest/` | `layers.yaml`, `subsystems.yaml`, `aspects.yaml`, `concurrency.yaml`, `components/<id>.yaml` (this section) | the `manifest` skill |
 | `diagrams/` | `<diagram>.md`, one per diagram skill (§6) | `generate_diagrams.py` |
 
-One file per project describes the design; what the project builds (system, context, hardware, interfaces) is in the brief's `world.yaml` (§9.1), and the manifest refers to its ids. The validator, the checker and the diagram generator read both. Schema: `plugin/schema/architecture.schema.json` (editors with the YAML language server pick it up from a `# yaml-language-server: $schema=...` first line). Example: `examples/gateway/world.yaml` and `examples/gateway/architecture.yaml`, transcribed from rmx-mower-gateway; not a reviewed design.
+A folder of small files describes the design, one schema per kind of file; what the project builds (system, context, hardware, interfaces) is in the brief's `world.yaml` (§9.1), and the manifest refers to its ids. The validator, the checker and the diagram generator read both. Every file has `version: 1`. `plugin/tools/load_manifest.py` loads the folder and joins the files for the validator, the checker, the diagram generator, the records check and the hooks. Schemas: `plugin/schema/<kind>.schema.json` (editors with the YAML language server pick one up from a `# yaml-language-server: $schema=...` first line). Example: `examples/gateway/world.yaml` and `examples/gateway/manifest/`, transcribed from rmx-mower-gateway; not a reviewed design.
 
-| Section | Holds | Feeds |
+| File | Holds | Feeds |
 |---|---|---|
-| `aspects` | Per device and bus of the brief, the `names` of what the firmware stores, exchanges, switches or senses there, with a `title` when more than one | Software block diagram |
-| `subsystems` | Mandatory, at least one: the blocks of the software block diagram, each an `id`, optional `name` (its label), `class` (from the software block diagram skill's `classes.yaml`) and, for a shared block (`shared_N` class, SWB-15), its `badge` letter, `description` and `decisions` (`DEC-nnn`). A subsystem with several components is a container of them; with one it is one box | Software block diagram |
-| `layers` | Ordered from the top (application) to the bottom (platform), each with `decisions` (`DEC-nnn`) | Layering diagram |
-| `components` | `subsystem` (mandatory, a declared subsystem), optional `name` and `lines` (contents shown as lines in its box), layer, `path` (mandatory: its own ESP-IDF component directory, `main` or `components/<dir>`), `sources` (globs of the files it owns; default all sources under `path`), `depends_on` (other components), `idf_requires` (ESP-IDF or managed components), `hardware` (buses or devices of the brief), `interfaces` (public headers), `requirements` (`F-REQ-nnn` or `NF-REQ-nnn`), `decisions` (`DEC-nnn`) | `depends_on` is the organigram and the lines of the block and layering diagrams |
-| `allow_sideways` | Whether a component may depend on one in its own layer (default true) | Validator |
-| `tasks`, `isrs` | Owner component, priority, stack, source | Task table under the organigram, the checker |
+| `aspects.yaml` | Per device and bus of the brief, the `names` of what the firmware stores, exchanges, switches or senses there, with a `title` when more than one | Software block diagram |
+| `subsystems.yaml` | Mandatory, at least one: the blocks of the software block diagram, each an `id`, `class` (from the software block diagram skill's `classes.yaml`) and, for a shared block (`shared_N` class, SWB-15), its `badge` letter, `description` and `decisions` (`DEC-nnn`). A subsystem with several components is a container of them; with one it is one box | Software block diagram |
+| `layers.yaml` | `layers`, ordered from the top (application) to the bottom (platform), each with `decisions` (`DEC-nnn`); and `allow_sideways` | Layering diagram, validator |
+| `components/<id>.yaml` | One component; the file name is its `id`. `subsystem` (mandatory, a declared subsystem), optional `lines` (contents shown as lines in its box), layer, `path` (mandatory: its own ESP-IDF component directory, `main` or `components/<dir>`), `sources` (globs of the files it owns; default all sources under `path`), `interfaces` (its public headers, each `{header, includes}`; `includes` lists headers of the same component), `uses` (headers of other components it includes), `idf_requires` (ESP-IDF or managed components), `hardware` (buses or devices of the brief), `requirements` (`F-REQ-nnn` or `NF-REQ-nnn`), `decisions` (`DEC-nnn`) | `uses` gives the component's edges: the organigram and the lines of the block and layering diagrams |
+| `concurrency.yaml` | `tasks`, `isrs`: owner component, priority, stack, source (optional file) | Task table under the organigram, the checker |
 
 Validate:
 
 ```
 pip install -r requirements.txt
-python plugin/tools/validate_manifest.py .esp-architecture/manifest/architecture.yaml [--world .esp-architecture/brief/world.yaml]
+python plugin/tools/validate_manifest.py .esp-architecture/manifest [--world .esp-architecture/brief/world.yaml]
 ```
 
-Exit 0 when valid, 1 with one error per line. Besides the schema it checks:
+Exit 0 when valid, 1 with one error per line. Besides each file's schema it checks:
 
+- a component's file name is its `id`; no other file is in the folder
+- every `id` is snake_case (words joined by single underscores); diagrams show it with spaces, and there is no `name` field
+- header names are unique in the project; a component's header is `<id>.h` or `<id>_<role>.h`
+- `includes` name headers of the same component; every `uses` names a declared header, and a component does not use its own
+- every declared header has a user: a `uses`, or an `includes` of another header of the same component
 - every id is unique across subsystems, layers, components and the brief's actors, buses, devices and interfaces; `system` is reserved
-- every reference exists: a component's subsystem, layer, `depends_on`, `hardware` (in the brief); an aspect's device and that device's bus; a subsystem's class; a task's or ISR's component
+- every reference exists: a component's subsystem, layer, `hardware` (in the brief); an aspect's device and that device's bus; a subsystem's class; a task's or ISR's component
 - dependencies go down or sideways, never up; sideways only with `allow_sideways`
 - no dependency cycles
 - every subsystem has at least one component
@@ -62,12 +66,12 @@ python plugin/tools/check_architecture.py --project <project root>
 
 The architecture comes first, like a failing test: the manifest is written before the code. Code that breaks the architecture fails the check. A component without code is missing, which is progress, not a failure. No violation is ever accepted ([Workflow](Workflow.md)).
 
-The checker reads `.esp-architecture/manifest/architecture.yaml` and validates it with the brief's `world.yaml` (`--world`, default `../brief/world.yaml` next to the manifest's folder), as `validate_manifest.py` does. Then it reads the project's ESP-IDF component directories: `main/` and `components/*/` with a `CMakeLists.txt`. Each finding has a stable key:
+The checker reads the manifest folder `.esp-architecture/manifest/` and validates it with the brief's `world.yaml` (`--world`, default `../brief/world.yaml` next to the manifest's folder), as `validate_manifest.py` does. Then it reads the project's ESP-IDF component directories: `main/` and `components/*/` with a `CMakeLists.txt`. Each finding has a stable key:
 
 | Key | Meaning |
 |---|---|
-| `include A -> B` | A file of component A includes a header of component B, and A does not list B in `depends_on`. The detail says `(upward)` when B is in a higher layer. One key per pair of components, not per file. |
-| `requires D -> R` | ESP-IDF component directory D requires R (`REQUIRES`, `PRIV_REQUIRES` or an `idf_component.yml` dependency), and no component in D allows it through `idf_requires` or `depends_on`. |
+| `include A -> B` | A file of component A includes a header of component B, and A does not use a header of B (`uses`). The detail says `(upward)` when B is in a higher layer. One key per pair of components, not per file. |
+| `requires D -> R` | ESP-IDF component directory D requires R (`REQUIRES`, `PRIV_REQUIRES` or an `idf_component.yml` dependency), and no component in D allows it through `idf_requires` or a `uses` of it. |
 | `shared C` | Component C shares its ESP-IDF component directory with another component, so the build cannot enforce the boundary between them. |
 | `unowned F` | Source file F belongs to no component. |
 | `ambiguous F` | Two components claim file F. |
@@ -81,7 +85,7 @@ Why it reads `CMakeLists.txt` and not the build's `project_description.json`: th
 
 ### 5.1 First run on rmx-mower-gateway (2026-11-22)
 
-Code at `725a2ce`, manifest `examples/gateway/architecture.yaml`, an example transcribed from the as-built code with two fixes (the code's upward `cell -> usage` is not in it; `supervisor -> ntrip` is added), not a reviewed target; the pilot's design will replace it. 78 violations:
+Code at `725a2ce`, manifest `examples/gateway/manifest/` (then one file, `architecture.yaml`), an example transcribed from the as-built code with two fixes (the code's upward `cell -> usage` is not in it; `supervisor -> ntrip` is added), not a reviewed target; the pilot's design will replace it. 78 violations:
 
 - 16 `shared`: every module except `rmx_codec` lives in `main`.
 - 47 `include` pairs, 6 upward: `cell` → `gwstate`, `metrics`, `usage`; `ota` → `supervisor`; `remote_cmd` → `supervisor`; `gw_tasks` → `rmx_codec`. Many of the others are edges the wiki's target graph leaves out on purpose (`gw_tasks`, `settings`) or never drew (`app_main` initialising every module).
@@ -92,7 +96,7 @@ The gap is mostly between the sketch and a manifest precise enough to enforce. C
 ## 6. Diagrams
 
 ```
-python plugin/tools/generate_diagrams.py --project <project root> [--world FILE] [--manifest FILE] [--out DIR]
+python plugin/tools/generate_diagrams.py --project <project root> [--world FILE] [--manifest DIR] [--out DIR]
 python plugin/tools/generate_diagrams.py --project <project root> --check
 python plugin/tools/compare_diagrams.py --project <project root> [DIAGRAM ...]
 ```
@@ -103,9 +107,9 @@ The generator writes one Mermaid flowchart per diagram skill (§9.2) into `--out
 |---|---|---|
 | Context | `system`, `context` | The device as one box (`subject`), each actor a box with its name and the class of its kind; flows top down in the order they first name each party, both ways between two parties on one double arrow whose label is the `↓` part, then `<hr/>` and the `↑` part, each wrapped at commas |
 | Hardware block | `hardware` | The processor as one box (`processor`), each device it talks to directly outside it (`device`), one line per bus or radio labelled with its peripheral; devices on a shared bus are `shared` (GPIO, ADC and PWM exempt) |
-| Software block | `hardware`, `aspects`, `subsystems`, `components` | Devices outside the processor, each holding its aspect groups; in the processor the communication boxes (`bus`) and one box per subsystem with its class, a container of its components in a grid of two rows when it has several; lines from aspect to bus, from bus to the subsystem whose components drive it, and between subsystems whose components depend on each other |
-| Organigram | `components`, `depends_on`, `tasks`, `isrs` | One arrow per dependency, from the one that directs; `main`, drivers (components of a driver subsystem) and `shared` (more than one boss) marked; a task table follows |
-| Layering | `layers`, `components` | One subgraph per layer from the top, the communication boxes the components use in the bottom one; a line from each component to what it uses; `large` where more than one uses it |
+| Software block | `hardware`, `aspects`, `subsystems`, `components` | Devices outside the processor, each holding its aspect groups; in the processor the communication boxes (`bus`) and one box per subsystem with its class, a container of its components in a grid of two rows when it has several; lines from aspect to bus, from bus to the subsystem whose components drive it, and between subsystems whose components use each other's headers |
+| Organigram | `components`, `uses`, `tasks`, `isrs` | One arrow per used component (the owner of a used header), from the one that directs; `main`, drivers (components of a driver subsystem) and `shared` (more than one boss) marked; a task table follows |
+| Layering | `layers`, `components` | One subgraph per layer from the top, each box titled with its ID with spaces; the communication boxes the components use in the bottom one; a line from each component to what it uses; `large` where more than one uses it |
 
 `--check` exits 1 when a file is missing or differs from what the inputs generate.
 

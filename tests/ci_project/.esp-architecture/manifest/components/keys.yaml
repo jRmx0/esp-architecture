@@ -1,0 +1,8 @@
+version: 1
+id: keys
+subsystem: core
+layer: drivers
+path: components/keys
+description: button driver
+decisions: [DEC-001]
+requirements: [F-REQ-001]

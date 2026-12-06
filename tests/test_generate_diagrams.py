@@ -13,6 +13,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "plugin" / "tools"))
 import compare_diagrams as cd  # noqa: E402
 import generate_diagrams as gd  # noqa: E402
+from manifest_files import write_manifest  # noqa: E402
 from test_check_architecture import MANIFEST  # noqa: E402
 
 WORLD = {
@@ -35,11 +36,12 @@ FULL = dict(copy.deepcopy(MANIFEST), **{
                 {"device": "phone", "bus": "wifi", "names": ["messages"]}],
     "tasks": [{"id": "ui_task", "component": "ui", "priority": 3, "stack": 4096}],
 })
-FULL["subsystems"] = [{"id": "core", "name": "core", "class": "owner", "description": "everything"},
-                      {"id": "store", "name": "flash driver", "class": "driver", "description": "flash"}]
-FULL["components"][1].update(subsystem="store", hardware=["nor", "lcd"], lines=["read", "write"])
+FULL["subsystems"] = [{"id": "core", "class": "owner", "description": "everything"},
+                      {"id": "flash_driver", "class": "driver", "description": "flash"}]
+FULL["components"][0]["interfaces"] = [{"header": "ui.h"}]
+FULL["components"][1].update(subsystem="flash_driver", hardware=["nor", "lcd"], lines=["read", "write"])
 FULL["components"].append({"id": "main", "subsystem": "core", "layer": "app", "path": "components/main_c", "description": "main",
-                           "depends_on": ["ui", "flash"]})
+                           "uses": ["ui.h", "flash.h"]})
 FULL["components"].append({"id": "menu", "subsystem": "core", "layer": "app", "path": "components/menu", "description": "menu"})
 
 
@@ -47,34 +49,34 @@ def part(i, sub, layer="drivers", **kw):
     return dict(id=i, subsystem=sub, layer=layer, path=f"components/{i}", description=i, **kw)
 
 
-# Owners inside owners; arrows to and from an owner as a whole (ORG-03, ORG-04).
+# Owners inside owners; arrows between the components that use each other's headers (ORG-03).
 NESTED = {
     "version": 1,
     "layers": [{"id": "app", "description": "top"}, {"id": "drivers", "description": "bottom"}],
     "subsystems": [
-        {"id": "top", "name": "main", "description": "entry"},
-        {"id": "ctr", "name": "controller", "class": "owner", "description": "c"},
-        {"id": "brg", "name": "modem bridge", "class": "owner", "parent": "ctr", "description": "b",
-         "depends_on": ["mdl"]},
-        {"id": "mdrv", "name": "modem driver", "class": "owner_driver", "description": "m"},
-        {"id": "ldrv", "name": "LED driver", "class": "driver", "description": "l"},
+        {"id": "top", "description": "entry"},
+        {"id": "controller", "class": "owner", "description": "c"},
+        {"id": "modem_bridge", "class": "owner", "parent": "controller", "description": "b"},
+        {"id": "modem_driver", "class": "owner_driver", "description": "m"},
+        {"id": "led", "class": "driver", "description": "l"},
     ],
     "components": [
-        part("main", "top", "app", depends_on=["ctr"]),
-        part("mctr", "ctr", "app", name="modem controller", depends_on=["mop", "mdl", "led"]),
-        part("tom", "brg", "app", name="to-modem buffer"),
-        part("toa", "brg", "app", name="to-autopilot buffer"),
-        part("mdl", "mdrv", name="data link"),
-        part("mop", "mdrv", name="operation"),
-        part("led", "ldrv", name="LED driver"),
+        part("main", "top", "app", uses=["modem_controller.h"]),
+        part("modem_controller", "controller", "app", uses=["operation.h", "data_link.h", "led_driver.h"],
+             interfaces=[{"header": "modem_controller.h"}]),
+        part("to_modem_buffer", "modem_bridge", "app", uses=["data_link.h"]),
+        part("to_autopilot_buffer", "modem_bridge", "app"),
+        part("data_link", "modem_driver", interfaces=[{"header": "data_link.h"}]),
+        part("operation", "modem_driver", interfaces=[{"header": "operation.h"}]),
+        part("led_driver", "led", interfaces=[{"header": "led_driver.h"}]),
     ],
 }
 NESTED_DRAFT = """flowchart TD
   m[main]
   subgraph c[controller]
     subgraph b[modem bridge]
-      t1[to-modem buffer]
-      t2[to-autopilot buffer]
+      t1[to modem buffer]
+      t2[to autopilot buffer]
     end
     mc[modem controller]
   end
@@ -82,9 +84,9 @@ NESTED_DRAFT = """flowchart TD
     dl[data link]
     op[operation]
   end
-  l[LED driver]
-  m --> c
-  b --> dl
+  l[led driver]
+  m --> mc
+  t1 --> dl
   mc --> dl & op & l
   class m main
   class l driver
@@ -100,7 +102,7 @@ def mermaid(text):
 
 class Render(unittest.TestCase):
     def setUp(self):
-        self.files = gd.render(WORLD, FULL, "brief/world.yaml and manifest/architecture.yaml")
+        self.files = gd.render(WORLD, FULL, "brief/world.yaml and manifest")
 
     def test_one_file_per_diagram_skill(self):
         self.assertEqual(tuple(self.files), gd.DIAGRAMS)
@@ -177,7 +179,7 @@ class Render(unittest.TestCase):
     def test_nested_software_blocks_join_outer_blocks(self):
         boxes, edges = cd.parse(mermaid(gd.render(WORLD, NESTED, "x")["software-block-diagram"]))
         cpu = ("ESP32", ())
-        self.assertEqual(boxes[(cpu, ("controller", ()), ("modem bridge", ()), ("to-modem buffer", ()))], frozenset())
+        self.assertEqual(boxes[(cpu, ("controller", ()), ("modem bridge", ()), ("to modem buffer", ()))], frozenset())
         self.assertEqual(boxes[(cpu, ("controller", ()), ("modem bridge", ()))], {"owner"})
         inner = [e for e in edges if any(("modem bridge", ()) in p for p in e[1:3])]
         self.assertEqual(inner, [])  # SWB-11: lines go to the outer block
@@ -195,19 +197,19 @@ class Render(unittest.TestCase):
 
     def test_layering_draws_a_subsystem_with_a_layer_as_one_box(self):
         m = copy.deepcopy(NESTED)
-        m["layers"][0]["name"] = "product functions"
         m["subsystems"][2]["layer"] = "app"  # modem bridge
         m["subsystems"][3]["layer"] = "drivers"  # modem driver
-        m["components"][2]["depends_on"] = ["toa"]  # a line inside the bridge: dropped
+        m["components"][3]["interfaces"] = [{"header": "to_autopilot_buffer.h"}]
+        m["components"][2]["uses"] = ["data_link.h", "to_autopilot_buffer.h"]  # a line inside the bridge: dropped
         text = gd.layering({}, m)
-        self.assertIn('subgraph n_app["product functions"]', text)
-        self.assertIn('n_brg["modem bridge"]', text)
-        self.assertIn('n_mdrv["modem driver"]', text)
-        for gone in ("n_main", "n_tom", "n_toa", "n_mdl", "n_mop", "n_brg --- n_brg"):
+        self.assertIn('subgraph n_app["app"]', text)
+        self.assertIn('n_modem_bridge["modem bridge"]', text)
+        self.assertIn('n_modem_driver["modem driver"]', text)
+        for gone in ("n_main", "n_to_modem_buffer", "n_to_autopilot_buffer", "n_data_link", "n_operation", "n_modem_bridge --- n_modem_bridge"):
             self.assertNotIn(gone, text)
-        self.assertEqual(text.count("n_mctr --- n_mdrv"), 1)  # mdl and mop lifted to one line
-        self.assertIn("n_brg --- n_mdrv", text)
-        self.assertIn("class n_mdrv large", text)  # two users after lifting
+        self.assertEqual(text.count("n_modem_controller --- n_modem_driver"), 1)  # data link and operation lifted to one line
+        self.assertIn("n_modem_bridge --- n_modem_driver", text)
+        self.assertIn("class n_modem_driver large", text)  # two users after lifting
 
     def test_unknown_class_refused(self):
         m = copy.deepcopy(FULL)
@@ -218,20 +220,21 @@ class Render(unittest.TestCase):
 
     def test_shared_block_badges_no_lines(self):
         m = copy.deepcopy(FULL)
-        m["subsystems"].append({"id": "cnt", "name": "counters", "class": "shared_1", "badge": "C", "description": "counts"})
-        m["components"].append({"id": "counters", "subsystem": "cnt", "layer": "app", "path": "components/counters", "description": "counts"})
+        m["subsystems"].append({"id": "counts", "class": "shared_1", "badge": "C", "description": "counts"})
+        m["components"].append({"id": "counters", "subsystem": "counts", "layer": "app", "path": "components/counters", "description": "counts",
+                                "interfaces": [{"header": "counters.h"}]})
         for c in m["components"]:
             if c["id"] in ("flash", "menu"):
-                c.setdefault("depends_on", []).append("counters")
+                c.setdefault("uses", []).append("counters.h")
         text = mermaid(gd.render(WORLD, m, "x")["software-block-diagram"])
         c = "<span style='color:#d29922'>Ⓒ</span>"
-        self.assertIn(f'n_cnt["{c} counters"]', text)
-        self.assertIn(f'n_store["flash driver<br/>{c}<hr/>read<br/>write"]', text)  # a box: badge line after <br/>
+        self.assertIn(f'n_counts["{c} counts"]', text)
+        self.assertIn(f'n_flash_driver["flash driver<br/>{c}<hr/>read<br/>write"]', text)  # a box: badge line after <br/>
         self.assertIn(f'subgraph n_core["<div style=\'text-align:center\'>core<br/>{c}</div>"]', text)  # a container: centered
-        self.assertNotRegex(text, r"n_cnt\s*---|---\s*n_cnt")
-        self.assertIn("class n_cnt shared_1", text)
+        self.assertNotRegex(text, r"n_counts\s*---|---\s*n_counts")
+        self.assertIn("class n_counts shared_1", text)
         boxes, _ = cd.parse(text)
-        self.assertEqual(boxes[(("ESP32", ()), ("Ⓒ counters", ()))], {"shared_1"})
+        self.assertEqual(boxes[(("ESP32", ()), ("Ⓒ counts", ()))], {"shared_1"})
         self.assertIn((("ESP32", ()), ("core Ⓒ", ())), boxes)  # compare_diagrams drops the span and div tags
 
 
@@ -282,7 +285,7 @@ class Cli(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = pathlib.Path(self.tmp.name)
-        self.write("manifest/architecture.yaml", FULL)
+        write_manifest(self.root / ".esp-architecture" / "manifest", FULL)
         self.write("brief/world.yaml", WORLD)
 
     def write(self, path, data):
@@ -308,19 +311,19 @@ class Cli(unittest.TestCase):
         run("--project", str(self.root))
         m = copy.deepcopy(FULL)
         m["layers"][0]["description"] = "changed"
-        self.write("manifest/architecture.yaml", m)
+        write_manifest(self.root / ".esp-architecture" / "manifest", m)
         self.assertEqual(run("--project", str(self.root), "--check")[0], 1)
 
     def test_schema_error_refused(self):
-        self.write("manifest/architecture.yaml", "version: 1\n")
+        self.write("manifest/layers.yaml", "version: 1\n")
         code, out, _ = run("--project", str(self.root))
         self.assertEqual(code, 1)
         self.assertIn("Fix the manifest first", out)
 
     def test_rule_error_drawn_with_warning(self):
         m = copy.deepcopy(FULL)
-        m["components"][1]["depends_on"] = ["ui"]
-        self.write("manifest/architecture.yaml", m)
+        m["components"][1]["uses"] = ["ui.h"]
+        write_manifest(self.root / ".esp-architecture" / "manifest", m)
         code, _, err = run("--project", str(self.root))
         self.assertEqual(code, 0)
         self.assertIn("warning:", err)

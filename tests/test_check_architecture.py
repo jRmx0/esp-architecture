@@ -11,6 +11,8 @@ import yaml
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "plugin" / "tools"))
 import check_architecture as ca  # noqa: E402
+import load_manifest  # noqa: E402
+from manifest_files import write_manifest  # noqa: E402
 
 MANIFEST = {
     "version": 1,
@@ -18,9 +20,9 @@ MANIFEST = {
     "layers": [{"id": "app", "description": "top"}, {"id": "drivers", "description": "bottom"}],
     "components": [
         {"id": "ui", "subsystem": "core", "layer": "app", "path": "main", "description": "UI",
-         "depends_on": ["flash"], "idf_requires": ["esp_timer"]},
+         "uses": ["flash.h"], "idf_requires": ["esp_timer"]},
         {"id": "flash", "subsystem": "core", "layer": "drivers", "path": "components/flash", "description": "flash",
-         "idf_requires": ["esp_driver_spi"]},
+         "interfaces": [{"header": "flash.h"}], "idf_requires": ["esp_driver_spi"]},
     ],
 }
 
@@ -39,7 +41,7 @@ class Project:
     def __init__(self, manifest=MANIFEST, files=FILES):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = pathlib.Path(self.tmp.name)
-        self.write(".esp-architecture/manifest/architecture.yaml", yaml.safe_dump(manifest))
+        write_manifest(self.root / ".esp-architecture" / "manifest", manifest)
         for path, text in files.items():
             self.write(path, text)
 
@@ -49,7 +51,7 @@ class Project:
         p.write_text(text, encoding="utf-8")
 
     def violations(self):
-        return ca.find_violations(self.root, yaml.safe_load((self.root / ".esp-architecture/manifest/architecture.yaml").read_text()))
+        return ca.find_violations(self.root, load_manifest.load(self.root / ".esp-architecture" / "manifest")[0])
 
     def run(self, *args):
         out = io.StringIO()
@@ -74,9 +76,9 @@ class Violations(unittest.TestCase):
             self.assertEqual(p.violations(), {})
             self.assertEqual(p.run()[0], 0)
 
-    def test_dependency_on_a_subsystem_allows_its_members(self):
+    def test_a_component_in_a_nested_subsystem_is_checked_the_same(self):
         ui, flash = (dict(c) for c in MANIFEST["components"])
-        ui["depends_on"], flash["subsystem"] = ["store"], "store"
+        flash["subsystem"] = "store"
         m = dict(MANIFEST, subsystems=MANIFEST["subsystems"] + [{"id": "store", "parent": "core", "description": "s"}],
                  components=[ui, flash])
         with Project(m) as p:
@@ -182,7 +184,7 @@ class Report(unittest.TestCase):
 
     def test_invalid_manifest_stops_the_check(self):
         with Project() as p:
-            p.write(".esp-architecture/manifest/architecture.yaml", "version: 1\n")
+            p.write(".esp-architecture/manifest/layers.yaml", "version: 1\n")
             code, out = p.run()
             self.assertEqual(code, 1)
             self.assertIn("Fix the manifest first", out)

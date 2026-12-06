@@ -11,6 +11,8 @@ import yaml
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "plugin" / "tools"))
 import check_records as cr  # noqa: E402
+import load_manifest  # noqa: E402
+from manifest_files import write_manifest  # noqa: E402
 
 MANIFEST = {
     "version": 1,
@@ -45,7 +47,7 @@ class Project:
     def __init__(self, manifest=MANIFEST, files=FILES):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = pathlib.Path(self.tmp.name)
-        self.write(".esp-architecture/manifest/architecture.yaml", yaml.safe_dump(manifest))
+        write_manifest(self.root / ".esp-architecture" / "manifest", manifest)
         for path, text in files.items():
             self.write(path, text)
 
@@ -55,7 +57,7 @@ class Project:
         p.write_text(text, encoding="utf-8")
 
     def errors(self):
-        return cr.check(self.root, yaml.safe_load((self.root / ".esp-architecture/manifest/architecture.yaml").read_text()))
+        return cr.check(self.root, load_manifest.load(self.root / ".esp-architecture" / "manifest")[0])
 
     def run(self):
         out = io.StringIO()
@@ -172,7 +174,7 @@ class Records(unittest.TestCase):
 
     def test_invalid_manifest_stops_the_check(self):
         with Project() as p:
-            p.write(".esp-architecture/manifest/architecture.yaml", "version: 1\n")
+            p.write(".esp-architecture/manifest/layers.yaml", "version: 1\n")
             code, out = p.run()
             self.assertEqual(code, 1)
             self.assertIn("Fix the manifest first", out)

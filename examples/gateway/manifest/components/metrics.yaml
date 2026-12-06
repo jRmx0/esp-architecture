@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../../../plugin/schema/component.schema.json
+version: 1
+id: metrics
+subsystem: server_link
+layer: l3_services
+path: main
+sources: [main/metrics.*]
+description: Metric catalogue and telemetry
+interfaces:
+- {header: metrics.h}
+uses: [mqtt_link.h]

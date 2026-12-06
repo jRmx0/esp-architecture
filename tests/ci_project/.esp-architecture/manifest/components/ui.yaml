@@ -1,0 +1,8 @@
+version: 1
+id: ui
+subsystem: core
+layer: app
+path: main
+description: UI
+decisions: [DEC-001]
+requirements: [F-REQ-001]

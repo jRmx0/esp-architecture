@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../../../plugin/schema/component.schema.json
+version: 1
+id: ntrip
+subsystem: autopilot_link
+layer: l3_services
+path: main
+sources: [main/ntrip.*]
+description: NTRIP client
+interfaces:
+- {header: ntrip.h}
+uses: [board_link.h, settings.h, gw_link.h, rmx_codec.h]

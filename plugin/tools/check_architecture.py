@@ -1,14 +1,14 @@
-"""Check an ESP-IDF project's code against its .esp-architecture/manifest/architecture.yaml.
+"""Check an ESP-IDF project's code against its manifest folder .esp-architecture/manifest/.
 
 usage: python check_architecture.py [--project DIR] [--manifest FILE] [--world FILE]
 
-Defaults: --project . , --manifest <project>/.esp-architecture/manifest/architecture.yaml,
+Defaults: --project . , --manifest <project>/.esp-architecture/manifest (a folder),
 --world ../brief/world.yaml next to the manifest's folder (the brief's hardware, for the manifest check).
 The architecture comes first: a component without code is missing, which is progress, not a failure.
 Exit 0 when the only findings are missing components, 1 on a violation or an invalid manifest, 2 on bad usage.
 
 Violations:
-  include A -> B     a file of component A includes a header of B, and A does not depend on B
+  include A -> B     a file of component A includes a header of B, and A does not use a header of B
   requires D -> R    ESP-IDF component directory D requires R, which no component in D may use
   shared C           component C is not its own ESP-IDF component (shares its directory)
   unowned F          source file F in main/ or components/*/ belongs to no component
@@ -24,7 +24,7 @@ import sys
 import yaml
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from validate_manifest import effective_deps, load_world, validate  # noqa: E402
+from validate_manifest import effective_deps, load, load_world, validate  # noqa: E402
 
 SOURCE_EXT = {".c", ".h", ".cpp", ".hpp", ".cc", ".hh"}
 INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*"([^"]+)"', re.M)
@@ -150,16 +150,16 @@ def main(argv):
     args = ap.parse_args(argv[1:])
     root = pathlib.Path(args.project).resolve()
     arch = root / ".esp-architecture"
-    manifest_path = pathlib.Path(args.manifest) if args.manifest else arch / "manifest" / "architecture.yaml"
-    world_path = pathlib.Path(args.world) if args.world else manifest_path.resolve().parent.parent / "brief" / "world.yaml"
+    manifest_path = pathlib.Path(args.manifest) if args.manifest else arch / "manifest"
+    world_path = pathlib.Path(args.world) if args.world else manifest_path.resolve().parent / "brief" / "world.yaml"
 
     try:
-        manifest = yaml.safe_load(manifest_path.read_text(encoding="utf-8")) or {}
         world = load_world(world_path)
     except (OSError, yaml.YAMLError) as e:
         print(f"{e}")
         return 1
-    errors = validate(manifest, world)
+    manifest, errors = load(manifest_path)
+    errors = errors or validate(manifest, world)
     if errors:
         for e in errors:
             print(f"{manifest_path}: {e}")

@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../../plugin/schema/concurrency.schema.json
+version: 1
+tasks:
+- {id: ntrip, component: ntrip, priority: 6, stack: 4096}
+- {id: cell_wd, component: cell, priority: 5, stack: 4096}
+- {id: remote_cmd, component: remote_cmd, priority: 4, stack: 6144}
+- {id: supervisor, component: supervisor, priority: 3, stack: 6144}
+- {id: gw_tick, component: metrics, priority: 3, stack: 6144}
+- {id: ota, component: ota, priority: 3, stack: 12288}
+- {id: devcert, component: devcert, priority: 3, stack: 6144}
+- {id: gw_signal, component: metrics, priority: 2, stack: 4096}

@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=../../../../plugin/schema/component.schema.json
+version: 1
+id: app_main
+subsystem: app
+layer: l4_app
+path: main
+sources: [main/app_main.c]
+description: Init order only
+uses: [supervisor.h]

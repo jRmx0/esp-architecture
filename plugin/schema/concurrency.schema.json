@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jRmx0/esp-architecture/plugin/schema/concurrency.schema.json",
+  "title": "Concurrency",
+  "description": "manifest/concurrency.yaml: the tasks and interrupt handlers.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "component"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "component": {
+            "$ref": "#/$defs/id"
+          },
+          "priority": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "stack": {
+            "type": "integer",
+            "minimum": 512
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "isrs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "component",
+          "source"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "component": {
+            "$ref": "#/$defs/id"
+          },
+          "source": {
+            "description": "Bus, device or peripheral that raises it.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "description": "snake_case: lower-case words joined by single underscores. Diagrams show it with spaces.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$"
+    }
+  }
+}

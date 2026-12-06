@@ -1,8 +1,8 @@
 """Generate an ESP-IDF project's Mermaid diagrams from its brief and manifest, one file per diagram.
 
-usage: python generate_diagrams.py [--project DIR] [--world FILE] [--manifest FILE] [--out DIR] [--check]
+usage: python generate_diagrams.py [--project DIR] [--world FILE] [--manifest DIR] [--out DIR] [--check]
 
-Reads <project>/.esp-architecture/brief/world.yaml and .esp-architecture/manifest/architecture.yaml and writes
+Reads <project>/.esp-architecture/brief/world.yaml and the manifest folder .esp-architecture/manifest/ and writes
 <out>/<diagram>.md (default <project>/.esp-architecture/diagrams/), one file per diagram skill: context-diagram,
 hardware-block-diagram, software-block-diagram, organigram, layering-diagram. Each is compared with the
 hand-drawn draft of the same name by compare_diagrams.py. Styles come only from each skill's classes.yaml.
@@ -19,7 +19,8 @@ import yaml
 TOOLS = pathlib.Path(__file__).resolve().parent
 SKILLS = TOOLS.parent / "skills"
 sys.path.insert(0, str(TOOLS))
-from validate_manifest import chain, effective_deps, layer_box, layer_lines, load_world, schema_errors, validate  # noqa: E402
+from validate_manifest import (chain, direct_deps, effective_deps, layer_box, layer_lines, load, load_world,  # noqa: E402
+                               shown, validate)
 
 DIAGRAMS = ("context-diagram", "hardware-block-diagram", "software-block-diagram", "organigram", "layering-diagram")
 SEPARATE_PINS = {"gpio", "adc", "pwm"}  # each device uses its own pins or channels: no contention
@@ -202,7 +203,7 @@ def software(w, m):
 
     def title(s, container):
         """The block's name, its own badge before it, the badges of the shared blocks it uses on a line under it."""
-        name = s.get("name", s["id"])
+        name = shown(s["id"])
         name = f"{marks[s['id']]} {name}" if s["id"] in marks else name
         if not uses[s["id"]]:
             return name
@@ -223,7 +224,7 @@ def software(w, m):
         lines = [f"{indent}subgraph {node(s['id'])}[{label(title(s, True))}]"]
         for i in inner:
             lines += block(i, indent + "  ")
-        lines += [f"{indent}  {node(c['id'])}[{box(c.get('name', c['id']), c.get('lines', ()))}]" for c in comps]
+        lines += [f"{indent}  {node(c['id'])}[{box(shown(c['id']), c.get('lines', ()))}]" for c in comps]
         cells, pads = grid([node(i["id"]) for i in inner] + [node(c["id"]) for c in comps], indent + "  ")
         cls.setdefault("pad", []).extend(pads)
         return lines + cells + [f"{indent}end"]
@@ -243,7 +244,7 @@ def software(w, m):
 
 
 def organigram(w, m):
-    """Who directs whom: one arrow per depends_on, from the one that directs, and from each component to the
+    """Who directs whom: one arrow per used component, from the one that directs, and from each component to the
     communication boxes it drives, at the bottom (ORG-02). A block with several parts is a box that holds them
     (ORG-03); an arrow to or from it means the block as a whole (ORG-04). Shared: more than one boss, per box
     (ORG-05); pins each device uses on its own are not shared."""
@@ -261,13 +262,13 @@ def organigram(w, m):
             for c in comps:
                 box_of[s["id"]] = c["id"]
                 cls["driver"] += [node(c["id"])] if "driver" in kind else []
-            return [f"{indent}{node(c['id'])}[{label(c.get('name', c['id']))}]" for c in comps]
+            return [f"{indent}{node(c['id'])}[{label(shown(c['id']))}]" for c in comps]
         box_of[s["id"]] = s["id"]
         cls["owner_driver" if "driver" in kind else "owner"].append(node(s["id"]))
-        lines = [f"{indent}subgraph {node(s['id'])}[{label(s.get('name', s['id']))}]"]
+        lines = [f"{indent}subgraph {node(s['id'])}[{label(shown(s['id']))}]"]
         for i in inner:
             lines += block(i, indent + "  ")
-        lines += [f"{indent}  {node(c['id'])}[{label(c.get('name', c['id']))}]" for c in comps]
+        lines += [f"{indent}  {node(c['id'])}[{label(shown(c['id']))}]" for c in comps]
         return lines + [f"{indent}end"]
 
     for s in t[None][1]:
@@ -277,8 +278,7 @@ def organigram(w, m):
     bottom = list(dict.fromkeys(b for _, b in drives))
     out += [f"  {node(b)}[{label(tag(buses[b]))}]" for b in bottom]
     cls["bus"] = [node(b) for b in bottom]
-    arrows = [(c["id"], d) for c in m["components"] for d in c.get("depends_on", [])] + drives
-    arrows += [(s["id"], d) for s in m["subsystems"] for d in s.get("depends_on", [])]
+    arrows = [(c, d) for c, ds in direct_deps(m).items() for d in ds] + drives
     for a, d in arrows:
         a, d = box_of.get(a, a), box_of.get(d, d)
         out.append(f"  {node(a)} --> {node(d)}")
@@ -300,21 +300,19 @@ def layering(w, m):
     """One subgraph per layer, from the top, under its name; the communication boxes the components use sit in
     the bottom layer. A subsystem with a `layer` is one box there, its members' lines lifted to it. A line joins
     a box to each one it uses; a box with more than one user is large. The component `main` is left out."""
-    m = dict(m, components=[dict(c, depends_on=[d for d in c.get("depends_on", []) if d != "main"])
-                            for c in m["components"] if c["id"] != "main"])
+    m = dict(m, components=[c for c in m["components"] if c["id"] != "main"])
     hw = w.get("hardware", {})
     buses = {b["id"]: b for b in hw.get("buses", [])}
     dev_buses = {d["id"]: bus_ids(d) for d in hw.get("devices", [])}
     box = layer_box(m)
-    names = {s["id"]: s.get("name", s["id"]) for s in m["subsystems"]}
-    names.update({c["id"]: c.get("name", c["id"]) for c in m["components"]})
+    names = {i: shown(i) for i in [s["id"] for s in m["subsystems"]] + [c["id"] for c in m["components"]]}
     lines = layer_lines(m) + list(dict.fromkeys((box[c["id"]][0], b) for c in m["components"]
                                                 for h in c.get("hardware", []) for b in dev_buses.get(h, [h])))
     bottom = list(dict.fromkeys(b for _, b in lines if b in buses))
     out, cls, users = ["flowchart TD"], {"layer": [], "bus": [node(b) for b in bottom]}, {}
     layers = m["layers"]
     for n, l in enumerate(layers):
-        out.append(f"  subgraph {node(l['id'])}[{label(l.get('name', l['id']))}]")
+        out.append(f"  subgraph {node(l['id'])}[{label(shown(l['id']))}]")
         out += [f"    {node(b)}[{label(names[b])}]" for b in dict.fromkeys(b for b, bl in box.values() if bl == l["id"])]
         if n == len(layers) - 1:
             out += [f"    {node(b)}[{label(tag(buses[b]))}]" for b in bottom]
@@ -342,7 +340,7 @@ def render(w, m, src):
         "hardware-block-diagram": ("The processor and the devices it talks to directly, one line per bus or radio.",
                                    hardware(w)),
         "software-block-diagram": ("From the hardware to the product function.", software(w, m)),
-        "organigram": ("Who directs whom, from the top down (`depends_on`)."
+        "organigram": ("Who directs whom, from the top down (the headers each component uses)."
                        + (f" Shared, more than one boss: {', '.join(shared)}." if shared else ""), org + tasks(m)),
         "layering-diagram": ("Layers from the top; each box joined to what it uses below.", layering(w, m)),
     }
@@ -360,17 +358,16 @@ def main(argv):
     args = ap.parse_args(argv[1:])
     root = pathlib.Path(args.project).resolve()
     arch = root / ".esp-architecture"
-    manifest_path = pathlib.Path(args.manifest).resolve() if args.manifest else arch / "manifest" / "architecture.yaml"
+    manifest_path = pathlib.Path(args.manifest).resolve() if args.manifest else arch / "manifest"
     world_path = pathlib.Path(args.world).resolve() if args.world else arch / "brief" / "world.yaml"
     out_dir = pathlib.Path(args.out).resolve() if args.out else arch / "diagrams"
 
     try:
-        m = yaml.safe_load(manifest_path.read_text(encoding="utf-8")) or {}
         w = load_world(world_path)
     except (OSError, yaml.YAMLError) as e:
         print(e)
         return 1
-    errors = schema_errors(m)
+    m, errors = load(manifest_path)
     if errors:
         for e in errors:
             print(f"{manifest_path}: {e}")

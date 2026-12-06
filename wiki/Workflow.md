@@ -55,7 +55,7 @@ Every skill can run in any session, one after another. A diagram skill that find
 
 ## The hooks
 
-The plugin has two Claude Code hooks, in `plugin/hooks/`. They work only in a project with `.esp-architecture/manifest/architecture.yaml`. A missing component never triggers them.
+The plugin has two Claude Code hooks, in `plugin/hooks/`. They work only in a project with `.esp-architecture/manifest/layers.yaml`. A missing component never triggers them.
 
 - After the agent edits or writes a file in `main/` or `components/`, the hook runs `check_architecture.py`. If it finds a violation, the agent gets the report right after the edit.
 - Before the agent ends its turn, the hook runs `check_architecture.py` and `generate_diagrams.py --check`. If either fails, the agent cannot end the turn and gets the report.

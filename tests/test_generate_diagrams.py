@@ -38,13 +38,13 @@ FULL = dict(copy.deepcopy(MANIFEST), **{
 FULL["subsystems"] = [{"id": "core", "name": "core", "class": "owner", "description": "everything"},
                       {"id": "store", "name": "flash driver", "class": "driver", "description": "flash"}]
 FULL["components"][1].update(subsystem="store", hardware=["nor", "lcd"], lines=["read", "write"])
-FULL["components"].append({"id": "main", "subsystem": "core", "layer": "app", "description": "main",
+FULL["components"].append({"id": "main", "subsystem": "core", "layer": "app", "path": "components/main_c", "description": "main",
                            "depends_on": ["ui", "flash"]})
-FULL["components"].append({"id": "menu", "subsystem": "core", "layer": "app", "description": "menu"})
+FULL["components"].append({"id": "menu", "subsystem": "core", "layer": "app", "path": "components/menu", "description": "menu"})
 
 
 def part(i, sub, layer="drivers", **kw):
-    return dict(id=i, subsystem=sub, layer=layer, description=i, **kw)
+    return dict(id=i, subsystem=sub, layer=layer, path=f"components/{i}", description=i, **kw)
 
 
 # Owners inside owners; arrows to and from an owner as a whole (ORG-03, ORG-04).
@@ -219,7 +219,7 @@ class Render(unittest.TestCase):
     def test_shared_block_badges_no_lines(self):
         m = copy.deepcopy(FULL)
         m["subsystems"].append({"id": "cnt", "name": "counters", "class": "shared_1", "badge": "C", "description": "counts"})
-        m["components"].append({"id": "counters", "subsystem": "cnt", "layer": "app", "description": "counts"})
+        m["components"].append({"id": "counters", "subsystem": "cnt", "layer": "app", "path": "components/counters", "description": "counts"})
         for c in m["components"]:
             if c["id"] in ("flash", "menu"):
                 c.setdefault("depends_on", []).append("counters")

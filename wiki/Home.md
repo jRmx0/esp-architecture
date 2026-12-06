@@ -25,16 +25,15 @@ A project keeps its architecture in `.esp-architecture/`, which holds only folde
 | `design-decisions/` | `DEC-nnn-slug.md`, one per design decision (§7) | the diagram and manifest skills |
 | `manifest/` | `architecture.yaml` (this section) | the `manifest` skill |
 | `diagrams/` | `<diagram>.md`, one per diagram skill (§6) | `generate_diagrams.py` |
-| `baseline/` | `baseline.txt`, accepted violations (§5) | `check_architecture.py --write-baseline` |
 
-One file per project describes the design; what the project builds (system, context, hardware, interfaces) is in the brief's `world.yaml` (§9.1), and the manifest refers to its ids. The checker reads only the manifest; the validator and the diagram generator read both. Schema: `plugin/schema/architecture.schema.json` (editors with the YAML language server pick it up from a `# yaml-language-server: $schema=...` first line). Example: `examples/gateway/world.yaml` and `examples/gateway/architecture.yaml`, transcribed from rmx-mower-gateway; not a reviewed design.
+One file per project describes the design; what the project builds (system, context, hardware, interfaces) is in the brief's `world.yaml` (§9.1), and the manifest refers to its ids. The validator, the checker and the diagram generator read both. Schema: `plugin/schema/architecture.schema.json` (editors with the YAML language server pick it up from a `# yaml-language-server: $schema=...` first line). Example: `examples/gateway/world.yaml` and `examples/gateway/architecture.yaml`, transcribed from rmx-mower-gateway; not a reviewed design.
 
 | Section | Holds | Feeds |
 |---|---|---|
 | `aspects` | Per device and bus of the brief, the `names` of what the firmware stores, exchanges, switches or senses there, with a `title` when more than one | Software block diagram |
 | `subsystems` | Mandatory, at least one: the blocks of the software block diagram, each an `id`, optional `name` (its label), `class` (from the software block diagram skill's `classes.yaml`) and, for a shared block (`shared_N` class, SWB-15), its `badge` letter, `description` and `decisions` (`DEC-nnn`). A subsystem with several components is a container of them; with one it is one box | Software block diagram |
 | `layers` | Ordered from the top (application) to the bottom (platform), each with `decisions` (`DEC-nnn`) | Layering diagram |
-| `components` | `subsystem` (mandatory, a declared subsystem), optional `name` and `lines` (contents shown as lines in its box), layer, `path` (the ESP-IDF component directory), `sources` (globs of the files it owns; default all sources under `path`), `depends_on` (other components), `idf_requires` (ESP-IDF or managed components), `hardware` (buses or devices of the brief), `interfaces` (public headers), `requirements` (`F-REQ-nnn` or `NF-REQ-nnn`), `decisions` (`DEC-nnn`) | `depends_on` is the organigram and the lines of the block and layering diagrams |
+| `components` | `subsystem` (mandatory, a declared subsystem), optional `name` and `lines` (contents shown as lines in its box), layer, `path` (mandatory: its own ESP-IDF component directory, `main` or `components/<dir>`), `sources` (globs of the files it owns; default all sources under `path`), `depends_on` (other components), `idf_requires` (ESP-IDF or managed components), `hardware` (buses or devices of the brief), `interfaces` (public headers), `requirements` (`F-REQ-nnn` or `NF-REQ-nnn`), `decisions` (`DEC-nnn`) | `depends_on` is the organigram and the lines of the block and layering diagrams |
 | `allow_sideways` | Whether a component may depend on one in its own layer (default true) | Validator |
 | `tasks`, `isrs` | Owner component, priority, stack, source | Task table under the organigram, the checker |
 
@@ -61,7 +60,9 @@ Tests: `python -m unittest discover -s tests`.
 python plugin/tools/check_architecture.py --project <project root>
 ```
 
-Reads `.esp-architecture/manifest/architecture.yaml` (validated first) and `.esp-architecture/baseline/baseline.txt`, then the project's ESP-IDF component directories: `main/` and `components/*/` with a `CMakeLists.txt`. Each violation has a stable key:
+The architecture comes first, like a failing test: the manifest is written before the code. Code that breaks the architecture fails the check. A component without code is missing, which is progress, not a failure. There is no baseline of accepted violations.
+
+The checker reads `.esp-architecture/manifest/architecture.yaml` and validates it with the brief's `world.yaml` (`--world`, default `../brief/world.yaml` next to the manifest's folder), as `validate_manifest.py` does. Then it reads the project's ESP-IDF component directories: `main/` and `components/*/` with a `CMakeLists.txt`. Each finding has a stable key:
 
 | Key | Meaning |
 |---|---|
@@ -70,9 +71,9 @@ Reads `.esp-architecture/manifest/architecture.yaml` (validated first) and `.esp
 | `shared C` | Component C shares its ESP-IDF component directory with another component, so the build cannot enforce the boundary between them. |
 | `unowned F` | Source file F belongs to no component. |
 | `ambiguous F` | Two components claim file F. |
-| `missing C` | Component C has a `path` but no files. Components without a `path` are planned and skipped. |
+| `missing C` | Component C has no source files under its `path` yet. Not a violation. |
 
-Exit 0 when every violation is in the baseline and every baseline entry still occurs; 1 otherwise. `--write-baseline` records the current violations. Once a baseline exists it may only shrink: writing refuses new entries, and a fixed violation left in the baseline fails the check until it is removed. Done means an empty baseline.
+The report has one line per violation, the list of missing components and a progress line, for example `4 of 12 components have code, 0 violations`. Exit 0 when the only findings are `missing`, 1 on any other finding or an invalid manifest, 2 on bad usage.
 
 Includes are matched by header file name against the files components own; headers no component owns (ESP-IDF, libc) are skipped, and the build enforces those once each component is its own ESP-IDF component.
 

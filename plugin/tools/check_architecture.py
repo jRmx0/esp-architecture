@@ -1,19 +1,20 @@
 """Check an ESP-IDF project's code against its .esp-architecture/manifest/architecture.yaml.
 
-usage: python check_architecture.py [--project DIR] [--manifest FILE] [--baseline FILE] [--write-baseline]
+usage: python check_architecture.py [--project DIR] [--manifest FILE] [--world FILE]
 
-Defaults: --project . , --manifest <project>/.esp-architecture/manifest/architecture.yaml, --baseline <project>/.esp-architecture/baseline/baseline.txt.
-Exit 0 when every violation is in the baseline and every baseline entry still occurs,
-1 otherwise, 2 on bad usage. --write-baseline records the current violations; once a
-baseline exists it may only shrink.
+Defaults: --project . , --manifest <project>/.esp-architecture/manifest/architecture.yaml,
+--world ../brief/world.yaml next to the manifest's folder (the brief's hardware, for the manifest check).
+The architecture comes first: a component without code is missing, which is progress, not a failure.
+Exit 0 when the only findings are missing components, 1 on a violation or an invalid manifest, 2 on bad usage.
 
-Violations, one baseline key each:
+Violations:
   include A -> B     a file of component A includes a header of B, and A does not depend on B
   requires D -> R    ESP-IDF component directory D requires R, which no component in D may use
   shared C           component C is not its own ESP-IDF component (shares its directory)
   unowned F          source file F in main/ or components/*/ belongs to no component
   ambiguous F        source file F is claimed by two components
-  missing C          component C has a path but no files
+Not a violation:
+  missing C          component C has no source files under its path yet
 """
 import argparse
 import pathlib
@@ -23,7 +24,7 @@ import sys
 import yaml
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from validate_manifest import effective_deps, validate  # noqa: E402
+from validate_manifest import effective_deps, load_world, validate  # noqa: E402
 
 SOURCE_EXT = {".c", ".h", ".cpp", ".hpp", ".cc", ".hh"}
 INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*"([^"]+)"', re.M)
@@ -68,8 +69,6 @@ def owned_files(root, comps):
     """{relative posix path: [component ids]} for every source file a component claims."""
     owners = {}
     for c in comps:
-        if "path" not in c:
-            continue  # planned component, no code yet
         if "sources" in c:
             files = [f for g in c["sources"] for f in root.glob(g)]
         else:
@@ -98,7 +97,7 @@ def include_edges(root, owners):
 
 
 def find_violations(root, manifest):
-    """{baseline key: example detail}."""
+    """{finding key: example detail}. Keys start with the kind: include, requires, shared, unowned, ambiguous, missing."""
     comps = {c["id"]: c for c in manifest["components"]}
     rank = {l["id"]: i for i, l in enumerate(manifest["layers"])}
     owners = owned_files(root, comps.values())
@@ -109,7 +108,7 @@ def find_violations(root, manifest):
         if len(ids) > 1:
             found[f"ambiguous {f}"] = f"claimed by {', '.join(sorted(ids))}"
     for c in comps.values():
-        if "path" in c and not any(c["id"] in ids for ids in owners.values()):
+        if not any(c["id"] in ids for ids in owners.values()):
             found[f"missing {c['id']}"] = f"no source files under {c['path']}"
 
     for (src, dst), where in include_edges(root, owners).items():
@@ -120,8 +119,7 @@ def find_violations(root, manifest):
     component_dirs = {d.resolve(): d for d in idf_component_dirs(root)}
     by_dir = {}
     for c in comps.values():
-        if "path" in c:
-            by_dir.setdefault((root / c["path"]).resolve(), []).append(c)
+        by_dir.setdefault((root / c["path"]).resolve(), []).append(c)
     for d, members in by_dir.items():
         if len(members) > 1:
             for c in members:
@@ -132,8 +130,7 @@ def find_violations(root, manifest):
         allowed = {normalize(r) for c in members for r in c.get("idf_requires", [])}
         for c in members:
             for dep in deps[c["id"]]:
-                if "path" in comps[dep]:
-                    allowed.add(pathlib.PurePosixPath(comps[dep]["path"]).name)
+                allowed.add(pathlib.PurePosixPath(comps[dep]["path"]).name)
         for req in sorted(cmake_requirements(d) - allowed):
             found[f"requires {d.name} -> {req}"] = f"{d.relative_to(root).as_posix()}/CMakeLists.txt or idf_component.yml"
 
@@ -145,29 +142,24 @@ def find_violations(root, manifest):
     return found
 
 
-def read_baseline(path):
-    if not path.is_file():
-        return None
-    return {l.strip() for l in path.read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")}
-
-
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--project", default=".")
     ap.add_argument("--manifest")
-    ap.add_argument("--baseline")
-    ap.add_argument("--write-baseline", action="store_true")
+    ap.add_argument("--world")
     args = ap.parse_args(argv[1:])
     root = pathlib.Path(args.project).resolve()
-    manifest_path = pathlib.Path(args.manifest) if args.manifest else root / ".esp-architecture" / "manifest" / "architecture.yaml"
-    baseline_path = pathlib.Path(args.baseline) if args.baseline else root / ".esp-architecture" / "baseline" / "baseline.txt"
+    arch = root / ".esp-architecture"
+    manifest_path = pathlib.Path(args.manifest) if args.manifest else arch / "manifest" / "architecture.yaml"
+    world_path = pathlib.Path(args.world) if args.world else manifest_path.resolve().parent.parent / "brief" / "world.yaml"
 
     try:
         manifest = yaml.safe_load(manifest_path.read_text(encoding="utf-8")) or {}
+        world = load_world(world_path)
     except (OSError, yaml.YAMLError) as e:
-        print(f"{manifest_path}: {e}")
+        print(f"{e}")
         return 1
-    errors = validate(manifest)
+    errors = validate(manifest, world)
     if errors:
         for e in errors:
             print(f"{manifest_path}: {e}")
@@ -175,31 +167,15 @@ def main(argv):
         return 1
 
     found = find_violations(root, manifest)
-    baseline = read_baseline(baseline_path)
-
-    if args.write_baseline:
-        grown = sorted(set(found) - baseline) if baseline is not None else []
-        if grown:
-            for k in grown:
-                print(f"new: {k}  [{found[k]}]")
-            print(f"{baseline_path}: the baseline may only shrink; fix the violations above instead.")
-            return 1
-        baseline_path.parent.mkdir(parents=True, exist_ok=True)
-        baseline_path.write_text("# Known architecture violations. May only shrink. Written by check_architecture.py.\n"
-                                 + "".join(f"{k}\n" for k in sorted(found)), encoding="utf-8")
-        print(f"{baseline_path}: {len(found)} entries")
-        return 0
-
-    baseline = baseline or set()
-    new = sorted(set(found) - baseline)
-    stale = sorted(baseline - set(found))
-    for k in new:
+    missing = sorted(k.split(" ", 1)[1] for k in found if k.startswith("missing "))
+    violations = sorted(k for k in found if not k.startswith("missing "))
+    for k in violations:
         print(f"violation: {k}  [{found[k]}]")
-    for k in stale:
-        print(f"fixed, remove from baseline: {k}")
-    known = len(set(found) & baseline)
-    print(f"{len(new)} new, {known} in baseline, {len(stale)} stale baseline entries")
-    return 1 if new or stale else 0
+    if missing:
+        print(f"missing: {', '.join(missing)}")
+    total = len(manifest["components"])
+    print(f"{total - len(missing)} of {total} components have code, {len(violations)} violations")
+    return 1 if violations else 0
 
 
 if __name__ == "__main__":

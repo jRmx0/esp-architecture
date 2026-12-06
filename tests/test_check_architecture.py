@@ -134,11 +134,6 @@ class Violations(unittest.TestCase):
         with Project(manifest=m) as p:
             self.assertIn("missing flash", p.violations())
 
-    def test_planned_component_without_path_is_skipped(self):
-        m = with_components(*MANIFEST["components"], {"id": "radio", "subsystem": "core", "layer": "drivers", "description": "planned"})
-        with Project(manifest=m) as p:
-            self.assertEqual(p.violations(), {})
-
     def test_cmake_comments_and_variables_ignored(self):
         with Project() as p:
             p.write("components/flash/CMakeLists.txt",
@@ -146,54 +141,44 @@ class Violations(unittest.TestCase):
             self.assertEqual(p.violations(), {})
 
 
-class Baseline(unittest.TestCase):
-    def dirty(self, p):
-        p.write("components/orphan/CMakeLists.txt", 'idf_component_register(SRCS "orphan.c")\n')
-        p.write("components/orphan/orphan.c", "")
-        p.write("components/flash/CMakeLists.txt", 'idf_component_register(SRCS "flash.c" REQUIRES esp_driver_spi esp_wifi)\n')
-
-    def test_violation_fails_without_baseline(self):
-        with Project() as p:
-            self.dirty(p)
+class Report(unittest.TestCase):
+    def test_manifest_without_code_is_all_missing_and_passes(self):
+        with Project(files={}) as p:
             code, out = p.run()
-            self.assertEqual(code, 1)
-            self.assertIn("violation: requires flash -> esp_wifi", out)
+            self.assertEqual(code, 0)
+            self.assertIn("missing: flash, ui", out)
+            self.assertIn("0 of 2 components have code, 0 violations", out)
 
-    def test_baseline_accepts_known_violations(self):
-        with Project() as p:
-            self.dirty(p)
-            self.assertEqual(p.run("--write-baseline")[0], 0)
-            self.assertEqual(p.run()[0], 0)
+    def test_progress_counts_components_with_code(self):
+        with Project(files={k: v for k, v in FILES.items() if k.startswith("components/")}) as p:
+            code, out = p.run()
+            self.assertEqual(code, 0)
+            self.assertIn("missing: ui", out)
+            self.assertIn("1 of 2 components have code", out)
 
-    def test_new_violation_fails_with_baseline(self):
+    def test_forbidden_include_fails(self):
         with Project() as p:
-            self.dirty(p)
-            p.run("--write-baseline")
             p.write("components/flash/flash.c", '#include "ui.h"\n')
             p.write("main/ui.h", "")
             code, out = p.run()
             self.assertEqual(code, 1)
             self.assertIn("violation: include flash -> ui", out)
 
-    def test_fixed_violation_must_leave_baseline(self):
-        with Project() as p:
-            self.dirty(p)
-            p.run("--write-baseline")
-            (p.root / "components/orphan/orphan.c").unlink()
+    def test_violation_with_missing_component_fails(self):
+        m = with_components(*MANIFEST["components"],
+                            {"id": "radio", "subsystem": "core", "layer": "drivers", "path": "components/radio", "description": "r"})
+        with Project(manifest=m) as p:
+            p.write("components/flash/CMakeLists.txt", 'idf_component_register(SRCS "flash.c" REQUIRES esp_wifi)\n')
             code, out = p.run()
             self.assertEqual(code, 1)
-            self.assertIn("fixed, remove from baseline: unowned components/orphan/orphan.c", out)
-            self.assertEqual(p.run("--write-baseline")[0], 0)  # shrinking is allowed
-            self.assertEqual(p.run()[0], 0)
+            self.assertIn("violation: requires flash -> esp_wifi", out)
+            self.assertIn("missing: radio", out)
 
-    def test_baseline_cannot_grow(self):
-        with Project() as p:
-            self.dirty(p)
-            p.run("--write-baseline")
-            p.write("components/orphan/more.c", "")
-            code, out = p.run("--write-baseline")
-            self.assertEqual(code, 1)
-            self.assertIn("may only shrink", out)
+    def test_bad_usage_exits_2(self):
+        with Project() as p, contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit) as e:
+                p.run("--baseline", "x")
+            self.assertEqual(e.exception.code, 2)
 
     def test_invalid_manifest_stops_the_check(self):
         with Project() as p:
@@ -201,6 +186,16 @@ class Baseline(unittest.TestCase):
             code, out = p.run()
             self.assertEqual(code, 1)
             self.assertIn("Fix the manifest first", out)
+
+    def test_manifest_is_checked_with_the_brief_world(self):
+        m = with_components(MANIFEST["components"][0], dict(MANIFEST["components"][1], hardware=["spi2"]))
+        with Project(manifest=m) as p:
+            code, out = p.run()
+            self.assertEqual(code, 1)
+            self.assertIn("hardware spi2 is not a bus or device of the brief", out)
+            p.write(".esp-architecture/brief/world.yaml",
+                    yaml.safe_dump({"version": 1, "hardware": {"buses": [{"id": "spi2", "kind": "spi", "description": "SPI"}]}}))
+            self.assertEqual(p.run()[0], 0)
 
 
 if __name__ == "__main__":

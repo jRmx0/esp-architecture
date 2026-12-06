@@ -148,6 +148,7 @@
           "id",
           "subsystem",
           "layer",
+          "path",
           "description"
         ],
         "properties": {
@@ -175,8 +176,9 @@
             "$ref": "#/$defs/id"
           },
           "path": {
-            "description": "Directory of the ESP-IDF component, relative to the project root.",
-            "type": "string"
+            "description": "Its ESP-IDF component directory, relative to the project root: main, or components/<dir>. One directory per component; check_architecture.py reports a directory shared by two components.",
+            "type": "string",
+            "pattern": "^(main|components/[A-Za-z0-9_.-]+)$"
           },
           "sources": {
             "description": "Globs, relative to the project root, of the files this component owns. Default: every .c/.h/.cpp/.hpp under path. Needed when several components share one ESP-IDF component directory.",

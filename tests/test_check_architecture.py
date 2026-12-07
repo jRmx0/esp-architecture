@@ -204,6 +204,36 @@ class Violations(unittest.TestCase):
         """
         self.assertEqual(ca.prototypes(text), ["storage_name", "storage_read"])
 
+    def test_prototype_right_after_the_c_plus_plus_guard(self):
+        text = """#ifdef __cplusplus
+        extern "C" {
+        #endif
+        int storage_init(void);
+        int storage_read(void);
+        #ifdef __cplusplus
+        }
+        #endif
+        """
+        self.assertEqual(ca.prototypes(text), ["storage_init", "storage_read"])
+
+    def test_function_pointer_fields_are_not_prototypes(self):
+        text = """typedef void (*handler_t)(int pin, void *ctx);
+        typedef struct {
+            void (*pin_set)(int pin, void *ctx);
+            int (*pin_get)(int pin);
+        } ops_t;
+        static inline int twice(int x) { return helper(x); }
+        int storage_read(void);
+        """
+        self.assertEqual(ca.prototypes(text), ["storage_read"])
+
+    def test_api_with_guard_and_only_init(self):
+        with Project() as p:
+            p.write(f"{API}/include/storage.h",
+                    '#ifdef __cplusplus\nextern "C" {\n#endif\nint storage_init(void);\n#ifdef __cplusplus\n}\n#endif\n')
+            p.write(f"{FLASH}/flash.c", "int storage_init(void) { return 0; }\n")
+            self.assertEqual(p.violations(), {})
+
     def test_cmake_comments_and_variables_ignored(self):
         with Project() as p:
             p.write(f"{FLASH}/CMakeLists.txt",

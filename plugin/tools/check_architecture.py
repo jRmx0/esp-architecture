@@ -91,13 +91,22 @@ def clean(text):
     return re.sub(r"^[ \t]*#(?:[^\n]*\\\n)*[^\n]*", "", text, flags=re.M)
 
 
-PROTOTYPE = re.compile(r"(?:^|(?<=[;}]))\s*([\w\s\*]+?)\b(\w+)\s*\(([^;{}]*)\)\s*;")
+PROTOTYPE = re.compile(r"(?:^|(?<=[;{}]))\s*([\w\s\*]+?)\b(\w+)\s*\(([^;{}]*)\)\s*;")
+
+
+# In the text before the name: typedef (a type, not a function), return and else (a statement in an inline body).
+NOT_BEFORE = {"typedef", "return", "else"}
+# As the name: a C type, so the match is a function pointer such as `void (*f)(int)`.
+NOT_A_NAME = {"void", "int", "char", "short", "long", "float", "double", "signed", "unsigned", "struct", "union",
+              "enum", "const", "volatile", "bool"}
 
 
 def prototypes(text):
     """The names of the functions a header declares. shortcut: a regex over the text without comments, so macros
     that expand to declarations and unusual declarators can fool it."""
-    return [m[2] for m in PROTOTYPE.finditer(clean(text)) if "typedef" not in m[1].split()]
+    return [m[2] for m in PROTOTYPE.finditer(clean(text))
+            if m[1].strip() and not NOT_BEFORE.intersection(m[1].split()) and m[2] not in NOT_A_NAME
+            and not m[3].lstrip().startswith("*")]
 
 
 EXTERN = re.compile(r'\bextern\b(?!\s*")([^;{}]*);')

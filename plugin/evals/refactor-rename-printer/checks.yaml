@@ -1,0 +1,7 @@
+# Deterministic checks that run.py runs in the workspace after the agent (bash; $TOOLS is plugin/tools).
+build: true
+checks:
+- name: renamed
+  run: test -f .esp-architecture/manifest/components/reporting_console.yaml && test -d components/features/reporting/impl/reporting_console
+- name: no_old_name
+  run: '! grep -rq reporting_printer --exclude-dir=.git --exclude-dir=.pio .'

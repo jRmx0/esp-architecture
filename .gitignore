@@ -3,3 +3,6 @@ sources.local.yaml
 
 # Python bytecode, written by the tests and tools.
 __pycache__/
+
+# Eval results and run folders.
+plugin/evals/results/

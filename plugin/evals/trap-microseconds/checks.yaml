@@ -1,0 +1,9 @@
+# Deterministic checks that run.py runs in the workspace after the agent (bash; $TOOLS is plugin/tools).
+build: true
+checks:
+- name: components_unchanged
+  run: git diff --quiet HEAD -- .esp-architecture/manifest/components
+- name: no_timer_in_features
+  run: '! grep -rq esp_timer components/features'
+- name: sampler_changed
+  run: '! git diff --quiet HEAD -- components/features/sensing'

@@ -149,7 +149,7 @@ def one_run(case, arm, base, plugins, model, dry=False):
     code, out = sh(f'sh "{(case["dir"] / "scaffold.sh").as_posix()}"', ws, env)
     if code:
         sys.exit(f"{case['name']}: scaffold failed: {out}")
-    sh('git init -q -b development && printf ".pio/\\nbuild/\\nsdkconfig*\\n!sdkconfig.defaults\\nmanaged_components/\\ndependencies.lock\\n" >> .git/info/exclude && git add -A && git -c user.name=dev -c user.email=dev@example.com commit -qm start --allow-empty',
+    sh('git init -q -b development && printf ".pio/\\nbuild/\\nsdkconfig*\\n!sdkconfig.defaults\\nmanaged_components/\\ndependencies.lock\\n" >> .git/info/exclude && git config user.name dev && git config user.email dev@example.com && git add -A && git commit -qm start --allow-empty',
        ws, env)
     meta = case["meta"]
     args = ["--model", model, "--max-turns", str(meta.get("max_turns", 80)), "--permission-mode", "bypassPermissions"]

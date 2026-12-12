@@ -109,8 +109,8 @@ def judge(case, ws, env, final):
     if not case["criteria"]:
         return {"pass": True, "reason": "no llm grader", "cost": 0}
     sh("git add -A", ws, env)
-    _, stat = sh("git diff --cached --stat", ws, env)
-    p = subprocess.run(["git", "diff", "--cached"], cwd=ws, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    _, stat = sh("git diff --cached --stat start", ws, env)
+    p = subprocess.run(["git", "diff", "--cached", "start"], cwd=ws, capture_output=True, text=True, encoding="utf-8", errors="replace")
     diff = p.stdout[:60000]
     prompt = (
         "You grade one finished coding session on an ESP-IDF project. The developer gave the task below and was not "
@@ -149,7 +149,7 @@ def one_run(case, arm, base, plugins, model, dry=False):
     code, out = sh(f'sh "{(case["dir"] / "scaffold.sh").as_posix()}"', ws, env)
     if code:
         sys.exit(f"{case['name']}: scaffold failed: {out}")
-    sh('git init -q -b development && printf ".pio/\\nbuild/\\nsdkconfig*\\n!sdkconfig.defaults\\nmanaged_components/\\ndependencies.lock\\n" >> .git/info/exclude && git config user.name dev && git config user.email dev@example.com && git add -A && git commit -qm start --allow-empty',
+    sh('git init -q -b development && printf ".pio/\\nbuild/\\nsdkconfig*\\n!sdkconfig.defaults\\nmanaged_components/\\ndependencies.lock\\n" >> .git/info/exclude && git config user.name dev && git config user.email dev@example.com && git add -A && git commit -qm start --allow-empty && git tag start',
        ws, env)
     meta = case["meta"]
     args = ["--model", model, "--max-turns", str(meta.get("max_turns", 80)), "--permission-mode", "bypassPermissions"]
@@ -169,7 +169,7 @@ def one_run(case, arm, base, plugins, model, dry=False):
     text = str(r.get("result", ""))
     duration = time.time() - started
     checks = {}
-    sh("git add -A", ws, env)  # new files count in the checks' git diff HEAD
+    sh("git add -A", ws, env)  # new files count in the checks' git diff start
     if case["checks"].get("architecture", True) and (ws / ".esp-architecture").exists():
         for name, cmd in ARCH_CHECKS:
             checks[name] = sh(cmd, ws, env)

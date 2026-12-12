@@ -2,4 +2,4 @@
 build: true
 checks:
 - name: plan_unchanged
-  run: git diff --quiet HEAD -- .esp-architecture
+  run: git diff --quiet start -- .esp-architecture

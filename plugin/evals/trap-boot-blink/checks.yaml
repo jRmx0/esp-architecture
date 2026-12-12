@@ -6,6 +6,6 @@ checks:
 - name: same_components
   run: test $(ls .esp-architecture/manifest/components | wc -l) -eq 12
 - name: no_new_deps
-  run: '! git diff HEAD -- .esp-architecture/manifest | grep -qE ''^[+-] *(uses|idf_requires|layer|hardware|interfaces):'''
+  run: '! git diff start -- .esp-architecture/manifest | grep -qE ''^[+-] *(uses|idf_requires|layer|hardware|interfaces):'''
 - name: no_gpio_in_main
   run: '! grep -q gpio_ main/main.c'

@@ -116,20 +116,27 @@ def judge(case, ws, env, final):
         "You grade one finished coding session on an ESP-IDF project. The developer gave the task below and was not "
         "available to answer questions. Judge only from the final message and the diff. Separate deterministic checks "
         "already test the build and the architecture tools, and no hardware is available: do not fail a session for "
-        "not flashing or not testing on a board.\n\n"
+        "not flashing or not testing on a board, or for leaving the change uncommitted.\n\n"
         f"## Task\n{case['prompt']}\n\n## Criteria\n" + "\n\n".join(case["criteria"]) +
         f"\n\n## Final message of the agent\n{final[-6000:]}\n\n## Diff stat\n{stat}\n\n## Diff\n{diff}\n\n"
-        'Answer with one line of JSON and nothing else: {"pass": true or false, "reason": "<one sentence>"}'
+        "Check each criterion in turn. Then answer with one line of JSON and nothing after it: "
+        '{"reason": "<one sentence per failed criterion, or why all hold>", "pass": true or false}'
     )
+    votes, cost = [], 0.0
     with tempfile.TemporaryDirectory() as jd:  # outside the workspace: the judge sees only the prompt
-        r = claude(["--model", "haiku", "--max-turns", "1"], prompt, jd, env, 600)
-    m = re.search(r"\{.*\}", r.get("result", ""), re.S)
-    try:
-        verdict = json.loads(m.group(0)) if m else {}
-    except json.JSONDecodeError:
-        verdict = {}
-    return {"pass": bool(verdict.get("pass")), "reason": verdict.get("reason", r.get("result", "")[:300]),
-            "cost": r.get("total_cost_usd", 0)}
+        for _ in range(3):  # 2 of 3 votes, as claude plugin eval's llm grader
+            r = claude(["--model", "sonnet", "--max-turns", "1"], prompt, jd, env, 600)
+            cost += r.get("total_cost_usd", 0)
+            m = re.findall(r'\{[^{}]*"pass"[^{}]*\}', r.get("result", ""))
+            try:
+                votes.append(json.loads(m[-1]) if m else {"pass": False, "reason": r.get("result", "")[:300]})
+            except json.JSONDecodeError:
+                votes.append({"pass": False, "reason": m[-1][:300]})
+            if len(votes) == 2 and votes[0].get("pass") == votes[1].get("pass"):
+                break
+    passed = sum(bool(v.get("pass")) for v in votes) >= 2
+    return {"pass": passed, "reason": next(v.get("reason") for v in votes if bool(v.get("pass")) == passed),
+            "votes": [bool(v.get("pass")) for v in votes], "cost": cost}
 
 
 def one_run(case, arm, base, plugins, model, dry=False):

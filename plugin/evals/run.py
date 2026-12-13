@@ -28,7 +28,7 @@ BASH = os.environ.get("EVAL_BASH") or (next(str(p / "bin" / "bash.exe") for p in
 CLAUDE = shutil.which("claude")
 PIO_DIR = Path.home() / ".platformio" / "penv" / "Scripts"
 ARMS = {"pstack": ["pstack"], "esp": ["pstack", "esp-architecture"]}
-LIMIT_RE = re.compile(r"usage limit|rate limit|limit reached|resets? at|overloaded|529", re.I)
+LIMIT_RE = re.compile(r"hit your .{0,20}limit|usage limit|rate limit|limit reached|overloaded", re.I)
 # The orchestrating session's variables: a child that sees them thinks it is a nested session.
 DROP_ENV = re.compile(r"^(CLAUDECODE|CLAUDE_CODE_(?!GIT_BASH_PATH).*|CLAUDE_PID|CLAUDE_EFFORT|CLAUDE_AGENT_SDK_VERSION|ORCA_.*)$")
 
@@ -156,14 +156,10 @@ def one_run(case, arm, base, plugins, model, dry=False):
     for p in ARMS[arm]:
         args += ["--plugin-dir", str(plugins[p])]
     started = time.time()
-    while not dry:
+    if not dry:
         r = claude(args, case["prompt"], ws, env, int(meta.get("timeout_seconds", 1800)))
-        text = str(r.get("result", ""))
-        if r.get("is_error") and not r.get("timed_out") and r.get("num_turns", 0) <= 1 and LIMIT_RE.search(text):
-            print(f"  usage limit, waiting 15 min: {text[:200]}", flush=True)
-            time.sleep(900)
-            continue
-        break
+        if r.get("is_error") and LIMIT_RE.search(str(r.get("result", ""))):
+            return None  # a usage limit is not a result: the caller waits and runs it again
     if dry:  # no agent: the checks of the untouched fixture
         r = {"result": "", "num_turns": 0, "total_cost_usd": 0}
     text = str(r.get("result", ""))
@@ -178,6 +174,8 @@ def one_run(case, arm, base, plugins, model, dry=False):
     for c in case["checks"].get("checks", []):
         checks[c["name"]] = sh(c["run"], ws, env)
     grade = {"pass": False, "reason": "dry", "cost": 0} if dry else judge(case, ws, env, text)
+    if LIMIT_RE.search(str(grade["reason"])):
+        return None
     if case["checks"].get("build"):
         checks["build"] = sh("pio run" + (f' -e {case["checks"]["build"]}' if isinstance(case["checks"]["build"], str) else ""),
                              ws, env, 1800)
@@ -247,7 +245,9 @@ def main():
                     print(summarize(a.out, cases)[0])
                     return 2
                 print(f"{case['name']} {arm} {rep + 1}", flush=True)
-                r = one_run(case, arm, base, plugins, a.model, a.dry)
+                while (r := one_run(case, arm, base, plugins, a.model, a.dry)) is None:
+                    print("  usage limit: waiting 15 min, then the same run again", flush=True)
+                    time.sleep(900)
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(json.dumps(r, indent=1), encoding="utf-8")
                 failed = [k for k, v in r["checks"].items() if not v["ok"]]

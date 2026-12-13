@@ -14,9 +14,13 @@ A violation fails CI. The violations are `include`, `requires`, `folder`, `unown
 
 ## The first architecture: orchestrator `init`
 
-If the project has no `.esp-architecture/`, the `orchestrator` skill picks `init`. The developer can also ask for `init`. It runs the skills in order, one worker session per skill: `brief`, the five diagram skills, `manifest`, then `interfaces`.
+If the project has no `.esp-architecture/`, the `orchestrator` skill picks `init`. The developer can also ask for `init`. It runs the skills in order, in one session: `brief`, the five diagram skills, `manifest`, then `interfaces`.
 
-The diagram skills draw the drafts in `draft/` by hand, and the `manifest` skill writes the manifest until the diagrams it generates match the drafts. That comparison is the check of the first manifest.
+The run is autonomous by default. The developer approves only the requirements and the hardware facts, in the `brief` step. For each one that is missing, the agent gives options and a recommendation, and waits for the approval. Every other step is done when its check passes, and the agent commits it and goes on. The PR is the human review: the developer can read the generated diagrams there, but does not have to.
+
+Pair mode is on request. The agent builds the architecture with the developer: each skill runs in its own worker session, the developer draws the drafts with the agent, and approves each step.
+
+The diagram skills draw the drafts in `draft/` by their rules, and the `manifest` skill writes the manifest until the diagrams it generates match the drafts. That comparison is the check of the first manifest.
 
 The last step is a PR to `development` with only the architecture. Every declared header exists as a file (the `interfaces` skill wrote it), and the PR adds the CI check. The PR has no `.c` file. The checker reports every component as missing, and CI passes. Without the headers it fails with `absent`.
 
@@ -44,7 +48,7 @@ The agent tells the developer which path it took. The developer can override it.
 
 If `.esp-architecture/` exists, the `orchestrator` skill picks `modify`. It runs in one session:
 
-1. It asks what changes.
+1. It reads what changes from the request, and asks only for a requirement or a hardware fact that is not approved.
 2. It runs the skills that the change touches (`brief` when a requirement or a hardware fact changes, then `manifest`, then `interfaces` when a header changes) itself, one after another.
 3. It runs all checks.
 4. It ends with the architecture commit.
@@ -53,7 +57,7 @@ Then it tells the developer how the code follows. If the change only adds compon
 
 ## Sessions
 
-Every skill can run in any session, one after another. A diagram skill that finds a gap in the brief runs the `brief` skill in the same session. One worker session per skill is used only by orchestrator `init`, or if the developer asks for it.
+Every skill can run in any session, one after another. A diagram skill that finds a gap in the brief runs the `brief` skill in the same session. One worker session per skill is used only by orchestrator `init` in pair mode, or if the developer asks for it.
 
 ## The hooks
 

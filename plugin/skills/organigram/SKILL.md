@@ -1,11 +1,11 @@
 ---
 name: organigram
-description: Draw an ESP-IDF project's organigram by hand, from its brief, by this skill's rules. Use when the developer asks for the organigram, the hierarchy of control, who calls whom, or shared resources. Saves the approved drawing to .esp-architecture/draft/organigram.md.
+description: Draw an ESP-IDF project's organigram from its brief, by this skill's rules. Use when the developer asks for the organigram, the hierarchy of control, who calls whom, or shared resources. Saves the drawing to .esp-architecture/draft/organigram.md.
 ---
 
 # Organigram
 
-Draws who directs whom, like an org chart: the hierarchy of control and dependencies from main down to the drivers. The drawing is made by hand with the developer, one change at a time, and saved to `.esp-architecture/draft/organigram.md`. The manifest skill later writes the manifest from the drafts and checks the generated diagrams against them. This skill is for the first architecture (orchestrator `init`) only. After `init`, the manifest is the only source: a change goes to the manifest skill, and the current diagram is the generated `.esp-architecture/diagrams/organigram.md`.
+Draws who directs whom, like an org chart: the hierarchy of control and dependencies from main down to the drivers. The agent draws it by the rules alone (autonomous, the default), or with the developer, one change at a time (pair mode, on request). The drawing is saved to `.esp-architecture/draft/organigram.md`. The manifest skill later writes the manifest from the drafts and checks the generated diagrams against them. This skill is for the first architecture (orchestrator `init`) only. After `init`, the manifest is the only source: a change goes to the manifest skill, and the current diagram is the generated `.esp-architecture/diagrams/organigram.md`.
 
 ## Boundaries
 
@@ -28,18 +28,18 @@ Draws who directs whom, like an org chart: the hierarchy of control and dependen
 ## Steps
 
 1. Read the brief, the rules and the classes, and `draft/organigram.md` if a drawing exists.
-2. Draw with the mermaid-helper plugin (its `mermaid-flowchart` skill): a Mermaid `flowchart`, saved as a draft the developer opens in the browser.
-3. Change it one point at a time with the developer, reading their notes on the draft, until they are satisfied. When a rule does not fit, say so and agree the change with the developer; a rule change is a plugin change.
-4. Copy the final source from the mermaid-helper draft into `.esp-architecture/draft/organigram.md` (the drafts live outside the repository):
+2. Draw a Mermaid `flowchart` that follows every rule. In pair mode, draw it with the mermaid-helper plugin (its `mermaid-flowchart` skill), saved as a draft the developer opens in the browser.
+3. Autonomous: check the drawing against each rule in turn and fix what breaks one. Pair mode: change it one point at a time with the developer, reading their notes on the draft, until they are satisfied. When a rule does not fit, the drawing still follows it: say so in your report (autonomous) or agree the change with the developer (pair mode); a rule change is a plugin change.
+4. Write the final source into `.esp-architecture/draft/organigram.md` (in pair mode, copy it from the mermaid-helper draft, which lives outside the repository):
 
    ````markdown
    # Organigram
 
-   Hand-drawn with the organigram skill, by its rules; not generated.
+   Drawn with the organigram skill, by its rules; not generated.
 
    ```mermaid
    <the source>
    ```
    ````
 
-5. When the developer approves, go on with whatever is left. Commit the draft only when they ask for it (for example "Approved, commit").
+5. Autonomous: commit the draft. Pair mode: when the developer approves, go on with whatever is left, and commit the draft only when they ask for it (for example "Approved, commit").

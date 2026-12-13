@@ -10,9 +10,9 @@ AI agents that write ESP-IDF firmware tend to ignore architecture. The plugin ma
 
 The plugin installs in Claude Code. Its skills (§9) take a project from what it builds to architecture as code, and its hooks run the checks while an agent codes ([Workflow](Workflow.md)). It ships the manifest schema and its validator (§4), the checker that compares the code with the manifest (§5), the diagram generator (§6), the requirements check (§7), the rule catalog (§8) and a CI workflow that runs the checks ([Workflow](Workflow.md)). The open work is in the epic's sub-issues.
 
-## 3. Rule sources
+## 3. Rule text
 
-Rules are public, in our own words, each with an ID and a rationale. Where a rule comes from (book, page, context) is kept only in each maintainer's local `sources.local.yaml`, which git ignores, so no copyrighted text or citation is published. Espressif documentation is cited openly. The rules are in `plugin/rules/rules.yaml` (§8). Before a PR that touches them, a maintainer runs `python tools/check_sources.py`: it fails when a rule has no entry (source, location, context) in `sources.local.yaml` or an entry names no rule, and it skips when the file is absent, as in CI.
+Rules are public, in our own words, each with an ID and a rationale. The repo holds no text, quote or citation from a book. Espressif documentation is cited openly. The rules are in `plugin/rules/rules.yaml` (§8).
 
 ## 4. The manifest: `.esp-architecture/manifest/`
 
@@ -212,7 +212,7 @@ Exit 0 when the requirements trace through the manifest, 1 with one error per li
 | structure | 030 subsystems drawn as blocks holding their components, 031 subsystems bundle what is used together, 032 combine or split by use, 033 shared resources have an owner, 034 features and core with derived folders | 030, 034 (validator, checker, generator), 033 marked `shared` in the organigram; 031 is planned as a check ([#15](https://github.com/jRmx0/esp-architecture/issues/15)) |
 | concurrency | 040 short interrupt handlers that hand work to tasks, 041 interrupts only when timing needs them, 042 shared data protected, 043 priorities follow importance | review |
 
-Rules come from published embedded-systems design guidance and the ESP-IDF documentation; the exact sources are in the maintainers' local map (§3).
+Rules come from published embedded-systems design guidance and the ESP-IDF documentation (§3).
 
 ## 9. Skills
 
@@ -251,7 +251,7 @@ Exit 0 when the brief is well formed, 1 with one error per line: `world.yaml` ag
 
 ### 9.2 Diagram skills: `.esp-architecture/draft/`
 
-Each diagram has its own skill, with its own self-contained rules (`plugin/skills/<skill>/rules.md`, each rule `### ABC-nn Title`, the rule and a `**Why:**` line) and its own classes (`plugin/skills/<skill>/classes.yaml`: class name → Mermaid `classDef` style and what it marks; a new kind of box gets a new class, never an inline style). A skill reads only the brief (the organigram and layering skills also the earlier drafts), draws by its rules (in pair mode, with the developer using the mermaid-helper plugin), and writes the final Mermaid source into `.esp-architecture/draft/<skill>.md`, the place for hand-written content before it is formalized. Information the brief lacks becomes an open question (§9.1), never an invented fact. Rule sources are kept like the catalog's (§3): `tools/check_sources.py` covers every skill's `rules.md`.
+Each diagram has its own skill, with its own self-contained rules (`plugin/skills/<skill>/rules.md`, each rule `### ABC-nn Title`, the rule and a `**Why:**` line) and its own classes (`plugin/skills/<skill>/classes.yaml`: class name → Mermaid `classDef` style and what it marks; a new kind of box gets a new class, never an inline style). A skill reads only the brief (the organigram and layering skills also the earlier drafts), draws by its rules (in pair mode, with the developer using the mermaid-helper plugin), and writes the final Mermaid source into `.esp-architecture/draft/<skill>.md`, the place for hand-written content before it is formalized. Information the brief lacks becomes an open question (§9.1), never an invented fact. Rule text follows the catalog's (§3).
 
 | Skill | Draws | Rules |
 |---|---|---|

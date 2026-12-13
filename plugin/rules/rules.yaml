@@ -1,5 +1,4 @@
 # Architecture rules for ESP-IDF projects. Public and in our own words.
-# Each rule's source is kept only in the maintainer's gitignored sources.local.yaml (see CLAUDE.md).
 # checked_by: the tool that enforces it, or `review` when a person or agent must judge it.
 # see: public references only (Espressif documentation).
 version: 1

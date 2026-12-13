@@ -127,7 +127,7 @@ The checker reads the manifest folder `.esp-architecture/manifest/` and validate
 | `verb H f` | Function f of header H does not start with `<H without .h>_`; on the component interface of a component in the layer marked `drivers: true` it must also be `open`, `close`, `read`, `write` or `ioctl_<action>` after the prefix; the header `<id>_close.h` of such a component holds only `<id>_close`. Api headers are not bound to the verbs. |
 | `extern H v` | Header H declares the non-const `extern` variable v. |
 | `main F f` | File F of `main` defines function f. `main` defines only `app_main`, which starts the features; other logic belongs in a component (a regex finds definitions that start in column 0). |
-| `ci W` | The project has `.github/workflows/` but not the template's checks in W, `.github/workflows/esp-architecture.yml`: the file is absent, it does not run on `pull_request`, its plugin `ref` is older than the template's, or its job `architecture` differs from the template's in any other way. Only `runs-on` may differ, and `ref` may name a newer release. Branches are not checked. |
+| `ci W` | The project has `.github/workflows/` but not the template's checks in W, `.github/workflows/esp-architecture.yml`: the file is absent, it does not run on `pull_request`, or its job `architecture` differs from the template's. Only `runs-on` may differ, so the plugin `ref` must be `development`. Branches are not checked. |
 | `hooks S` | The project's Claude Code settings file S (`.claude/settings.json` or `.claude/settings.local.json`) turns the hooks off: `disableAllHooks: true`, or `ESP_ARCHITECTURE_HOOKS` set to `off` in its `env`. |
 | `missing C` | Component C has no `.c` file in its folder yet. Not a violation. |
 

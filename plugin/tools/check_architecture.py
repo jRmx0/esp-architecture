@@ -29,7 +29,7 @@ Violations:
   extern H v         header H declares the non-const extern variable v
   main F f           file F of main defines function f; main defines only app_main
   ci W               the CI workflow W is absent while .github/workflows/ exists, or its job `architecture`
-                     differs from the template's (only runs-on may differ, and ref may name a newer release)
+                     differs from the template's (only runs-on may differ; ref must be development)
   hooks S            the project's Claude Code settings file S turns the hooks off
 Not a violation:
   missing C          component C has no .c file in its folder yet (headers come first)
@@ -49,7 +49,6 @@ from validate_manifest import (api_path, component_path, effective_deps, entries
 
 TEMPLATE = pathlib.Path(__file__).resolve().parent.parent / "templates" / "esp-architecture.yml"
 WORKFLOW = ".github/workflows/esp-architecture.yml"
-PLUGIN_REPO = "jRmx0/esp-architecture"
 DRIVER_VERB = re.compile(r"(open|close|read|write|ioctl_\w+)$")
 HEADER_EXT = {".h", ".hpp", ".hh"}
 SOURCE_EXT = {".c", ".h", ".cpp", ".hpp", ".cc", ".hh"}
@@ -253,18 +252,6 @@ def allowed_requires(manifest, c, table, apis, impls):
     return allowed
 
 
-def release(ref):
-    return tuple(int(n) for n in re.findall(r"\d+", str(ref)))
-
-
-def plugin_ref(job):
-    """Pops and returns the ref of the step that checks out the plugin's repo, or None."""
-    for step in job.get("steps") or []:
-        if isinstance(step, dict) and (step.get("with") or {}).get("repository") == PLUGIN_REPO:
-            return step["with"].pop("ref", None)
-    return None
-
-
 def ci_findings(root):
     """The `ci` finding when the project has GitHub workflows but not the template's checks."""
     if not (root / ".github" / "workflows").is_dir():
@@ -281,14 +268,11 @@ def ci_findings(root):
     if not isinstance(job, dict):
         return {f"ci {WORKFLOW}": "no job architecture"}
     template_job = copy.deepcopy(want["jobs"]["architecture"])
-    floor, ref = plugin_ref(template_job), plugin_ref(job)
     job.pop("runs-on", None)
     template_job.pop("runs-on", None)
     triggers = have.get("on", have.get(True))  # YAML 1.1 reads the key `on` as true
     if "pull_request" not in (triggers or {}):
         return {f"ci {WORKFLOW}": "does not run on pull_request"}
-    if ref is None or release(ref) < release(floor):
-        return {f"ci {WORKFLOW}": f"the plugin ref {ref} is older than the template's {floor}"}
     if job != template_job:
         return {f"ci {WORKFLOW}": "the job architecture differs from the template's"}
     return {}

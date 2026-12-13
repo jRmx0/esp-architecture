@@ -31,7 +31,7 @@ class Hooks(unittest.TestCase):
         """The decision the hook prints, or None."""
         data = {"cwd": str(self.project), "stop_hook_active": stop_hook_active,
                 "tool_input": {"file_path": str(self.project / file_path)} if file_path else {}}
-        base = {k: v for k, v in os.environ.items() if k != "ESP_ARCHITECTURE_HOOKS"}
+        base = {k: v for k, v in os.environ.items() if k != "ESPSTACK_HOOKS"}
         env = {**base, "CLAUDE_PROJECT_DIR": str(self.project), **env}
         p = subprocess.run([sys.executable, str(HOOK), event], input=json.dumps(data), env=env,
                            capture_output=True, text=True)
@@ -59,7 +59,7 @@ class Hooks(unittest.TestCase):
         self.assertIn("include main -> keys", d["reason"])
 
     def test_stale_diagrams_block_the_end_of_the_turn(self):
-        (self.project / ".esp-architecture/diagrams/organigram.md").unlink()
+        (self.project / ".espstack/architecture/diagrams/organigram.md").unlink()
         d = self.hook("stop")
         self.assertIn("generate_diagrams.py --check", d["reason"])
 
@@ -88,13 +88,13 @@ class Hooks(unittest.TestCase):
 
     def test_project_without_manifest_is_skipped(self):
         self.forbidden_include()
-        shutil.rmtree(self.project / ".esp-architecture")
+        shutil.rmtree(self.project / ".espstack/architecture")
         self.assertIsNone(self.hook("post", "main/ui.c"))
         self.assertIsNone(self.hook("stop"))
 
     def test_turned_off(self):
         self.forbidden_include()
-        self.assertIsNone(self.hook("stop", ESP_ARCHITECTURE_HOOKS="off"))
+        self.assertIsNone(self.hook("stop", ESPSTACK_HOOKS="off"))
 
 
 if __name__ == "__main__":

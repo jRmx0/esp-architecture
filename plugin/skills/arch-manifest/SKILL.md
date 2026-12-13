@@ -1,6 +1,6 @@
 ---
-name: manifest
-description: Write an ESP-IDF project's manifest (the folder .esp-architecture/manifest/) and generate the diagrams from it. In init, write it from the hand-drawn diagrams in .esp-architecture/draft/ and compare until they match. After init, the manifest is the only source, and a change edits it directly. Use when the diagrams are drawn and the architecture is wanted as code, or when the architecture changes.
+name: arch-manifest
+description: Write an ESP-IDF project's manifest (the folder .espstack/architecture/manifest/) and generate the diagrams from it. In init, write it from the hand-drawn diagrams in .espstack/architecture/draft/ and compare until they match. After init, the manifest is the only source, and a change edits it directly. Use when the diagrams are drawn and the architecture is wanted as code, or when the architecture changes.
 ---
 
 # Manifest
@@ -9,15 +9,15 @@ Turns the hand-drawn diagrams into architecture as code, and later keeps that co
 
 | Mode | When | Source |
 |---|---|---|
-| init | `manifest/` does not exist yet, in orchestrator `init` | the drafts in `.esp-architecture/draft/`. The manifest is right when the diagrams generated from it match them |
+| init | `manifest/` does not exist yet, in orchestrator `init` | the drafts in `.espstack/architecture/draft/`. The manifest is right when the diagrams generated from it match them |
 | change | `manifest/` exists | the manifest itself. Edit it for the change, then generate the diagrams again. Do not read or update the drafts, and do not run `compare_diagrams.py` |
 
-After init, the manifest is the only source of the architecture. The generated diagrams in `.esp-architecture/diagrams/` are what a person reads.
+After init, the manifest is the only source of the architecture. The generated diagrams in `.espstack/architecture/diagrams/` are what a person reads.
 
 ## Boundaries
 
-- **Read only the brief and the drafts** in init, **the brief and the manifest** in change mode, never the project's code. A fact the manifest needs but they do not hold becomes an open question in `brief/open-questions.md` (`- Asked by: manifest`, `- Blocks: ...`).
-- **Write** the manifest folder `.esp-architecture/manifest/` and the generated `.esp-architecture/diagrams/`. Never a draft. In init, a draft that must change goes back to its diagram skill, which runs in this session before the manifest goes on.
+- **Read only the brief and the drafts** in init, **the brief and the manifest** in change mode, never the project's code. A fact the manifest needs but they do not hold becomes an open question in `brief/open-questions.md` (`- Asked by: arch-manifest`, `- Blocks: ...`).
+- **Write** the manifest folder `.espstack/architecture/manifest/` and the generated `.espstack/architecture/diagrams/`. Never a draft. In init, a draft that must change goes back to its diagram skill, which runs in this session before the manifest goes on.
 - What the project builds (system, context, hardware, interfaces) stays in `brief/world.yaml`; the manifest holds only the design and refers to the brief's ids.
 
 ## From the drafts to the manifest
@@ -78,7 +78,7 @@ The manifest is the record of the design: its structure, the component and file 
 3. Check it:
 
    ```
-   python <plugin>/tools/validate_manifest.py .esp-architecture/manifest
+   python <plugin>/tools/validate_manifest.py .espstack/architecture/manifest
    python <plugin>/tools/check_records.py --project .
    python <plugin>/tools/generate_diagrams.py --project .
    ```
@@ -92,7 +92,7 @@ The manifest is the record of the design: its structure, the component and file 
 3. Check it:
 
    ```
-   python <plugin>/tools/validate_manifest.py .esp-architecture/manifest
+   python <plugin>/tools/validate_manifest.py .espstack/architecture/manifest
    python <plugin>/tools/check_records.py --project .
    python <plugin>/tools/generate_diagrams.py --project .
    python <plugin>/tools/compare_diagrams.py --project .

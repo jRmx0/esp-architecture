@@ -322,11 +322,11 @@ class Cli(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = pathlib.Path(self.tmp.name)
-        write_manifest(self.root / ".esp-architecture" / "manifest", FULL)
+        write_manifest(self.root / ".espstack/architecture" / "manifest", FULL)
         self.write("brief/world.yaml", WORLD)
 
     def write(self, path, data):
-        p = self.root / ".esp-architecture" / path
+        p = self.root / ".espstack/architecture" / path
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(data if isinstance(data, str) else yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
 
@@ -335,7 +335,7 @@ class Cli(unittest.TestCase):
 
     def test_write_then_check_passes(self):
         self.assertEqual(run("--project", str(self.root))[0], 0)
-        written = sorted(p.stem for p in (self.root / ".esp-architecture/diagrams").glob("*.md"))
+        written = sorted(p.stem for p in (self.root / ".espstack/architecture/diagrams").glob("*.md"))
         self.assertEqual(written, sorted(gd.DIAGRAMS))
         self.assertEqual(run("--project", str(self.root), "--check")[0], 0)
 
@@ -348,7 +348,7 @@ class Cli(unittest.TestCase):
         run("--project", str(self.root))
         m = copy.deepcopy(FULL)
         m["layers"][0]["description"] = "changed"
-        write_manifest(self.root / ".esp-architecture" / "manifest", m)
+        write_manifest(self.root / ".espstack/architecture" / "manifest", m)
         self.assertEqual(run("--project", str(self.root), "--check")[0], 1)
 
     def test_schema_error_refused(self):
@@ -360,14 +360,14 @@ class Cli(unittest.TestCase):
     def test_rule_error_drawn_with_warning(self):
         m = copy.deepcopy(FULL)
         m["components"][1]["uses"] = ["ui.h"]
-        write_manifest(self.root / ".esp-architecture" / "manifest", m)
+        write_manifest(self.root / ".espstack/architecture" / "manifest", m)
         code, _, err = run("--project", str(self.root))
         self.assertEqual(code, 0)
         self.assertIn("warning:", err)
 
     def test_generated_matches_itself_as_a_draft(self):
         run("--project", str(self.root))
-        arch = self.root / ".esp-architecture"
+        arch = self.root / ".espstack/architecture"
         (arch / "draft").mkdir()
         text = (arch / "diagrams" / "organigram.md").read_text(encoding="utf-8")
         (arch / "draft" / "organigram.md").write_text(text, encoding="utf-8")

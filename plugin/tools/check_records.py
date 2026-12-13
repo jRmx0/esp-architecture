@@ -2,7 +2,7 @@
 
 usage: python check_records.py [--project DIR]
 
-Reads the manifest folder <project>/.esp-architecture/manifest/ and .esp-architecture/brief/requirements.md.
+Reads the manifest folder <project>/.espstack/architecture/manifest/ and .espstack/architecture/brief/requirements.md.
 Exit 0 when every functional requirement is in a feature or core group and every requirement ID that the
 manifest cites exists; 1 with one error per line otherwise; 2 on bad usage. The validator already refuses a
 requirement in two groups. A non-functional requirement is a quality across the firmware, so it needs no group.
@@ -30,7 +30,7 @@ def requirement_ids(path):
 
 def check(root, manifest):
     """Return a list of error strings; empty means every functional requirement traces to its feature or core group."""
-    req_list = requirement_ids(root / ".esp-architecture" / "brief" / "requirements.md")
+    req_list = requirement_ids(root / ".espstack/architecture" / "brief" / "requirements.md")
     reqs = set(req_list)
     errors = [f"requirements.md: {r} used twice" for r in sorted(reqs) if req_list.count(r) > 1]
     grouped = set()
@@ -52,9 +52,9 @@ def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--project", default=".")
     root = pathlib.Path(ap.parse_args(argv[1:]).project).resolve()
-    path = root / ".esp-architecture" / "manifest"
+    path = root / ".espstack/architecture" / "manifest"
     manifest, errors = load(path)
-    errors = errors or validate(manifest, load_world(root / ".esp-architecture" / "brief" / "world.yaml"))
+    errors = errors or validate(manifest, load_world(root / ".espstack/architecture" / "brief" / "world.yaml"))
     if errors:
         for e in errors:
             print(f"{path}: {e}")

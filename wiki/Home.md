@@ -1,6 +1,6 @@
-# esp-architecture: architecture as code for ESP-IDF projects
+# espstack: architecture as code for ESP-IDF projects
 
-What the [esp-architecture](https://github.com/jRmx0/esp-architecture) plugin is and how it is used. The plan and open work are in [epic #1](https://github.com/jRmx0/esp-architecture/issues/1). How a project works with it, architecture first and then code, is in [Workflow](Workflow.md).
+What the [espstack](https://github.com/jRmx0/espstack) plugin is and how it is used. The plan and open work are in [epic #1](https://github.com/jRmx0/espstack/issues/1). How a project works with it, architecture first and then code, is in [Workflow](Workflow.md).
 
 ## 1. Purpose
 
@@ -14,15 +14,15 @@ The plugin installs in Claude Code. Its skills (§9) take a project from what it
 
 Rules are public, in our own words, each with an ID and a rationale. The repo holds no text, quote or citation from a book. Espressif documentation is cited openly. The rules are in `plugin/rules/rules.yaml` (§8).
 
-## 4. The manifest: `.esp-architecture/manifest/`
+## 4. The manifest: `.espstack/architecture/manifest/`
 
-A project keeps its architecture in `.esp-architecture/`, which holds only folders, one per kind of file:
+A project keeps its architecture in `.espstack/architecture/`, which holds only folders, one per kind of file:
 
 | Folder | Holds | Written by |
 |---|---|---|
-| `brief/` | what the project builds: `brief.md`, `world.yaml`, `requirements.md` (§7), `open-questions.md` (§9) | the `brief` skill |
+| `brief/` | what the project builds: `brief.md`, `world.yaml`, `requirements.md` (§7), `open-questions.md` (§9) | the `arch-brief` skill |
 | `draft/` | hand-written content before it is formalized: the hand-drawn diagrams, `<skill>.md` (§9.2). Used only in `init` | the diagram skills |
-| `manifest/` | `layers.yaml`, `subsystems.yaml`, `features.yaml`, `aspects.yaml`, `concurrency.yaml`, `components/<id>.yaml` (this section) | the `manifest` skill |
+| `manifest/` | `layers.yaml`, `subsystems.yaml`, `features.yaml`, `aspects.yaml`, `concurrency.yaml`, `components/<id>.yaml` (this section) | the `arch-manifest` skill |
 | `diagrams/` | `<diagram>.md`, one per diagram skill (§6) | `generate_diagrams.py` |
 
 A folder of small files describes the design, one schema per kind of file; what the project builds (system, context, hardware, interfaces) is in the brief's `world.yaml` (§9.1), and the manifest refers to its ids. The validator, the checker and the diagram generator read both. Every file has `version: 1`. `plugin/tools/load_manifest.py` loads the folder and joins the files for the validator, the checker, the diagram generator, the requirements check and the hooks. Schemas: `plugin/schema/<kind>.schema.json` (editors with the YAML language server pick one up from a `# yaml-language-server: $schema=...` first line). Example: `examples/gateway/world.yaml` and `examples/gateway/manifest/`, transcribed from rmx-mower-gateway; not a reviewed design.
@@ -40,7 +40,7 @@ Validate:
 
 ```
 pip install -r requirements.txt
-python plugin/tools/validate_manifest.py .esp-architecture/manifest [--world .esp-architecture/brief/world.yaml]
+python plugin/tools/validate_manifest.py .espstack/architecture/manifest [--world .espstack/architecture/brief/world.yaml]
 ```
 
 Exit 0 when valid, 1 with one error per line. Besides each file's schema it checks:
@@ -76,7 +76,7 @@ A header is either an api header (declared in `features.yaml`, defined by one `i
 ```cmake
 cmake_minimum_required(VERSION 3.16)
 
-# esp-architecture: search the folder of every feature and core group, and its impl/ folder, for components.
+# espstack: search the folder of every feature and core group, and its impl/ folder, for components.
 file(GLOB architecture_dirs LIST_DIRECTORIES true
      "${CMAKE_CURRENT_LIST_DIR}/components/features/*"
      "${CMAKE_CURRENT_LIST_DIR}/components/core/*"
@@ -93,7 +93,7 @@ project(my_project)
 
 ### 4.2 Interface rules
 
-The interfaces are the real header files, written before the code by the `interfaces` skill (§9). The manifest declares them (§4); the checker enforces them (§5).
+The interfaces are the real header files, written before the code by the `arch-interfaces` skill (§9). The manifest declares them (§4); the checker enforces them (§5).
 
 - Two levels: the api headers of a feature or core group (in its header-only `<entry>_api` component) and the interface headers of a component. Only declared headers are public; private headers and `.c` files are not declared.
 - A header is named `<id>.h` or `<id>_<role>.h` (an api header: `<entry>.h` or `<entry>_<role>.h`), unique in the project; a function is `<header without .h>_<verb>`.
@@ -110,7 +110,7 @@ python plugin/tools/check_architecture.py --project <project root>
 
 The architecture comes first, like a failing test: the manifest is written before the code. Code that breaks the architecture fails the check. A component without a `.c` file is missing, which is progress, not a failure. No violation is ever accepted ([Workflow](Workflow.md)).
 
-The checker reads the manifest folder `.esp-architecture/manifest/` and validates it with the brief's `world.yaml` (`--world`, default `../brief/world.yaml` next to the manifest's folder), as `validate_manifest.py` does. Then it reads the project's ESP-IDF component directories, those with a `CMakeLists.txt` in the derived places (§4.1). Each finding has a stable key:
+The checker reads the manifest folder `.espstack/architecture/manifest/` and validates it with the brief's `world.yaml` (`--world`, default `../brief/world.yaml` next to the manifest's folder), as `validate_manifest.py` does. Then it reads the project's ESP-IDF component directories, those with a `CMakeLists.txt` in the derived places (§4.1). Each finding has a stable key:
 
 | Key | Meaning |
 |---|---|
@@ -127,8 +127,8 @@ The checker reads the manifest folder `.esp-architecture/manifest/` and validate
 | `verb H f` | Function f of header H does not start with `<H without .h>_`; on the component interface of a component in the layer marked `drivers: true` it must also be `open`, `close`, `read`, `write` or `ioctl_<action>` after the prefix; the header `<id>_close.h` of such a component holds only `<id>_close`. Api headers are not bound to the verbs. |
 | `extern H v` | Header H declares the non-const `extern` variable v. |
 | `main F f` | File F of `main` defines function f. `main` defines only `app_main`, which starts the features; other logic belongs in a component (a regex finds definitions that start in column 0). |
-| `ci W` | The project has `.github/workflows/` but not the template's checks in W, `.github/workflows/esp-architecture.yml`: the file is absent, it does not run on `pull_request`, or its job `architecture` differs from the template's. Only `runs-on` may differ, so the plugin `ref` must be `development`. Branches are not checked. |
-| `hooks S` | The project's Claude Code settings file S (`.claude/settings.json` or `.claude/settings.local.json`) turns the hooks off: `disableAllHooks: true`, or `ESP_ARCHITECTURE_HOOKS` set to `off` in its `env`. |
+| `ci W` | The project has `.github/workflows/` but not the template's checks in W, `.github/workflows/espstack.yml`: the file is absent, it does not run on `pull_request`, or its job `architecture` differs from the template's. Only `runs-on` may differ, so the plugin `ref` must be `development`. Branches are not checked. |
+| `hooks S` | The project's Claude Code settings file S (`.claude/settings.json` or `.claude/settings.local.json`) turns the hooks off: `disableAllHooks: true`, or `ESPSTACK_HOOKS` set to `off` in its `env`. |
 | `missing C` | Component C has no `.c` file in its folder yet. Not a violation. |
 
 The report has one line per violation, the list of missing components and a progress line, for example `4 of 12 components have code, 0 violations`. Exit 0 when the only findings are `missing`, 1 on any other finding or an invalid manifest, 2 on bad usage.
@@ -155,7 +155,7 @@ python plugin/tools/generate_diagrams.py --project <project root> --check
 python plugin/tools/compare_diagrams.py --project <project root> [DIAGRAM ...]
 ```
 
-The generator writes one Mermaid flowchart per diagram skill (§9.2) into `--out` (default `.esp-architecture/diagrams/`), each file named after its skill: `context-diagram.md`, `hardware-block-diagram.md`, `software-block-diagram.md`, `organigram.md`, `layering-diagram.md`, `interface-diagram.md`. It reads the brief's `world.yaml` for the system, context and hardware, and the manifest for the design. Styles come only from each skill's `classes.yaml` (the interface diagram has no skill yet, so its three classes `entry`, `api` and `main` are in `generate_diagrams.py`) (class name → `classDef`); nothing is styled inline except the badges of shared blocks (SWB-15), so the generated and the hand-drawn diagram use the same classes. A shared block gets no lines: it shows its badge before its name, and each block that depends on it shows the badge on a line under its name.
+The generator writes one Mermaid flowchart per diagram skill (§9.2) into `--out` (default `.espstack/architecture/diagrams/`), each file named after its skill: `context-diagram.md`, `hardware-block-diagram.md`, `software-block-diagram.md`, `organigram.md`, `layering-diagram.md`, `interface-diagram.md`. It reads the brief's `world.yaml` for the system, context and hardware, and the manifest for the design. Styles come only from each skill's `classes.yaml` (the interface diagram has no skill yet, so its three classes `entry`, `api` and `main` are in `generate_diagrams.py`) (class name → `classDef`); nothing is styled inline except the badges of shared blocks (SWB-15), so the generated and the hand-drawn diagram use the same classes. A shared block gets no lines: it shows its badge before its name, and each block that depends on it shows the badge on a line under its name.
 
 The interface diagram (`flowchart LR`) draws each feature and core group as a dashed box. Inside it sit its api headers (class `api`, blue border) and its components; a component with interface headers is a box holding them, one without is a plain box. `main` stands outside every group. A solid arrow goes from each component to each header in its `uses`, a dashed arrow from a header to each header it includes, and a thick arrow `implements` from the component that implements an api header. Arrows between groups end only on api headers, because the checker fails any other. `--check` and `compare_diagrams.py` cover it like the other diagrams.
 
@@ -169,7 +169,7 @@ The interface diagram (`flowchart LR`) draws each feature and core group as a da
 
 `--check` exits 1 when a file is missing or differs from what the inputs generate.
 
-`compare_diagrams.py` compares each draft in `.esp-architecture/draft/` with the generated diagram of the same name as graphs: boxes by their label under the labels of the subgraphs around them, lines with their kind and label, and classes. Ids, layout, empty pad boxes, invisible links and the order of lines are ignored, and `<br/>` breaks in a title are spaces. Exit 0 when all match, 1 with one difference per line.
+`compare_diagrams.py` compares each draft in `.espstack/architecture/draft/` with the generated diagram of the same name as graphs: boxes by their label under the labels of the subgraphs around them, lines with their kind and label, and classes. Ids, layout, empty pad boxes, invisible links and the order of lines are ignored, and `<br/>` breaks in a title are spaces. Exit 0 when all match, 1 with one difference per line.
 
 A manifest with schema errors is refused. Rule errors (an upward edge, a cycle) only warn, so a design under discussion can still be drawn; the checker is what blocks.
 
@@ -185,7 +185,7 @@ Every functional requirement is in one feature or core group of the manifest. Th
 
 | File | Format |
 |---|---|
-| `.esp-architecture/brief/requirements.md` | Tables with the columns `ID \| Title \| Requirement`, one row per requirement: its ID in the first cell: `F-REQ-nnn` for a functional requirement (what the system does) or `NF-REQ-nnn` for a non-functional one (how well it does it, and the limits it fits in), a short title, and what is required and why (the outcome, not how it is built). `##` headings can group the tables by area |
+| `.espstack/architecture/brief/requirements.md` | Tables with the columns `ID \| Title \| Requirement`, one row per requirement: its ID in the first cell: `F-REQ-nnn` for a functional requirement (what the system does) or `NF-REQ-nnn` for a non-functional one (how well it does it, and the limits it fits in), a short title, and what is required and why (the outcome, not how it is built). `##` headings can group the tables by area |
 
 The manifest cites them: `requirements` on each feature and core group, and optional `requirements` on a component.
 
@@ -210,24 +210,24 @@ Exit 0 when the requirements trace through the manifest, 1 with one error per li
 | dependencies | 001 layers point down, 002 no cycles, 003 one ESP-IDF component per component, 004 REQUIRES/PRIV_REQUIRES match the design, 005 main lists its requirements and defines only `app_main` | 001–004 (validator, checker); 005 `app_main` only (checker), its requirements by review |
 | hardware | 010 bus driver apart from device drivers, one driver per shared bus, which owns it, 012 drivers as adapters with a uniform interface, 013 components named for the role, not the chip | 010 shared buses are marked `shared` in the hardware block diagram; 012 verbs by the checker, behavior by review; the rest by review |
 | interfaces | 020 private state, 021 public headers (api and component interface) are the interface and the only edges, 022 a component initializes what it depends on and every api has `_init`, 023 small interfaces, 024 application logic testable on a host, 025 snake_case names | 020 no non-const extern (checker), the rest by review; 021, 025 (validator, checker); 022 `_init` (checker), the rest by review; the others by review |
-| structure | 030 subsystems bundle what is used together and are drawn as blocks holding their components, 032 combine or split by use, 033 shared resources have an owner, 034 features and core with derived folders | 030, 034 (validator, checker, generator), 033 marked `shared` in the organigram; whether a subsystem's members are used together is planned as a check ([#15](https://github.com/jRmx0/esp-architecture/issues/15)) |
+| structure | 030 subsystems bundle what is used together and are drawn as blocks holding their components, 032 combine or split by use, 033 shared resources have an owner, 034 features and core with derived folders | 030, 034 (validator, checker, generator), 033 marked `shared` in the organigram; whether a subsystem's members are used together is planned as a check ([#15](https://github.com/jRmx0/espstack/issues/15)) |
 | concurrency | 040 interrupts only when timing needs them, with short handlers that hand work to tasks, 042 shared data protected, 043 priorities follow importance | review |
 
 Rules come from published embedded-systems design guidance and the ESP-IDF documentation (§3).
 
 ## 9. Skills
 
-The skills take a project from what it builds to architecture as code, one step at a time. Skills run in any session, one after another. A diagram skill that finds a gap in the brief runs the `brief` skill in the same session. Every skill is autonomous by default: a step is done when its check passes, the agent commits it, and the PR is the human review. The developer approves only the requirements and the hardware facts, in the `brief` skill, which gives the options and a recommendation for each. Pair mode, on request, is the old way: the developer works with each skill until satisfied, and a skill commits only when the developer asks for it (for example "Approved, commit").
+The skills take a project from what it builds to architecture as code, one step at a time. Skills run in any session, one after another. A diagram skill that finds a gap in the brief runs the `arch-brief` skill in the same session. Every skill is autonomous by default: a step is done when its check passes, the agent commits it, and the PR is the human review. The developer approves only the requirements and the hardware facts, in the `arch-brief` skill, which gives the options and a recommendation for each. Pair mode, on request, is the old way: the developer works with each skill until satisfied, and a skill commits only when the developer asks for it (for example "Approved, commit").
 
-1. **`brief`**: what the project builds. The only skill that reads the world: it asks the developer and may read example code.
+1. **`arch-brief`**: what the project builds. The only skill that reads the world: it asks the developer and may read example code.
 2. **Diagram skills**, one per diagram (§9.2): they read only the brief and their own rules. The agent draws by the rules alone, or with the developer in pair mode.
-3. **`manifest`**: in `init`, writes the manifest from the drafts, generates the diagrams and compares them with the drafts until they match (§4, §6). After `init`, the manifest is the only source: a change edits it and generates the diagrams again, with no draft and no comparison.
-4. **`interfaces`**: writes the public headers the manifest declares, before any code: the api of each feature and core group first, then each component's interface (§4.1). It writes no `.c` file and runs `check_architecture.py` until the only findings are missing components (§5).
-5. **`work-packages`**: turns the missing components into work packages, one issue per component, in build order. `plugin/tools/work_packages.py` derives the order from the `uses` graph, so lower layers and core come first and `main` comes last. Each package runs as one task on its own branch and PR ([Workflow](Workflow.md)).
+3. **`arch-manifest`**: in `init`, writes the manifest from the drafts, generates the diagrams and compares them with the drafts until they match (§4, §6). After `init`, the manifest is the only source: a change edits it and generates the diagrams again, with no draft and no comparison.
+4. **`arch-interfaces`**: writes the public headers the manifest declares, before any code: the api of each feature and core group first, then each component's interface (§4.1). It writes no `.c` file and runs `check_architecture.py` until the only findings are missing components (§5).
+5. **`arch-work-packages`**: turns the missing components into work packages, one issue per component, in build order. `plugin/tools/work_packages.py` derives the order from the `uses` graph, so lower layers and core come first and `main` comes last. Each package runs as one task on its own branch and PR ([Workflow](Workflow.md)).
 
-The **`orchestrator`** skill has two modes ([Workflow](Workflow.md)). `init`, for a project without `.esp-architecture/`, runs every step in one session, checks each step, commits it, sends open questions back to `brief` before the next step, and ends with an architecture-only PR. In pair mode it starts each skill as a worker session the developer opens instead (one at a time, same checkout and branch; where the host cannot start sessions it names the skill to run), checks what the worker left, and writes nothing under `.esp-architecture/` itself. `modify`, for a big change to an existing `.esp-architecture/`, runs the affected skills (`brief`, `manifest`, `interfaces`, never a diagram skill) itself in one session and ends with the architecture commit.
+The **`orchestrator`** skill has two modes ([Workflow](Workflow.md)). `init`, for a project without `.espstack/architecture/`, runs every step in one session, checks each step, commits it, sends open questions back to `arch-brief` before the next step, and ends with an architecture-only PR. In pair mode it starts each skill as a worker session the developer opens instead (one at a time, same checkout and branch; where the host cannot start sessions it names the skill to run), checks what the worker left, and writes nothing under `.espstack/architecture/` itself. `modify`, for a big change to an existing `.espstack/architecture/`, runs the affected skills (`arch-brief`, `arch-manifest`, `arch-interfaces`, never a diagram skill) itself in one session and ends with the architecture commit.
 
-### 9.1 The brief: `.esp-architecture/brief/`
+### 9.1 The brief: `.espstack/architecture/brief/`
 
 The brief is the ground truth. Example code (any code the developer points to: the project's old code, a tag, other projects) saves questions; it is not truth and never a starting point for the new code: nothing is checked against it, and a fact needs no reference to its source. A line belongs in the brief when the developer could say it without any design in mind; everything about how the project is built is design.
 
@@ -240,7 +240,7 @@ The brief is the ground truth. Example code (any code the developer points to: t
 
 **Interfaces** carry how far the design may change them: `change: fixed` when a third party defines them (the design adapts), `change: evolving` when we define them with the rest of the system (a change is proposed as an open question). `owner` says who defines one and `other_side` who else must change with it. Interfaces between the device's own blocks are design, not brief.
 
-**Open questions.** Only the brief skill writes `brief/`, with one exception: any skill may add a question to `open-questions.md`, as `## <question>` with the lines `- Asked by: <skill>` and `- Blocks: <what it cannot finish>`. Only the brief skill removes one: when the developer asks to commit, in one commit that changes the brief and deletes the question, its message quoting the question, so `git log -- .esp-architecture/brief` keeps the trail. The file holds only unanswered questions.
+**Open questions.** Only the arch-brief skill writes `brief/`, with one exception: any skill may add a question to `open-questions.md`, as `## <question>` with the lines `- Asked by: <skill>` and `- Blocks: <what it cannot finish>`. Only the arch-brief skill removes one: when the developer asks to commit, in one commit that changes the brief and deletes the question, its message quoting the question, so `git log -- .espstack/architecture/brief` keeps the trail. The file holds only unanswered questions.
 
 Check:
 
@@ -250,9 +250,9 @@ python plugin/tools/validate_brief.py --project <project root>
 
 Exit 0 when the brief is well formed, 1 with one error per line: `world.yaml` against its schema, ids unique, references declared (a device's buses, a flow's actors, an interface's `between`), hardware with devices or `open: true`; `brief.md`'s four sections and unique scenario IDs; requirement rows present and unique; each open question with both lines.
 
-### 9.2 Diagram skills: `.esp-architecture/draft/`
+### 9.2 Diagram skills: `.espstack/architecture/draft/`
 
-Each diagram has its own skill, with its own self-contained rules (`plugin/skills/<skill>/rules.md`, each rule `### ABC-nn Title`, the rule and a `**Why:**` line) and its own classes (`plugin/skills/<skill>/classes.yaml`: class name → Mermaid `classDef` style and what it marks; a new kind of box gets a new class, never an inline style). A skill reads only the brief (the organigram and layering skills also the earlier drafts), draws by its rules (in pair mode, with the developer using the mermaid-helper plugin), and writes the final Mermaid source into `.esp-architecture/draft/<skill>.md`, the place for hand-written content before it is formalized. Information the brief lacks becomes an open question (§9.1), never an invented fact. Rule text follows the catalog's (§3).
+Each diagram has its own skill, with its own self-contained rules (`plugin/skills/<skill>/rules.md`, each rule `### ABC-nn Title`, the rule and a `**Why:**` line) and its own classes (`plugin/skills/<skill>/classes.yaml`: class name → Mermaid `classDef` style and what it marks; a new kind of box gets a new class, never an inline style). A skill reads only the brief (the organigram and layering skills also the earlier drafts), draws by its rules (in pair mode, with the developer using the mermaid-helper plugin), and writes the final Mermaid source into `.espstack/architecture/draft/<skill>.md`, the place for hand-written content before it is formalized. Information the brief lacks becomes an open question (§9.1), never an invented fact. Rule text follows the catalog's (§3).
 
 | Skill | Draws | Rules |
 |---|---|---|
@@ -264,13 +264,13 @@ Each diagram has its own skill, with its own self-contained rules (`plugin/skill
 
 ## 10. Use with pstack
 
-esp-architecture and the pstack plugin work together. Each plugin owns one layer.
+espstack and the pstack plugin work together. Each plugin owns one layer.
 
 | Plugin | Owns |
 |---|---|
-| esp-architecture | What the firmware must do and where code lives: the requirements and hardware facts (brief), the manifest, the public headers, the blocking checker and its hooks, and the work packages. |
+| espstack | What the firmware must do and where code lives: the requirements and hardware facts (brief), the manifest, the public headers, the blocking checker and its hooks, and the work packages. |
 | pstack | How one task runs: reproduce, change, prove it with real output, review. It also owns the rules for comments (`/pstack:no-comments`). |
 
 - A work package is one `/pstack:poteto-mode` task ([Workflow](Workflow.md)). The package issue says what to build and when it is done. pstack runs the task.
-- pstack's `/architect` shapes the code inside one component. It does not add, merge or move components. That is a change to the manifest, through the `manifest` skill, and the checker enforces it.
-- No esp-architecture skill repeats a pstack step. A skill names its own checks (validators, checker, generator) and leaves the proof and the review of code to pstack.
+- pstack's `/architect` shapes the code inside one component. It does not add, merge or move components. That is a change to the manifest, through the `arch-manifest` skill, and the checker enforces it.
+- No espstack skill repeats a pstack step. A skill names its own checks (validators, checker, generator) and leaves the proof and the review of code to pstack.

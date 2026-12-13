@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/jRmx0/esp-architecture/plugin/schema/subsystems.schema.json",
+  "$id": "https://github.com/jRmx0/espstack/plugin/schema/subsystems.schema.json",
   "title": "Subsystems",
   "description": "manifest/subsystems.yaml: the blocks of the software block diagram: a box, or a container of its components when it has several.",
   "type": "object",

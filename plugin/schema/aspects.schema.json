@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/jRmx0/esp-architecture/plugin/schema/aspects.schema.json",
+  "$id": "https://github.com/jRmx0/espstack/plugin/schema/aspects.schema.json",
   "title": "Aspects",
   "description": "manifest/aspects.yaml: software block diagram: what the firmware stores, exchanges, switches or senses on each device, grouped by the bus it uses.",
   "type": "object",

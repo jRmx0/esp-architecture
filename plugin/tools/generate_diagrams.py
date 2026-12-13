@@ -2,8 +2,8 @@
 
 usage: python generate_diagrams.py [--project DIR] [--world FILE] [--manifest DIR] [--out DIR] [--check]
 
-Reads <project>/.esp-architecture/brief/world.yaml and the manifest folder .esp-architecture/manifest/ and writes
-<out>/<diagram>.md (default <project>/.esp-architecture/diagrams/), one file per diagram skill: context-diagram,
+Reads <project>/.espstack/architecture/brief/world.yaml and the manifest folder .espstack/architecture/manifest/ and writes
+<out>/<diagram>.md (default <project>/.espstack/architecture/diagrams/), one file per diagram skill: context-diagram,
 hardware-block-diagram, software-block-diagram, organigram, layering-diagram, interface-diagram. Each is compared with the
 hand-drawn draft of the same name by compare_diagrams.py. Styles come only from each skill's classes.yaml.
 --check   exit 1 when a file is missing or differs from what the inputs generate (stale diagrams)
@@ -414,7 +414,7 @@ def main(argv):
     ap.add_argument("--check", action="store_true")
     args = ap.parse_args(argv[1:])
     root = pathlib.Path(args.project).resolve()
-    arch = root / ".esp-architecture"
+    arch = root / ".espstack/architecture"
     manifest_path = pathlib.Path(args.manifest).resolve() if args.manifest else arch / "manifest"
     world_path = pathlib.Path(args.world).resolve() if args.world else arch / "brief" / "world.yaml"
     out_dir = pathlib.Path(args.out).resolve() if args.out else arch / "diagrams"

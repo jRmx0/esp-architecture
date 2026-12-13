@@ -47,7 +47,7 @@ class Project:
     def __init__(self, manifest=MANIFEST, files=FILES):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = pathlib.Path(self.tmp.name)
-        write_manifest(self.root / ".esp-architecture" / "manifest", manifest)
+        write_manifest(self.root / ".espstack/architecture" / "manifest", manifest)
         for path, text in files.items():
             self.write(path, text)
 
@@ -57,7 +57,7 @@ class Project:
         p.write_text(text, encoding="utf-8")
 
     def violations(self):
-        return ca.find_violations(self.root, load_manifest.load(self.root / ".esp-architecture" / "manifest")[0])
+        return ca.find_violations(self.root, load_manifest.load(self.root / ".espstack/architecture" / "manifest")[0])
 
     def run(self, *args):
         out = io.StringIO()
@@ -209,12 +209,12 @@ class Bypasses(unittest.TestCase):
 
     def test_hooks_turned_off_in_project_settings(self):
         with Project() as p:
-            p.write(".claude/settings.json", '{"env": {"ESP_ARCHITECTURE_HOOKS": "off"}}')
+            p.write(".claude/settings.json", '{"env": {"ESPSTACK_HOOKS": "off"}}')
             p.write(".claude/settings.local.json", '{"disableAllHooks": true}')
             v = p.violations()
             self.assertIn("hooks .claude/settings.json", v)
             self.assertIn("hooks .claude/settings.local.json", v)
-            p.write(".claude/settings.json", '{"env": {"ESP_ARCHITECTURE_HOOKS": "on"}}')
+            p.write(".claude/settings.json", '{"env": {"ESPSTACK_HOOKS": "on"}}')
             p.write(".claude/settings.local.json", "not json")
             v = p.violations()
             self.assertNotIn("hooks .claude/settings.json", v)
@@ -479,7 +479,7 @@ class Report(unittest.TestCase):
 
     def test_invalid_manifest_stops_the_check(self):
         with Project() as p:
-            p.write(".esp-architecture/manifest/layers.yaml", "version: 1\n")
+            p.write(".espstack/architecture/manifest/layers.yaml", "version: 1\n")
             code, out = p.run()
             self.assertEqual(code, 1)
             self.assertIn("Fix the manifest first", out)
@@ -490,7 +490,7 @@ class Report(unittest.TestCase):
             code, out = p.run()
             self.assertEqual(code, 1)
             self.assertIn("hardware spi2 is not a bus or device of the brief", out)
-            p.write(".esp-architecture/brief/world.yaml",
+            p.write(".espstack/architecture/brief/world.yaml",
                     yaml.safe_dump({"version": 1, "hardware": {"buses": [{"id": "spi2", "kind": "spi", "description": "SPI"}]}}))
             self.assertEqual(p.run()[0], 0)
 

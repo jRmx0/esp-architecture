@@ -32,14 +32,14 @@ def req_row(req, title="Extra"):
     return f"| {req} | {title} | Text. |\n"
 
 
-FILES = {".esp-architecture/brief/requirements.md": REQS}
+FILES = {".espstack/architecture/brief/requirements.md": REQS}
 
 
 class Project:
     def __init__(self, manifest=MANIFEST, files=FILES):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = pathlib.Path(self.tmp.name)
-        write_manifest(self.root / ".esp-architecture" / "manifest", manifest)
+        write_manifest(self.root / ".espstack/architecture" / "manifest", manifest)
         for path, text in files.items():
             self.write(path, text)
 
@@ -49,7 +49,7 @@ class Project:
         p.write_text(text, encoding="utf-8")
 
     def errors(self):
-        return cr.check(self.root, load_manifest.load(self.root / ".esp-architecture" / "manifest")[0])
+        return cr.check(self.root, load_manifest.load(self.root / ".espstack/architecture" / "manifest")[0])
 
     def run(self):
         out = io.StringIO()
@@ -92,20 +92,20 @@ class Records(unittest.TestCase):
 
     def test_functional_requirement_needs_a_group(self):
         with Project() as p:
-            p.write(".esp-architecture/brief/requirements.md",
+            p.write(".espstack/architecture/brief/requirements.md",
                     REQS + req_row("F-REQ-003", "Log faults") + req_row("NF-REQ-004", "Small"))
             self.assertEqual(p.errors(), ["requirements.md: F-REQ-003 is in no feature or core group"])
 
     def test_only_table_rows_define_requirements(self):
         with Project() as p:
-            p.write(".esp-architecture/brief/requirements.md", REQS + "\n## F-REQ-003 Old heading form\nSee F-REQ-004.\n")
-            self.assertEqual(cr.requirement_ids(p.root / ".esp-architecture/brief/requirements.md"), ["F-REQ-001", "NF-REQ-002"])
-            p.write(".esp-architecture/brief/requirements.md", REQS + req_row("REQ-003", "No kind prefix"))
-            self.assertEqual(cr.requirement_ids(p.root / ".esp-architecture/brief/requirements.md"), ["F-REQ-001", "NF-REQ-002"])
+            p.write(".espstack/architecture/brief/requirements.md", REQS + "\n## F-REQ-003 Old heading form\nSee F-REQ-004.\n")
+            self.assertEqual(cr.requirement_ids(p.root / ".espstack/architecture/brief/requirements.md"), ["F-REQ-001", "NF-REQ-002"])
+            p.write(".espstack/architecture/brief/requirements.md", REQS + req_row("REQ-003", "No kind prefix"))
+            self.assertEqual(cr.requirement_ids(p.root / ".espstack/architecture/brief/requirements.md"), ["F-REQ-001", "NF-REQ-002"])
 
     def test_duplicate_ids(self):
         with Project() as p:
-            p.write(".esp-architecture/brief/requirements.md", REQS + req_row("F-REQ-001", "Again"))
+            p.write(".espstack/architecture/brief/requirements.md", REQS + req_row("F-REQ-001", "Again"))
             self.assertEqual(p.errors(), ["requirements.md: F-REQ-001 used twice"])
 
     def test_no_requirements_file(self):
@@ -126,7 +126,7 @@ class Records(unittest.TestCase):
 
     def test_invalid_manifest_stops_the_check(self):
         with Project() as p:
-            p.write(".esp-architecture/manifest/layers.yaml", "version: 1\n")
+            p.write(".espstack/architecture/manifest/layers.yaml", "version: 1\n")
             code, out = p.run()
             self.assertEqual(code, 1)
             self.assertIn("Fix the manifest first", out)

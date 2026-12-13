@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/jRmx0/esp-architecture/plugin/schema/concurrency.schema.json",
+  "$id": "https://github.com/jRmx0/espstack/plugin/schema/concurrency.schema.json",
   "title": "Concurrency",
   "description": "manifest/concurrency.yaml: the tasks and interrupt handlers.",
   "type": "object",

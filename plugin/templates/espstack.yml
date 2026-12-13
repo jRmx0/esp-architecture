@@ -1,6 +1,6 @@
-# esp-architecture checks. Copy to .github/workflows/esp-architecture.yml in your ESP-IDF project.
+# espstack checks. Copy to .github/workflows/espstack.yml in your ESP-IDF project.
 # Make the job "architecture" a required check. Missing components pass; violations fail.
-name: esp-architecture
+name: espstack
 
 on:
   pull_request:
@@ -14,22 +14,22 @@ jobs:
   architecture:
     runs-on: ubuntu-latest
     env:
-      TOOLS: .esp-architecture-plugin/plugin/tools
+      TOOLS: .espstack-plugin/plugin/tools
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          repository: jRmx0/esp-architecture
+          repository: jRmx0/espstack
           ref: development # the checks always come from the newest plugin
-          path: .esp-architecture-plugin
+          path: .espstack-plugin
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -r .esp-architecture-plugin/requirements.txt
+      - run: pip install -r .espstack-plugin/requirements.txt
       - name: Brief
         run: python "$TOOLS/validate_brief.py" --project .
       - name: Manifest
-        run: python "$TOOLS/validate_manifest.py" .esp-architecture/manifest
+        run: python "$TOOLS/validate_manifest.py" .espstack/architecture/manifest
       - name: Requirements trace to features
         run: python "$TOOLS/check_records.py" --project .
       - name: Generated diagrams up to date
@@ -40,5 +40,5 @@ jobs:
           out=$(python "$TOOLS/check_architecture.py" --project .)
           status=$?
           echo "$out"
-          printf '### esp-architecture\n```\n%s\n```\n' "$out" >> "$GITHUB_STEP_SUMMARY"
+          printf '### espstack\n```\n%s\n```\n' "$out" >> "$GITHUB_STEP_SUMMARY"
           exit $status

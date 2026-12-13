@@ -24,7 +24,7 @@ def run(tool, *args):
 class Example(unittest.TestCase):
     def test_every_check_passes(self):
         for tool, args in (("validate_brief.py", ("--project", str(EXAMPLE))),
-                           ("validate_manifest.py", (str(EXAMPLE / ".esp-architecture" / "manifest"),)),
+                           ("validate_manifest.py", (str(EXAMPLE / ".espstack/architecture" / "manifest"),)),
                            ("check_records.py", ("--project", str(EXAMPLE))),
                            ("generate_diagrams.py", ("--project", str(EXAMPLE), "--check")),
                            ("check_architecture.py", ("--project", str(EXAMPLE)))):
@@ -35,7 +35,7 @@ class Example(unittest.TestCase):
         self.assertIn("5 of 5 components have code, 0 violations", run("check_architecture.py", "--project", str(EXAMPLE))[1])
 
     def test_the_headers_alone_pass_with_every_component_missing(self):
-        """What the interfaces skill leaves: the manifest and the header files, no .c file and no build file."""
+        """What the arch-interfaces skill leaves: the manifest and the header files, no .c file and no build file."""
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp) / "project"
             shutil.copytree(EXAMPLE, root)
@@ -50,8 +50,8 @@ class Example(unittest.TestCase):
             self.assertEqual(code, 1)
             self.assertIn("absent platform.h", out)
 
-    def test_the_interfaces_skill_cites_real_rules(self):
-        skill = (ROOT / "plugin" / "skills" / "interfaces" / "SKILL.md").read_text(encoding="utf-8")
+    def test_the_arch_interfaces_skill_cites_real_rules(self):
+        skill = (ROOT / "plugin" / "skills" / "arch-interfaces" / "SKILL.md").read_text(encoding="utf-8")
         rules = (ROOT / "plugin" / "rules" / "rules.yaml").read_text(encoding="utf-8")
         cited = set(re.findall(r"RULE-\d{3}", skill))
         self.assertTrue(cited)

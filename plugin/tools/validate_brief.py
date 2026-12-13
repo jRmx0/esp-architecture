@@ -1,4 +1,4 @@
-"""Validate a project's brief: .esp-architecture/brief/ (what the project builds).
+"""Validate a project's brief: .espstack/architecture/brief/ (what the project builds).
 
 usage: python validate_brief.py [--project DIR]
 Exit 0 when the brief is well formed, 1 with one error per line otherwise.
@@ -88,7 +88,7 @@ def question_errors(text):
 
 
 def check(root):
-    brief = root / ".esp-architecture" / "brief"
+    brief = root / ".espstack/architecture" / "brief"
     errors = []
     for name in ("world.yaml", "brief.md", "requirements.md"):
         if not (brief / name).is_file():

@@ -1,8 +1,8 @@
-"""Check an ESP-IDF project's code against its manifest folder .esp-architecture/manifest/.
+"""Check an ESP-IDF project's code against its manifest folder .espstack/architecture/manifest/.
 
 usage: python check_architecture.py [--project DIR] [--manifest DIR] [--world FILE]
 
-Defaults: --project . , --manifest <project>/.esp-architecture/manifest (a folder),
+Defaults: --project . , --manifest <project>/.espstack/architecture/manifest (a folder),
 --world ../brief/world.yaml next to the manifest's folder (the brief's hardware, for the manifest check).
 The architecture comes first: a component without code is missing, which is progress, not a failure.
 Exit 0 when the only findings are missing components, 1 on a violation or an invalid manifest, 2 on bad usage.
@@ -47,8 +47,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from validate_manifest import (api_path, component_path, effective_deps, entries, header_table, load, load_world,  # noqa: E402
                                validate)
 
-TEMPLATE = pathlib.Path(__file__).resolve().parent.parent / "templates" / "esp-architecture.yml"
-WORKFLOW = ".github/workflows/esp-architecture.yml"
+TEMPLATE = pathlib.Path(__file__).resolve().parent.parent / "templates" / "espstack.yml"
+WORKFLOW = ".github/workflows/espstack.yml"
 DRIVER_VERB = re.compile(r"(open|close|read|write|ioctl_\w+)$")
 HEADER_EXT = {".h", ".hpp", ".hh"}
 SOURCE_EXT = {".c", ".h", ".cpp", ".hpp", ".cc", ".hh"}
@@ -288,8 +288,8 @@ def hooks_findings(root):
         except (OSError, ValueError):
             continue
         if isinstance(settings, dict) and (settings.get("disableAllHooks") is True or
-                                           (settings.get("env") or {}).get("ESP_ARCHITECTURE_HOOKS") == "off"):
-            found[f"hooks .claude/{name}"] = "turns the esp-architecture hooks off"
+                                           (settings.get("env") or {}).get("ESPSTACK_HOOKS") == "off"):
+            found[f"hooks .claude/{name}"] = "turns the espstack hooks off"
     return found
 
 
@@ -428,7 +428,7 @@ def main(argv):
     ap.add_argument("--world")
     args = ap.parse_args(argv[1:])
     root = pathlib.Path(args.project).resolve()
-    arch = root / ".esp-architecture"
+    arch = root / ".espstack/architecture"
     manifest_path = pathlib.Path(args.manifest) if args.manifest else arch / "manifest"
     world_path = pathlib.Path(args.world) if args.world else manifest_path.resolve().parent / "brief" / "world.yaml"
 

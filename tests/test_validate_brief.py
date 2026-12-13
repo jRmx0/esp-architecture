@@ -57,7 +57,7 @@ class Project:
         root = pathlib.Path(self.tmp.name)
         for name, text in self.files.items():
             if text is not None:
-                p = root / ".esp-architecture" / "brief" / name
+                p = root / ".espstack/architecture" / "brief" / name
                 p.parent.mkdir(parents=True, exist_ok=True)
                 p.write_text(text, encoding="utf-8")
         return vb.check(root)

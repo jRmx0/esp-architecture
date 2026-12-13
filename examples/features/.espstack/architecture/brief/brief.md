@@ -1,7 +1,7 @@
 # Brief
 
 ## Purpose
-A small project that proves the folder layout and the build wiring of esp-architecture: two features and one core group.
+A small project that proves the folder layout and the build wiring of espstack: two features and one core group.
 
 ## Scenarios
 ### SC-01 Report a sample

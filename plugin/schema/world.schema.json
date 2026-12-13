@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/jRmx0/esp-architecture/plugin/schema/world.schema.json",
+  "$id": "https://github.com/jRmx0/espstack/plugin/schema/world.schema.json",
   "title": "What an ESP-IDF project builds: the world around it",
-  "description": ".esp-architecture/brief/world.yaml, written only by the brief skill: the system, its context, its hardware and the interfaces that cross the device's edge. Cross-references are checked by validate_brief.py.",
+  "description": ".espstack/architecture/brief/world.yaml, written only by the arch-brief skill: the system, its context, its hardware and the interfaces that cross the device's edge. Cross-references are checked by validate_brief.py.",
   "type": "object",
   "additionalProperties": false,
   "required": [

@@ -1,13 +1,13 @@
-"""Claude Code hooks that run the esp-architecture checks.
+"""Claude Code hooks that run the espstack checks.
 
 usage: python check_hook.py post|stop   (the hook input JSON on stdin)
 
 post  after an Edit or Write of a file in main/ or components/: report check_architecture.py violations.
 stop  before the agent ends its turn: block the end while check_architecture.py or
       generate_diagrams.py --check fails. Blocks once per stop (not when stop_hook_active), and only
-      when git shows changes under main/, components/ or .esp-architecture/ (always outside git).
+      when git shows changes under main/, components/ or .espstack/architecture/ (always outside git).
 Missing components are not a problem. Does nothing in a project without
-.esp-architecture/manifest/layers.yaml, or when ESP_ARCHITECTURE_HOOKS=off.
+.espstack/architecture/manifest/layers.yaml, or when ESPSTACK_HOOKS=off.
 Prints the hook's JSON decision on stdout when it blocks; nothing otherwise.
 """
 import json
@@ -17,7 +17,7 @@ import subprocess
 import sys
 
 TOOLS = pathlib.Path(__file__).resolve().parent.parent / "tools"
-MANIFEST = pathlib.Path(".esp-architecture/manifest/layers.yaml")
+MANIFEST = pathlib.Path(".espstack/architecture/manifest/layers.yaml")
 
 
 def run(tool, project, *args):
@@ -29,7 +29,7 @@ def run(tool, project, *args):
 def code_changed(project):
     """False only when git reports a clean tree under the checked folders; True outside a git repo."""
     try:
-        p = subprocess.run(["git", "status", "--porcelain", "--", "main", "components", ".esp-architecture"],
+        p = subprocess.run(["git", "status", "--porcelain", "--", "main", "components", ".espstack/architecture"],
                            cwd=project, capture_output=True, text=True)
     except OSError:
         return True
@@ -38,7 +38,7 @@ def code_changed(project):
 
 def decide(event, data, env):
     """The hook's JSON decision as a dict, or None to let the agent go on."""
-    if env.get("ESP_ARCHITECTURE_HOOKS") == "off":
+    if env.get("ESPSTACK_HOOKS") == "off":
         return None
     project = pathlib.Path(env.get("CLAUDE_PROJECT_DIR") or data.get("cwd") or ".").resolve()
     if not (project / MANIFEST).is_file():
@@ -57,7 +57,7 @@ def decide(event, data, env):
         if code == 0:
             return None
         return {"decision": "block",
-                "reason": f"esp-architecture: the code breaks the architecture. Fix it, or change the "
+                "reason": f"espstack: the code breaks the architecture. Fix it, or change the "
                           f"architecture through the skills.\n{out}"}
     # The agent saw the report on the first block; blocking again loops when it cannot fix it alone.
     if data.get("stop_hook_active") or not code_changed(project):
@@ -70,7 +70,7 @@ def decide(event, data, env):
     if not failures:
         return None
     return {"decision": "block",
-            "reason": "esp-architecture: fix these before you end the turn.\n\n" + "\n\n".join(failures)}
+            "reason": "espstack: fix these before you end the turn.\n\n" + "\n\n".join(failures)}
 
 
 def main():

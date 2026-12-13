@@ -2,7 +2,7 @@
 
 usage: python work_packages.py [--project DIR]
 
-Reads <project>/.esp-architecture/manifest/ and the code, as check_architecture.py does. A missing component (no
+Reads <project>/.espstack/architecture/manifest/ and the code, as check_architecture.py does. A missing component (no
 .c file yet) is one work package. A package comes after every missing component it uses, so the first package is
 always one that can be built now; ties go to the lower layer, then core before features, then the id. Each package
 names its folder, the headers it implements (its own interfaces and the api headers it implements), the components it
@@ -63,9 +63,9 @@ def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--project", default=".")
     root = pathlib.Path(ap.parse_args(argv[1:]).project).resolve()
-    path = root / ".esp-architecture" / "manifest"
+    path = root / ".espstack/architecture" / "manifest"
     manifest, errors = load(path)
-    errors = errors or validate(manifest, load_world(root / ".esp-architecture" / "brief" / "world.yaml"))
+    errors = errors or validate(manifest, load_world(root / ".espstack/architecture" / "brief" / "world.yaml"))
     if errors:
         for e in errors:
             print(f"{path}: {e}")

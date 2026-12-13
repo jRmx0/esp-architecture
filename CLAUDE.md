@@ -1,6 +1,6 @@
-# esp-architecture — notes for agents
+# espstack — notes for agents
 
-Goal and plan: [epic #1](https://github.com/jRmx0/esp-architecture/issues/1). Work is issues in this repo (labels `epic`, `enhancement`, `bug`, ...; no project board).
+Goal and plan: [epic #1](https://github.com/jRmx0/espstack/issues/1). Work is issues in this repo (labels `epic`, `enhancement`, `bug`, ...; no project board).
 
 ## Where things live
 

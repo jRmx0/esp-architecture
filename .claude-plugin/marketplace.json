@@ -1,12 +1,12 @@
 {
-  "name": "esp-architecture",
-  "description": "The esp-architecture plugin for ESP-IDF projects.",
+  "name": "espstack",
+  "description": "The espstack plugin for ESP-IDF projects.",
   "owner": {
     "name": "jRmx0"
   },
   "plugins": [
     {
-      "name": "esp-architecture",
+      "name": "espstack",
       "source": "./plugin",
       "description": "Architecture as code for ESP-IDF projects: rules, a blocking checker and generated diagrams."
     }

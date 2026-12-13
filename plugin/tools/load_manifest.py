@@ -1,4 +1,4 @@
-"""Load an .esp-architecture/manifest/ folder: one schema per file kind, joined into one manifest dict.
+"""Load an .espstack/architecture/manifest/ folder: one schema per file kind, joined into one manifest dict.
 
 Files: layers.yaml, subsystems.yaml, features.yaml, aspects.yaml (optional), concurrency.yaml (optional) and
 components/<id>.yaml, one per component, named by its id. Each file has `version: 1`.
@@ -18,7 +18,7 @@ REQUIRED = ("layers", "subsystems", "features")
 
 
 def manifest_dir(root):
-    return pathlib.Path(root) / ".esp-architecture" / "manifest"
+    return pathlib.Path(root) / ".espstack/architecture" / "manifest"
 
 
 def schema_of(kind):

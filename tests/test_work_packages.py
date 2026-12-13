@@ -12,7 +12,7 @@ from test_check_architecture import FILES, FLASH, MANIFEST, Project  # noqa: E40
 
 def packages(files):
     with Project(MANIFEST, files) as p:
-        return wp.packages(p.root, load_manifest.load(p.root / ".esp-architecture" / "manifest")[0])
+        return wp.packages(p.root, load_manifest.load(p.root / ".espstack/architecture" / "manifest")[0])
 
 
 class WorkPackagesTest(unittest.TestCase):

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/jRmx0/esp-architecture/plugin/schema/features.schema.json",
+  "$id": "https://github.com/jRmx0/espstack/plugin/schema/features.schema.json",
   "title": "Features and core",
   "description": "manifest/features.yaml: the features and the core groups. A feature may use core and other features; core may use only core; no cycles.",
   "type": "object",

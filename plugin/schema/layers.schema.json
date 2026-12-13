@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/jRmx0/esp-architecture/plugin/schema/layers.schema.json",
+  "$id": "https://github.com/jRmx0/espstack/plugin/schema/layers.schema.json",
   "title": "Layers",
   "description": "manifest/layers.yaml: the layering diagram's layers, from the top (application) to the bottom (platform).",
   "type": "object",

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-# esp-architecture: the folder of every feature and core group, and its impl/ folder, is searched for components.
+# espstack: the folder of every feature and core group, and its impl/ folder, is searched for components.
 # <group>/<group>_api (the header-only api) and <group>/impl/<id> then become ESP-IDF components.
 file(GLOB architecture_dirs LIST_DIRECTORIES true
      "${CMAKE_CURRENT_LIST_DIR}/components/features/*"

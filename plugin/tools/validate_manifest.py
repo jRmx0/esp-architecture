@@ -1,4 +1,4 @@
-"""Validate an .esp-architecture/manifest/ folder: JSON Schema per file first, then cross-references, headers and layer rules.
+"""Validate an .espstack/architecture/manifest/ folder: JSON Schema per file first, then cross-references, headers and layer rules.
 
 usage: python validate_manifest.py <manifest folder> [--world <world.yaml>]
 The folder holds layers.yaml, subsystems.yaml, aspects.yaml, concurrency.yaml and components/<id>.yaml

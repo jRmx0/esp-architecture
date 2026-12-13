@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/jRmx0/esp-architecture/plugin/schema/component.schema.json",
+  "$id": "https://github.com/jRmx0/espstack/plugin/schema/component.schema.json",
   "title": "Component",
   "description": "manifest/components/<id>.yaml: one component. The file name is the component's id.",
   "type": "object",

@@ -1,10 +1,10 @@
 {
-  "name": "esp-architecture",
-  "version": "0.1.28",
+  "name": "espstack",
+  "version": "0.1.29",
   "description": "Architecture as code for ESP-IDF projects: rules, a blocking checker and generated diagrams.",
   "author": { "name": "jRmx0" },
-  "homepage": "https://github.com/jRmx0/esp-architecture",
-  "repository": "https://github.com/jRmx0/esp-architecture",
+  "homepage": "https://github.com/jRmx0/espstack",
+  "repository": "https://github.com/jRmx0/espstack",
   "license": "Apache-2.0",
   "keywords": ["esp-idf", "esp32", "architecture", "embedded"]
 }

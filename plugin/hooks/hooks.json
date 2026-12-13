@@ -1,5 +1,5 @@
 {
-  "description": "Run the esp-architecture checks after an edit in main/ or components/ and before the agent ends its turn.",
+  "description": "Run the espstack checks after an edit in main/ or components/ and before the agent ends its turn.",
   "hooks": {
     "PostToolUse": [
       {

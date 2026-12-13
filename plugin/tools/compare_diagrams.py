@@ -2,8 +2,8 @@
 
 usage: python compare_diagrams.py [--project DIR] [DIAGRAM ...]
 
-For each diagram (default: every draft in <project>/.esp-architecture/draft/ with a generated file of the
-same name in .esp-architecture/diagrams/), reads the first Mermaid flowchart of both files and compares:
+For each diagram (default: every draft in <project>/.espstack/architecture/draft/ with a generated file of the
+same name in .espstack/architecture/diagrams/), reads the first Mermaid flowchart of both files and compares:
 boxes (by their label, under the labels of the subgraphs around them), the lines between them (with their
 kind and label) and their classes. Ids, layout, empty pad boxes, invisible links (~~~), classDef styles and
 the order of lines are ignored. A label's <br/> breaks are spaces; after <hr/> come its lines.
@@ -137,7 +137,7 @@ def main(argv):
     ap.add_argument("--project", default=".")
     ap.add_argument("diagrams", nargs="*")
     args = ap.parse_args(argv[1:])
-    arch = pathlib.Path(args.project).resolve() / ".esp-architecture"
+    arch = pathlib.Path(args.project).resolve() / ".espstack/architecture"
     names = args.diagrams or sorted(p.stem for p in (arch / "draft").glob("*.md") if (arch / "diagrams" / p.name).is_file())
     if not names:
         print("nothing to compare: no draft with a generated diagram of the same name")

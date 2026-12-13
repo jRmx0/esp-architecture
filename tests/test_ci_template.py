@@ -10,7 +10,7 @@ import unittest
 import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-TEMPLATE = ROOT / "plugin" / "templates" / "esp-architecture.yml"
+TEMPLATE = ROOT / "plugin" / "templates" / "espstack.yml"
 FIXTURE = ROOT / "tests" / "ci_project"
 COMMAND = re.compile(r'python "\$TOOLS/([\w.]+\.py)"([^\n)]*)')
 
@@ -51,8 +51,8 @@ class Template(unittest.TestCase):
         self.assertEqual(set(run_template(self.project).values()), {0})
 
     def test_fails_on_a_requirement_in_no_feature(self):
-        reqs = self.project / ".esp-architecture/brief/requirements.md"
-        self.write(".esp-architecture/brief/requirements.md",
+        reqs = self.project / ".espstack/architecture/brief/requirements.md"
+        self.write(".espstack/architecture/brief/requirements.md",
                    reqs.read_text(encoding="utf-8") + "| F-REQ-099 | Untraced | Text. |\n")
         codes = run_template(self.project)
         self.assertEqual(codes.pop("check_records.py"), 1)

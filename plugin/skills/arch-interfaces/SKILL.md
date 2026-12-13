@@ -1,6 +1,6 @@
 ---
-name: interfaces
-description: Write an ESP-IDF project's public headers before any code, from its manifest. First the api headers of each feature and core group (<entry>_api/include), then the interface headers of each component (impl/<id>/include). Use after the manifest skill, when the developer wants the interfaces written, or when a header in the manifest has no file yet. Writes no .c files and runs check_architecture.py until the only findings are missing components.
+name: arch-interfaces
+description: Write an ESP-IDF project's public headers before any code, from its manifest. First the api headers of each feature and core group (<entry>_api/include), then the interface headers of each component (impl/<id>/include). Use after the arch-manifest skill, when the developer wants the interfaces written, or when a header in the manifest has no file yet. Writes no .c files and runs check_architecture.py until the only findings are missing components.
 ---
 
 # Interfaces
@@ -9,9 +9,9 @@ Writes the real header files the manifest declares, before any code. The manifes
 
 ## Boundaries
 
-- **Read the brief, the drafts and the manifest** (`.esp-architecture/brief/`, `draft/`, `manifest/`), never the project's code. A fact a header needs that none of them holds becomes an open question in `brief/open-questions.md` (`- Asked by: interfaces`, `- Blocks: ...`); run the brief skill in this session to answer it.
+- **Read the brief, the drafts and the manifest** (`.espstack/architecture/brief/`, `draft/`, `manifest/`), never the project's code. A fact a header needs that none of them holds becomes an open question in `brief/open-questions.md` (`- Asked by: arch-interfaces`, `- Blocks: ...`); run the arch-brief skill in this session to answer it.
 - **Write only header files**: `components/<features|core>/<id>/<id>_api/include/*.h` for an api and `components/<features|core>/<id>/impl/<component>/include/*.h` for a component's interface (`main/` has none). No `.c` file, no `CMakeLists.txt`: the code comes after the headers, and the build files come with it.
-- **Never edit the manifest.** A header the manifest does not declare, a missing `includes`, `uses` or `implemented_by`, or a header that no user needs goes back to the manifest skill, which runs in this session before this one goes on. A header and its declaration stay in step.
+- **Never edit the manifest.** A header the manifest does not declare, a missing `includes`, `uses` or `implemented_by`, or a header that no user needs goes back to the arch-manifest skill, which runs in this session before this one goes on. A header and its declaration stay in step.
 
 ## What the manifest says
 
@@ -71,10 +71,10 @@ One prototype per declaration. The only comment this skill requires is the one R
 4. After each header, check it:
 
    ```
-   python <plugin>/tools/validate_manifest.py .esp-architecture/manifest
+   python <plugin>/tools/validate_manifest.py .espstack/architecture/manifest
    python <plugin>/tools/check_architecture.py --project .
    ```
 
    Read the findings. `absent` is a header still to write, `undeclared` a header the manifest lacks, `unused` a function a user does not call (remove it or split the header), `verb` a name against the rules, `extern` a shared variable, `init` an api without its init. A component without a `.c` file is `missing`, which is expected and does not fail.
-5. Repeat until `check_architecture.py` reports only missing components and exits 0. Do not run it while the manifest still changes: finish the manifest skill first.
+5. Repeat until `check_architecture.py` reports only missing components and exits 0. Do not run it while the manifest still changes: finish the arch-manifest skill first.
 6. Commit the headers. In pair mode, commit them only when the developer asks for it (for example "Approved, commit"); approval alone means: go on with whatever is left. The code comes next, in a coding session that implements the headers: the checker then fails an api function that has no definition in its implementing component (`api`).

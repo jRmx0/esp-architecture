@@ -1,6 +1,6 @@
 # esp-architecture: architecture as code for ESP-IDF projects
 
-What the [esp-architecture](https://github.com/jRmx0/esp-architecture) plugin is and how it is used. The plan and open work are in [epic #1](https://github.com/jRmx0/esp-architecture/issues/1). How a project works with it, architecture first and then code, is in [Workflow](Workflow.md).
+What the [esp-architecture](https://github.com/jRmx0/esp-architecture) plugin is and how it is used. The plan and open work are in [epic #1](https://github.com/jRmx0/esp-architecture/issues/1). How a project works with it, architecture first and then code, is in [Workflow](Workflow.md). How the plugin is measured is in [Evals](Evals.md).
 
 ## 1. Purpose
 

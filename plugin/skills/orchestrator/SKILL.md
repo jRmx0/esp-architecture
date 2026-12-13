@@ -80,6 +80,8 @@ When a worker ends, or the developer comes back:
 
 After step 8 passes with no open questions, run `python <plugin>/tools/check_architecture.py --project .`. It reports every component as missing and exits 0, because every declared header exists and no `.c` file does. Before step 8 it fails with an `absent` finding for each header still to write. Open a PR to `development` with the architecture and the headers (in pair mode, offer it): `.esp-architecture/`, the header files in the api and component folders, and the CI check. The PR has no `.c` file.
 
+The code comes next, in the `work-packages` skill: one issue, branch and PR per missing component, in build order.
+
 ## `modify`
 
 1. Read what changes from the request. Ask the developer only for a requirement or a hardware fact that is not approved.

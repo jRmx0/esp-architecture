@@ -24,6 +24,14 @@ The diagram skills draw the drafts in `draft/` by their rules, and the `manifest
 
 The last step is a PR to `development` with only the architecture. Every declared header exists as a file (the `interfaces` skill wrote it), and the PR adds the CI check. The PR has no `.c` file. The checker reports every component as missing, and CI passes. Without the headers it fails with `absent`.
 
+## From the architecture to code: work packages
+
+After the architecture PR, the `work-packages` skill turns the plan into small parts. Each missing component is one work package. The tool `work_packages.py` lists them in build order: a package comes after every missing component it uses. So lower layers and core come first, and `main` comes last.
+
+The skill opens one issue per package, with its folder, its headers, the components it uses and the requirements it serves. Then agents implement the packages one after another, each on its own branch and PR. With the pstack plugin, each package is one `/pstack:poteto-mode` task. The hooks and CI keep each package inside the plan. A package is done when the checker no longer reports its component as missing and the firmware builds.
+
+If a package shows that the plan is wrong, the agent changes the manifest in the same PR, by the small change path below. After each merge, the skill runs the tool again and updates the issues to the new order. The order is derived from the manifest and is never stored.
+
 ## Changes to the architecture
 
 The architecture can be wrong. A new feature or a better idea can show that it is wrong, and then you change it. The manifest holds the decision: there is no separate record.

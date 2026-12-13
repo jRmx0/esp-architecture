@@ -2,7 +2,6 @@
 import contextlib
 import io
 import pathlib
-import re
 import sys
 import tempfile
 import unittest
@@ -40,10 +39,6 @@ FILES = {
     f"{FLASH}/CMakeLists.txt": 'idf_component_register(SRCS "flash.c" PRIV_REQUIRES storage_api esp_driver_spi)\n',
     f"{FLASH}/flash.c": '#include "storage.h"\nvoid storage_init(void) {}\nint storage_read(void) { return 0; }\n',
 }
-
-
-def ref(template):
-    return re.search(r"ref: v[\d.]+", template).group()
 
 
 class Project:
@@ -190,18 +185,18 @@ class Bypasses(unittest.TestCase):
             p.write(".github/workflows/build.yml", "on: push\n")
             self.assertIn(f"ci {ca.WORKFLOW}", self.ci(p))
 
-    def test_the_template_passes_and_may_change_branches_runner_and_newer_ref(self):
+    def test_the_template_passes_and_may_change_branches_and_runner(self):
         text = ca.TEMPLATE.read_text(encoding="utf-8")
         with Project() as p:
             p.write(ca.WORKFLOW, text)
             self.assertEqual(self.ci(p), {})
             p.write(ca.WORKFLOW, text.replace("[development, main]", "[master]")
-                    .replace("ubuntu-latest", "self-hosted").replace(ref(text), "ref: v9.0.0"))
+                    .replace("ubuntu-latest", "self-hosted"))
             self.assertEqual(self.ci(p), {})
 
     def test_a_changed_workflow(self):
         text = ca.TEMPLATE.read_text(encoding="utf-8")
-        changes = {"ref pinned back": (ref(text), "ref: v0.1.9"),
+        changes = {"ref pinned": ("ref: development", "ref: v0.1.24"),
                    "job optional": ("    runs-on: ubuntu-latest", "    runs-on: ubuntu-latest\n    continue-on-error: true"),
                    "check dropped": ('run: python "$TOOLS/check_records.py" --project .', "run: true"),
                    "exit hidden": ("exit $status", "exit 0"),

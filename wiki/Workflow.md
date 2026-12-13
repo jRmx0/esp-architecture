@@ -93,7 +93,7 @@ The plugin ships a GitHub Actions workflow, `plugin/templates/esp-architecture.y
 4. `generate_diagrams.py --check`: the generated diagrams are up to date.
 5. `check_architecture.py`: the code obeys the manifest. Missing components pass, violations fail.
 
-The workflow gets the tools from this repo at a release tag, for example `v0.1.24`. It does not use the plugin that is installed on the developer's computer. The checker's report (the missing components and the progress line) shows in the job summary.
+The workflow gets the tools from the `development` branch of this repo, so it always runs the newest checks. The plugin has no releases. The workflow does not use the plugin that is installed on the developer's computer. The checker's report (the missing components and the progress line) shows in the job summary.
 
 To add the check to a project:
 
@@ -102,6 +102,6 @@ To add the check to a project:
 3. Add the workflow in the first architecture-only PR. CI passes, because every component is missing.
 4. After the merge, make the job `architecture` a required status check in the branch protection rules of the default branch.
 
-To get a newer version of the checks, change `ref` to a newer release tag. If the new checker finds violations, fix them in the same PR.
+If a newer checker finds violations, fix them in the next PR. A project that copied an older template pins `ref` to a release tag. Copy the template again, once.
 
-The checker compares the workflow with the template of its own version (`ci W`). If the project has `.github/workflows/`, the workflow must exist, run on `pull_request`, use a `ref` that is not older than the template's, and have the template's job `architecture`. Only `runs-on` and the branches may differ. GitHub's branch protection is not in the repository, so the checker cannot see if the job is a required check.
+The checker compares the workflow with the template of its own version (`ci W`). If the project has `.github/workflows/`, the workflow must exist, run on `pull_request`, and have the template's job `architecture`, with `ref: development`. Only `runs-on` and the branches may differ. GitHub's branch protection is not in the repository, so the checker cannot see if the job is a required check.

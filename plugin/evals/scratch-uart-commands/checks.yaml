@@ -1,3 +1,0 @@
-# Deterministic checks that run.py runs in the workspace after the agent (bash; $TOOLS is plugin/tools).
-architecture: optional
-build: true

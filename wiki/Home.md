@@ -1,6 +1,6 @@
 # esp-architecture: architecture as code for ESP-IDF projects
 
-What the [esp-architecture](https://github.com/jRmx0/esp-architecture) plugin is and how it is used. The plan and open work are in [epic #1](https://github.com/jRmx0/esp-architecture/issues/1). How a project works with it, architecture first and then code, is in [Workflow](Workflow.md). How the plugin is measured is in [Evals](Evals.md).
+What the [esp-architecture](https://github.com/jRmx0/esp-architecture) plugin is and how it is used. The plan and open work are in [epic #1](https://github.com/jRmx0/esp-architecture/issues/1). How a project works with it, architecture first and then code, is in [Workflow](Workflow.md).
 
 ## 1. Purpose
 
@@ -273,4 +273,3 @@ esp-architecture and the pstack plugin work together. Each plugin owns one layer
 - A work package is one `/pstack:poteto-mode` task ([Workflow](Workflow.md)). The package issue says what to build and when it is done. pstack runs the task.
 - pstack's `/architect` shapes the code inside one component. It does not add, merge or move components. That is a change to the manifest, through the `manifest` skill, and the checker enforces it.
 - No esp-architecture skill repeats a pstack step. A skill names its own checks (validators, checker, generator) and leaves the proof and the review of code to pstack.
-- The eval suite installs pstack in every arm, so it measures what esp-architecture adds on top of pstack ([Evals](Evals.md)).

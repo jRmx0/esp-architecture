@@ -1,5 +1,0 @@
-# Deterministic checks that run.py runs in the workspace after the agent (bash; $TOOLS is plugin/tools).
-build: gateway
-checks:
-- name: requirement
-  run: grep -q F-REQ-012 .esp-architecture/brief/requirements.md

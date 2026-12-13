@@ -20,7 +20,7 @@ The last step is a PR to `development` with only the architecture. Every declare
 
 ## Changes to the architecture
 
-The architecture can be wrong. A new feature or a better idea can show that it is wrong, and then you change it. Every change goes through the skills: the drafts, the manifest, the generated diagrams, and a DEC record (a design decision record) for a change that is a decision.
+The architecture can be wrong. A new feature or a better idea can show that it is wrong, and then you change it. Every change goes through the skills: the drafts, the manifest and the generated diagrams. The manifest holds the decision: there is no separate record.
 
 A change goes in the same PR as the code that needs it. The architecture commit comes before the code commits. CI fails on one without the other.
 
@@ -28,12 +28,11 @@ A change goes in the same PR as the code that needs it. The architecture commit 
 
 A small change touches one or two components and adds no subsystem or layer. It does not use the orchestrator. The coding session does these steps:
 
-1. Run the `brief` skill if a requirement or a hardware fact changes. A new feature starts here, with its requirement in the brief. The code and the documentation of the feature cite the requirement ID.
+1. Run the `brief` skill if a requirement or a hardware fact changes. A new feature starts here, with its requirement in the brief. The feature in `features.yaml` cites the requirement ID. The code does not.
 2. Run the skills of the affected drafts.
 3. Run the `manifest` skill, with the generated diagrams and the comparison, and the `interfaces` skill when a header changes.
-4. If the change is a decision, write a DEC record.
-5. Commit the architecture.
-6. Commit the code, in the same PR.
+4. Commit the architecture.
+5. Commit the code, in the same PR.
 
 The agent tells the developer which path it took. The developer can override it.
 
@@ -44,8 +43,7 @@ If `.esp-architecture/` exists, the `orchestrator` skill picks `modify`. It runs
 1. It asks what changes.
 2. It finds the skills that the change touches (`brief`, the affected drafts, `manifest`) and runs them itself, one after another.
 3. It runs all checks.
-4. If the change is a decision, it writes a DEC record.
-5. It ends with the architecture commit.
+4. It ends with the architecture commit.
 
 Then it tells the developer how the code follows. If the change only adds components, an architecture-only PR is enough, because CI passes with the new components missing. If the change moves or renames components that have code, one or more code sessions follow on the same branch. CI fails until the code follows.
 
@@ -75,7 +73,7 @@ The plugin ships a GitHub Actions workflow, `plugin/templates/esp-architecture.y
 
 1. `validate_brief.py`: the brief is well formed.
 2. `validate_manifest.py`: the manifest is valid.
-3. `check_records.py`: every decision has a record, and every requirement ID that the code and the documentation cite exists.
+3. `check_records.py`: every functional requirement is in a feature or core group, and every requirement ID in the manifest exists.
 4. `generate_diagrams.py --check`: the generated diagrams are up to date.
 5. `check_architecture.py`: the code obeys the manifest. Missing components pass, violations fail.
 

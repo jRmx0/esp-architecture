@@ -83,9 +83,6 @@
         "pattern": "^(NF|F)-REQ-[0-9]{3}$"
       }
     },
-    "decisions": {
-      "$ref": "#/$defs/decisions"
-    },
     "uses": {
       "description": "Headers of other components it includes. They give the component's edges: layer direction, organigram arrows.",
       "$ref": "#/$defs/headers"
@@ -114,14 +111,6 @@
       "uniqueItems": true,
       "items": {
         "$ref": "#/$defs/header"
-      }
-    },
-    "decisions": {
-      "type": "array",
-      "uniqueItems": true,
-      "items": {
-        "type": "string",
-        "pattern": "^DEC-[0-9]{3}$"
       }
     }
   }

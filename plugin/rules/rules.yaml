@@ -56,7 +56,7 @@ rules:
 
   - id: RULE-011
     area: hardware
-    rule: "All devices on one bus go through that bus's single driver, and sharing the bus is a recorded decision that says how contention is handled."
+    rule: "All devices on one bus go through that bus's single driver, which owns the bus and handles contention. The manifest holds this as structure: one component drives the bus, and the device drivers use its header."
     rationale: "A shared bus allows one transfer at a time and runs at the pace of its slowest device. Without one owner and a plan, transfers collide and timing becomes unpredictable."
     checked_by: [generate_diagrams, review]
 
@@ -130,7 +130,7 @@ rules:
 
   - id: RULE-033
     area: structure
-    rule: "A resource used by several components or tasks has one owner, or a recorded decision on how access is shared."
+    rule: "A resource used by several components or tasks has one owner, which the manifest names: the block that owns it, or a shared block (a shared_N class) whose users the organigram shows."
     rationale: "Every shared resource adds an interaction to keep in mind and is a common source of conflicts. Making the owner or the access rule explicit keeps it visible."
     checked_by: [generate_diagrams, review]
 

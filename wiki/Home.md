@@ -8,7 +8,7 @@ AI agents that write ESP-IDF firmware tend to ignore architecture. The plugin ma
 
 ## 2. Current state
 
-The plugin installs in Claude Code. Its skills (§9) take a project from what it builds to architecture as code, and its hooks run the checks while an agent codes ([Workflow](Workflow.md)). It ships the manifest schema and its validator (§4), the checker that compares the code with the manifest (§5), the diagram generator (§6), the records lint (§7), the rule catalog (§8) and a CI workflow that runs the checks ([Workflow](Workflow.md)). The open work is in the epic's sub-issues.
+The plugin installs in Claude Code. Its skills (§9) take a project from what it builds to architecture as code, and its hooks run the checks while an agent codes ([Workflow](Workflow.md)). It ships the manifest schema and its validator (§4), the checker that compares the code with the manifest (§5), the diagram generator (§6), the requirements check (§7), the rule catalog (§8) and a CI workflow that runs the checks ([Workflow](Workflow.md)). The open work is in the epic's sub-issues.
 
 ## 3. Rule sources
 
@@ -22,19 +22,18 @@ A project keeps its architecture in `.esp-architecture/`, which holds only folde
 |---|---|---|
 | `brief/` | what the project builds: `brief.md`, `world.yaml`, `requirements.md` (§7), `open-questions.md` (§9) | the `brief` skill |
 | `draft/` | hand-written content before it is formalized: the hand-drawn diagrams, `<skill>.md` (§9.2) | the diagram skills |
-| `design-decisions/` | `DEC-nnn-slug.md`, one per design decision (§7) | the diagram and manifest skills |
 | `manifest/` | `layers.yaml`, `subsystems.yaml`, `features.yaml`, `aspects.yaml`, `concurrency.yaml`, `components/<id>.yaml` (this section) | the `manifest` skill |
 | `diagrams/` | `<diagram>.md`, one per diagram skill (§6) | `generate_diagrams.py` |
 
-A folder of small files describes the design, one schema per kind of file; what the project builds (system, context, hardware, interfaces) is in the brief's `world.yaml` (§9.1), and the manifest refers to its ids. The validator, the checker and the diagram generator read both. Every file has `version: 1`. `plugin/tools/load_manifest.py` loads the folder and joins the files for the validator, the checker, the diagram generator, the records check and the hooks. Schemas: `plugin/schema/<kind>.schema.json` (editors with the YAML language server pick one up from a `# yaml-language-server: $schema=...` first line). Example: `examples/gateway/world.yaml` and `examples/gateway/manifest/`, transcribed from rmx-mower-gateway; not a reviewed design.
+A folder of small files describes the design, one schema per kind of file; what the project builds (system, context, hardware, interfaces) is in the brief's `world.yaml` (§9.1), and the manifest refers to its ids. The validator, the checker and the diagram generator read both. Every file has `version: 1`. `plugin/tools/load_manifest.py` loads the folder and joins the files for the validator, the checker, the diagram generator, the requirements check and the hooks. Schemas: `plugin/schema/<kind>.schema.json` (editors with the YAML language server pick one up from a `# yaml-language-server: $schema=...` first line). Example: `examples/gateway/world.yaml` and `examples/gateway/manifest/`, transcribed from rmx-mower-gateway; not a reviewed design.
 
 | File | Holds | Feeds |
 |---|---|---|
 | `aspects.yaml` | Per device and bus of the brief, the `names` of what the firmware stores, exchanges, switches or senses there, with a `title` when more than one | Software block diagram |
-| `subsystems.yaml` | Mandatory, at least one: the blocks of the software block diagram, each an `id`, `class` (from the software block diagram skill's `classes.yaml`) and, for a shared block (`shared_N` class, SWB-15), its `badge` letter, `description` and `decisions` (`DEC-nnn`). A subsystem with several components is a container of them; with one it is one box | Software block diagram |
+| `subsystems.yaml` | Mandatory, at least one: the blocks of the software block diagram, each an `id`, `class` (from the software block diagram skill's `classes.yaml`) and, for a shared block (`shared_N` class, SWB-15), its `badge` letter and `description`. A subsystem with several components is a container of them; with one it is one box | Software block diagram |
 | `features.yaml` | `features` and `core`, the grouping of the code (§4.1). Each entry: `id`, `description`, `requirements` (at least one; a requirement in at most one entry) and `api: [{header, includes, implemented_by}]` | Folders, scope of headers, checker |
-| `layers.yaml` | `layers`, ordered from the top (application) to the bottom (platform), each with `decisions` (`DEC-nnn`) and an optional `drivers: true` (at most one layer; the layer of the drivers); and `allow_sideways` | Layering diagram, validator |
-| `components/<id>.yaml` | One component; the file name is its `id`. `subsystem` (mandatory, a declared subsystem), `feature` (a feature or core group of `features.yaml`; required for every component except `main`), optional `lines` (contents shown as lines in its box), layer, `interfaces` (its public headers, each `{header, includes}`; `includes` lists headers of the same component), `uses` (headers of other components it includes), `idf_requires` (ESP-IDF or managed components), `hardware` (buses or devices of the brief), `requirements` (`F-REQ-nnn` or `NF-REQ-nnn`), `decisions` (`DEC-nnn`) | `uses` gives the component's edges: the organigram and the lines of the block and layering diagrams |
+| `layers.yaml` | `layers`, ordered from the top (application) to the bottom (platform), each with an optional `drivers: true` (at most one layer; the layer of the drivers); and `allow_sideways` | Layering diagram, validator |
+| `components/<id>.yaml` | One component; the file name is its `id`. `subsystem` (mandatory, a declared subsystem), `feature` (a feature or core group of `features.yaml`; required for every component except `main`), optional `lines` (contents shown as lines in its box), layer, `interfaces` (its public headers, each `{header, includes}`; `includes` lists headers of the same component), `uses` (headers of other components it includes), `idf_requires` (ESP-IDF or managed components), `hardware` (buses or devices of the brief), `requirements` (`F-REQ-nnn` or `NF-REQ-nnn`) | `uses` gives the component's edges: the organigram and the lines of the block and layering diagrams |
 | `concurrency.yaml` | `tasks`, `isrs`: owner component, priority, stack, source (optional file) | Task table under the organigram, the checker |
 
 Validate:
@@ -172,21 +171,19 @@ A manifest with schema errors is refused. Rule errors (an upward edge, a cycle) 
 
 Example, rendered on GitHub: `examples/gateway/diagrams/`.
 
-## 7. Requirements and decision records
+## 7. Requirements
 
-Every subsystem, layer and component in the manifest exists because of a decision, and every decision serves a requirement. Both live next to the manifest.
+Every functional requirement is in one feature or core group of the manifest. The manifest is the record of the design: its structure and its component and file names hold each decision. There are no decision records, and the code and its comments do not cite requirement IDs.
 
-**Requirements are the source of truth.** Code, documentation, issues and decision records reference requirement IDs; a requirement never points at them. A new feature starts with its requirement, and its issue, code and documentation cite the ID. A requirement may name an outside specification it relies on (an interface contract, a standard) the way it would name a standard, but not the project's own code or pages.
+**Requirements are the source of truth.** The manifest, documentation and issues reference requirement IDs. A requirement never points at them. A new feature starts with its requirement, and its issue and the feature in `features.yaml` cite the ID. A requirement can name an outside specification it relies on (an interface contract, a standard), but not the project's own code or pages.
 
-**Requirements change with the project.** They may be reworded, merged, split, moved, renumbered or removed as development teaches more. Before adding a requirement, review the existing ones: update one that already covers the need instead of adding a near-duplicate. When an ID changes or disappears, update everything that cites it in the same change; `check_records.py` reports records, manifest entries, code and documentation that cite an ID no longer in `requirements.md`.
-
+**Requirements change with the project.** They can be reworded, merged, split, moved, renumbered or removed as development teaches more. Before you add a requirement, review the existing ones: update one that already covers the need instead of adding a near-duplicate. When an ID changes or disappears, update the manifest in the same change. `check_records.py` reports a manifest entry that cites an ID that is no longer in `requirements.md`.
 
 | File | Format |
 |---|---|
-| `.esp-architecture/brief/requirements.md` | Tables with the columns `ID \| Title \| Requirement`, one row per requirement: its ID in the first cell: `F-REQ-nnn` for a functional requirement (what the system does) or `NF-REQ-nnn` for a non-functional one (how well it does it, and the limits it fits in), a short title, and what is required and why (the outcome, not how it is built). `##` headings may group the tables by area |
-| `.esp-architecture/design-decisions/DEC-nnn-slug.md` | One file per decision. First heading `# DEC-nnn Title`, then the sections `## Context` (the problem), `## Decision` (what was chosen), `## Alternatives` (what else was considered and why not) and `## Requirements` (the requirement IDs it serves), and optionally `## Rules` (the `RULE-nnn` IDs it applies, §8) |
+| `.esp-architecture/brief/requirements.md` | Tables with the columns `ID \| Title \| Requirement`, one row per requirement: its ID in the first cell: `F-REQ-nnn` for a functional requirement (what the system does) or `NF-REQ-nnn` for a non-functional one (how well it does it, and the limits it fits in), a short title, and what is required and why (the outcome, not how it is built). `##` headings can group the tables by area |
 
-The manifest cites them: `decisions` on each subsystem, layer and component, and optional `requirements` on a component.
+The manifest cites them: `requirements` on each feature and core group, and optional `requirements` on a component.
 
 Check:
 
@@ -194,26 +191,20 @@ Check:
 python plugin/tools/check_records.py --project <project root>
 ```
 
-Exit 0 when the records back the manifest, 1 with one error per line. It refuses an invalid manifest (§4) and reports:
+Exit 0 when the requirements trace through the manifest, 1 with one error per line. It refuses an invalid manifest (§4), which already refuses a requirement in two features or core groups, and reports:
 
-- a subsystem, layer or component that cites no decision;
-- a cited `DEC-nnn` with no record, or a requirement ID not in `requirements.md`;
-- a record that misses a section, cites no requirement in its Requirements section, or cites one that does not exist;
-- a requirement that no record's Requirements section cites, so nothing in the design serves it;
-- a rule ID in a Rules section that is not in the catalog;
-- a requirement ID cited in a `.c`, `.h`, `.cpp`, `.hpp` or `.md` file of the project that is not in `requirements.md`, with the file and the line. The check skips `build/`, `managed_components/` and every folder whose name starts with a dot (`.git/`, `.pio/`, `.esp-architecture/`, the plugin checkout of the CI workflow). Issues are outside the repo and are not checked;
-- a record whose file name is not `DEC-nnn-slug.md` or whose first heading does not match it, and an ID used twice.
-
-The gateway example has no records: it is not a reviewed design, and the pilot (rmx-lt/rmx-mower-gateway#120) writes the first real ones.
+- a requirement ID in the manifest that is not in `requirements.md`;
+- an `F-REQ` that is in no feature or core group. An `NF-REQ` is a quality across the firmware and needs no group;
+- an ID used twice in `requirements.md`.
 
 ## 8. Rule catalog
 
-`plugin/rules/rules.yaml` holds the architecture rules, each with an ID (`RULE-nnn`), an area, the rule, its rationale, `checked_by` (the tool that enforces it, or `review` when a person or agent must judge it) and, where public, Espressif links in `see`. Decision records cite the rules they apply (§7).
+`plugin/rules/rules.yaml` holds the architecture rules, each with an ID (`RULE-nnn`), an area, the rule, its rationale, `checked_by` (the tool that enforces it, or `review` when a person or agent must judge it) and, where public, Espressif links in `see`.
 
 | Area | Rules | Enforced by a tool |
 |---|---|---|
 | dependencies | 001 layers point down, 002 no cycles, 003 one ESP-IDF component per component, 004 REQUIRES/PRIV_REQUIRES match the design, 005 main lists its requirements, 006 includes only from dependencies | 001–004, 006 (validator, checker); 005 by review |
-| hardware | 010 bus driver apart from device drivers, 011 one driver per shared bus and a recorded sharing decision, 012 drivers as adapters with a uniform interface, 013 components named for the role, not the chip | 011 is marked `shared` in the hardware block diagram; 012 verbs by the checker, behavior by review; the rest by review |
+| hardware | 010 bus driver apart from device drivers, 011 one driver per shared bus, which owns it, 012 drivers as adapters with a uniform interface, 013 components named for the role, not the chip | 011 is marked `shared` in the hardware block diagram; 012 verbs by the checker, behavior by review; the rest by review |
 | interfaces | 020 private state, 021 public headers (api and component interface) are the interface and the only edges, 022 a component initializes what it depends on and every api has `_init`, 023 small interfaces, 024 application logic testable on a host, 025 snake_case names | 020 no non-const extern (checker), the rest by review; 021, 025 (validator, checker); 022 `_init` (checker), the rest by review; the others by review |
 | structure | 030 subsystems drawn as blocks holding their components, 031 subsystems bundle what is used together, 032 combine or split by use, 033 shared resources have an owner, 034 features and core with derived folders | 030, 034 (validator, checker, generator), 033 marked `shared` in the organigram; 031 is planned as a check ([#15](https://github.com/jRmx0/esp-architecture/issues/15)) |
 | concurrency | 040 short interrupt handlers that hand work to tasks, 041 interrupts only when timing needs them, 042 shared data protected, 043 priorities follow importance | review |

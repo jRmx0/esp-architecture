@@ -19,7 +19,7 @@ Draws the layers of the software, from the boxes that go off the processor at th
   ```
 
   Draw the rest, then run the brief skill in this session to answer it, and come back to the drawing. Never invent a fact.
-- **Write only** `.esp-architecture/draft/layering-diagram.md`, new questions in `.esp-architecture/brief/open-questions.md`, and records of design choices in `.esp-architecture/design-decisions/` when the developer makes one worth keeping.
+- **Write only** `.esp-architecture/draft/layering-diagram.md` and new questions in `.esp-architecture/brief/open-questions.md`.
 
 ## Rules
 

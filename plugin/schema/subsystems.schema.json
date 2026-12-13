@@ -48,9 +48,6 @@
           "description": {
             "type": "string",
             "minLength": 1
-          },
-          "decisions": {
-            "$ref": "#/$defs/decisions"
           }
         }
       }
@@ -61,14 +58,6 @@
       "description": "snake_case: lower-case words joined by single underscores. Diagrams show it with spaces.",
       "type": "string",
       "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$"
-    },
-    "decisions": {
-      "type": "array",
-      "uniqueItems": true,
-      "items": {
-        "type": "string",
-        "pattern": "^DEC-[0-9]{3}$"
-      }
     }
   }
 }

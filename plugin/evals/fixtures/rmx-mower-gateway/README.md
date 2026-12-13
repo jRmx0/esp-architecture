@@ -32,7 +32,7 @@ python -I -u tools\serial_log.py COM6 120
 ## Layout
 
 ```
-.esp-architecture/  brief (requirements), manifest, diagrams, design decisions
+.esp-architecture/  brief (requirements), manifest, diagrams
 tools/              at_bridge (AT console firmware), at_session.py (AT script), ppp_smoke (PPP test),
                     serial_log.py (read the log)
 ```

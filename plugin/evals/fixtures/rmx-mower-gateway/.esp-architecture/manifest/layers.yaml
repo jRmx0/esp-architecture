@@ -5,11 +5,8 @@ allow_sideways: true
 layers:
   - id: product_functions
     description: The controller's parts, which do the work the autopilot asks for.
-    decisions: [DEC-005]
   - id: drivers
     drivers: true
     description: One driver per device, which adapts its device to a small interface.
-    decisions: [DEC-005]
   - id: communication
     description: The buses and pins that go off the processor.
-    decisions: [DEC-005]

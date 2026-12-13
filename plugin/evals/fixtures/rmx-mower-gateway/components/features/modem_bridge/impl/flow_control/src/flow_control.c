@@ -1,4 +1,4 @@
-/* flow_control.h over the pure thresholds and autopilot_link_flow.h. F-REQ-002. */
+/* flow_control.h over the pure thresholds and autopilot_link_flow.h. */
 #include "esp_err.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
@@ -16,7 +16,7 @@ static struct {
 esp_err_t flow_control_init(size_t capacity)
 {
     if (s.lock == NULL) {
-        s.lock = xSemaphoreCreateMutexStatic(&s.lock_buf); /* shortcut: not safe if two tasks call init at once; main does it in order (DEC-010) */
+        s.lock = xSemaphoreCreateMutexStatic(&s.lock_buf); /* shortcut: not safe if two tasks call init at once; main does it in order */
     }
     xSemaphoreTake(s.lock, portMAX_DELAY);
     esp_err_t err = ESP_OK;

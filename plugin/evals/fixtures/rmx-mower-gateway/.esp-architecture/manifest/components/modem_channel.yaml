@@ -9,4 +9,3 @@ description: >-
 uses: [framing.h]
 idf_requires: [freertos]
 requirements: [F-REQ-001, F-REQ-007]
-decisions: [DEC-003, DEC-009]

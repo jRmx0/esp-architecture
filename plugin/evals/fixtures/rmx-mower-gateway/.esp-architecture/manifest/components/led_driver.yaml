@@ -10,4 +10,3 @@ interfaces:
   - {header: led_driver.h}
 idf_requires: [esp_driver_gpio]
 requirements: [F-REQ-005]
-decisions: [DEC-004]

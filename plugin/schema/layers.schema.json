@@ -37,9 +37,6 @@
             "type": "string",
             "minLength": 1
           },
-          "decisions": {
-            "$ref": "#/$defs/decisions"
-          },
           "drivers": {
             "description": "True on the layer that holds the drivers (at most one layer). The component interfaces of its components are bound to the driver verbs: <header>_open, _close, _read, _write and _ioctl_<action>.",
             "type": "boolean"
@@ -53,14 +50,6 @@
       "description": "snake_case: lower-case words joined by single underscores. Diagrams show it with spaces.",
       "type": "string",
       "pattern": "^[a-z][a-z0-9]*(_[a-z0-9]+)*$"
-    },
-    "decisions": {
-      "type": "array",
-      "uniqueItems": true,
-      "items": {
-        "type": "string",
-        "pattern": "^DEC-[0-9]{3}$"
-      }
     }
   }
 }

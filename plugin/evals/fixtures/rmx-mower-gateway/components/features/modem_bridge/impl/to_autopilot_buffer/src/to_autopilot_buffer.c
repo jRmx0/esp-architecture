@@ -1,8 +1,7 @@
 /*
  * to_autopilot_buffer.h: the task to_autopilot reads UART1 and sends the bytes on the modem channel. The modem cannot
  * be paused (§14.4): the bytes wait in the UART's RX ring (4096 bytes) and in `chunk` until the link takes them, and
- * none is dropped here. The bytes go through unchanged and are never logged (NF-REQ-004).
- * F-REQ-001, F-REQ-002, NF-REQ-002, NF-REQ-003.
+ * none is dropped here. The bytes go through unchanged and are never logged.
  */
 #include <stdbool.h>
 #include "esp_err.h"
@@ -19,7 +18,7 @@
 #define TASK_PRIORITY 11
 #define TASK_STACK 3072
 
-static bool s_started; /* shortcut: not safe if two tasks start at once; main starts in order (DEC-010) */
+static bool s_started; /* shortcut: not safe if two tasks start at once; main starts in order */
 
 static void to_autopilot_task(void *arg)
 {

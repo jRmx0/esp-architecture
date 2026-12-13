@@ -2,4 +2,3 @@ version: 1
 subsystems:
 - id: core
   description: everything
-  decisions: [DEC-001]

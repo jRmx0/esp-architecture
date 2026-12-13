@@ -1,7 +1,7 @@
 /*
- * modem_bridge.h: the to-modem path (DEC-009). The modem channel puts the bytes from the autopilot in a stream buffer;
- * the task to_modem writes them to UART1. The flow control hears the free space after each change (DEC-002). The
- * bytes go through unchanged and are never logged (NF-REQ-004). F-REQ-001, F-REQ-002, NF-REQ-002, NF-REQ-003.
+ * modem_bridge.h: the to-modem path. The modem channel puts the bytes from the autopilot in a stream buffer;
+ * the task to_modem writes them to UART1. The flow control hears the free space after each change. The
+ * bytes go through unchanged and are never logged.
  */
 #include <stdbool.h>
 #include "esp_err.h"
@@ -29,7 +29,7 @@
 static const char *TAG = "to_modem";
 
 static struct {
-    bool started; /* shortcut: not safe if two tasks call init at once; main does it in order (DEC-010) */
+    bool started; /* shortcut: not safe if two tasks call init at once; main does it in order */
     StreamBufferHandle_t buf; /* one writer (the link's RX task), one reader (to_modem): no lock needed */
     StaticSemaphore_t lock_buf;
     SemaphoreHandle_t lock; /* reading the free space and telling it is one step, so the updates keep their order */

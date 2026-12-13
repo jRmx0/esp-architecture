@@ -15,7 +15,7 @@ PLUGIN = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from load_manifest import load, schema_errors  # noqa: E402,F401  (re-exported for the other tools)
 
-BLOCK_CLASSES = PLUGIN / "skills" / "software-block-diagram" / "classes.yaml"
+BLOCK_CLASSES = PLUGIN / "skills" / "arch-diagrams" / "classes" / "software-block-diagram.yaml"
 
 
 def load_world(path):
@@ -168,7 +168,7 @@ def validate(manifest, world=None):
                 errors.append(f"{kind} {i}: id used twice, or by the brief (or 'system', which is reserved)")
             seen.add(i)
     known = set(yaml.safe_load(BLOCK_CLASSES.read_text(encoding="utf-8")))
-    errors += [f"subsystem {s['id']}: class {s['class']} is not in the software block diagram's classes.yaml"
+    errors += [f"subsystem {s['id']}: class {s['class']} is not in arch-diagrams/classes/software-block-diagram.yaml"
                for s in manifest["subsystems"] if s.get("class") and s["class"] not in known]
     shared = [s for s in manifest["subsystems"] if s.get("class", "").startswith("shared_") or "badge" in s]
     for s in shared:

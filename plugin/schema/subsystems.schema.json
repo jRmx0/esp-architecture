@@ -29,7 +29,7 @@
             "$ref": "#/$defs/id"
           },
           "class": {
-            "description": "Its class in the software block diagram, from plugin/skills/software-block-diagram/classes.yaml (driver, system_driver, owner, owner_driver, ...).",
+            "description": "Its class in the software block diagram, from plugin/skills/arch-diagrams/classes/software-block-diagram.yaml (driver, system_driver, owner, owner_driver, ...).",
             "$ref": "#/$defs/id"
           },
           "parent": {

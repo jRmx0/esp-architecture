@@ -1,0 +1,17 @@
+---
+name: build-flash
+description: Build an ESP-IDF project, run its host tests, flash a board and read its serial log, without an interactive monitor.
+disable-model-invocation: true
+---
+
+# Build and flash
+
+Project facts come from the project, never from this skill. Read the environments in `platformio.ini` and the tool paths, the board's port and the fallbacks in the project's `CLAUDE.md`. If the port is not written down, list the ports and take the one board that is plugged in. With two or more, do not flash. Report the ports and go on with the build and the tests.
+
+## Steps
+
+1. Build. With PlatformIO, `pio run -e <env>`. Otherwise `idf.py build`.
+2. If the project has host tests, run them, for example `pio test -e native`.
+3. Flash only after both pass. With PlatformIO, `pio run -e <env> -t upload --upload-port <port>`. Otherwise `idf.py -p <port> flash`.
+4. Read the log with `python -I -u <plugin>/tools/serial_log.py <port> [seconds] [--until TEXT]`. The tool needs pyserial, which the Python of PlatformIO and of ESP-IDF already has. Never run `idf.py monitor` or `pio device monitor`: they wait for keys and never end. Opening the port resets the board, so the log starts at boot. When the change prints a line on success, pass that line to `--until`.
+5. Report what you flashed: the environment, the commit, any uncommitted changes and the port. Quote the log lines that prove the change works or show that it fails.

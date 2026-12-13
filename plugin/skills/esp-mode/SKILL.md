@@ -8,13 +8,14 @@ disable-model-invocation: true
 
 Read pstack's `poteto-mode` skill in full before anything else, and follow it. Find it under `~/.claude/plugins/` as the file whose path ends in `skills/poteto-mode/SKILL.md`, the copy with the highest version. If there is none, stop and say that espstack needs pstack. This skill adds the ESP-IDF triggers on top of it.
 
-`<plugin>` is the folder two levels above this file. The `arch-*` skills are hidden: read `<plugin>/skills/<name>/SKILL.md` and follow it. Playbooks are in `playbooks/` next to this file.
+`<plugin>` is the folder two levels above this file. The `arch-*` skills and `build-flash` are hidden: read `<plugin>/skills/<name>/SKILL.md` and follow it. Playbooks are in `playbooks/` next to this file.
 
 ## Triggers
 
 - The project has no `.espstack/architecture/` → playbook `arch-init`.
 - A requirement, a hardware fact, a component, a header or a layer changes → playbook `arch-change`.
 - `check_architecture.py --project .` reports only missing components → `arch-work-packages`.
+- Build, flash or read the serial log → `build-flash`.
 - Code inside one component → pstack's playbooks. Adding, merging or moving a component is a manifest change → `arch-change`.
 - A step needs a fact that the brief lacks → add a question to `brief/open-questions.md`, in the format of `arch-brief`. Finish what you can, then run `arch-brief` before the next step. Never invent a fact.
 - A requirement or a hardware fact that the developer has not approved → the only stop. `arch-brief` asks, with the options and a recommendation.

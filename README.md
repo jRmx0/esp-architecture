@@ -1,6 +1,6 @@
 # esp-architecture
 
-A Claude Code plugin that makes the architecture of an ESP-IDF project code that agents cannot quietly break. A project describes its layers, components and allowed dependencies in the manifest folder `.esp-architecture/manifest/`; the ESP-IDF build and a blocking checker enforce it, every decision is backed by requirements and sourced rules, and diagrams (context, block, organigram, layering) are generated from the same file.
+A Claude Code plugin that makes the architecture of an ESP-IDF project code that agents cannot quietly break. A project describes its layers, components and allowed dependencies in the manifest folder `.esp-architecture/manifest/`; the ESP-IDF build and a blocking checker enforce it, every decision is backed by requirements and rules, and diagrams (context, block, organigram, layering) are generated from the same file.
 
 Scope: architecture only, ESP-IDF framework only (PlatformIO `framework = espidf` or `idf.py`). The code starts from an empty tree: you write the architecture first, then the code. A project that has code uses it only as example code for the brief, and the old code is not migrated (see [wiki/Workflow.md](wiki/Workflow.md)).
 

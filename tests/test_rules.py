@@ -1,14 +1,11 @@
 """Run: python -m unittest discover -s tests"""
 import pathlib
 import re
-import sys
 import unittest
 
 import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "tools"))
-import check_sources as cs  # noqa: E402
 
 CATALOG = yaml.safe_load((ROOT / "plugin" / "rules" / "rules.yaml").read_text(encoding="utf-8"))
 CHECKERS = {"validate_manifest", "check_architecture", "check_records", "generate_diagrams", "review"}
@@ -52,7 +49,7 @@ class SkillRules(unittest.TestCase):
                     self.assertRegex(b, r"(?m)^\*\*Why:\*\* \S", b.splitlines()[0])
 
     def test_ids_unique_across_skills(self):
-        ids = cs.skill_rule_ids()
+        ids = [i for f in SKILL_RULES for i in re.findall(r"(?m)^###[ \t]+([A-Z]{3}-[0-9]{2})\b", f.read_text(encoding="utf-8"))]
         self.assertEqual(len(ids), len(set(ids)))
 
     def test_no_book_citation(self):
@@ -68,25 +65,6 @@ class SkillRules(unittest.TestCase):
                 for name, c in classes.items():
                     self.assertRegex(name, r"^[a-z][a-z0-9_]*$")
                     self.assertEqual(set(c), {"style", "use"}, name)
-
-
-class Sources(unittest.TestCase):
-    RULES = {"rules": [{"id": "RULE-001"}, {"id": "RULE-002"}]}
-    ENTRY = {"source": "s", "location": "l", "context": "c"}
-
-    def test_complete_map_passes(self):
-        self.assertEqual(cs.check(self.RULES, {"RULE-001": self.ENTRY, "RULE-002": self.ENTRY}), [])
-
-    def test_missing_orphan_and_incomplete(self):
-        errors = cs.check(self.RULES, {"RULE-001": {"source": "s"}, "RULE-009": self.ENTRY})
-        self.assertEqual(errors, ["RULE-002: no entry in sources.local.yaml",
-                                  "RULE-009: entry for a rule that does not exist",
-                                  "RULE-001: missing location", "RULE-001: missing context"])
-
-    def test_skill_rules_need_sources_too(self):
-        errors = cs.check(self.RULES, {"RULE-001": self.ENTRY, "RULE-002": self.ENTRY}, ["CTX-01", "CTX-01"])
-        self.assertEqual(errors, ["CTX-01: rule ID used twice", "CTX-01: no entry in sources.local.yaml",
-                                  "CTX-01: no entry in sources.local.yaml"])
 
 
 if __name__ == "__main__":

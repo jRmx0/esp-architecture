@@ -1,7 +1,7 @@
 {
   "name": "esp-architecture",
-  "version": "0.1.25",
-  "description": "Architecture as code for ESP-IDF projects: sourced rules, a blocking checker and generated diagrams.",
+  "version": "0.1.26",
+  "description": "Architecture as code for ESP-IDF projects: rules, a blocking checker and generated diagrams.",
   "author": { "name": "jRmx0" },
   "homepage": "https://github.com/jRmx0/esp-architecture",
   "repository": "https://github.com/jRmx0/esp-architecture",

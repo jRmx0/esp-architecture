@@ -118,6 +118,7 @@ The checker reads the manifest folder `.esp-architecture/manifest/` and validate
 | `requires D -> R` | ESP-IDF component directory D requires R (`REQUIRES`, `PRIV_REQUIRES` or an `idf_component.yml` dependency), and no component in D allows it. A component may require its `idf_requires`, the api component of each api header it uses, and the components whose interface it uses. `main` may also require every component that implements an api, to link it (§4.1). |
 | `folder D` | D is an ESP-IDF component directory that is the folder of no component and no api (a component in the wrong folder). |
 | `unowned F` | Source file F is in a component or api folder but belongs to no component; an api folder holds only the headers of its api. |
+| `outside F` | Source file F is under `components/` but in no component's or api's folder, for example in a feature's folder itself or in a folder with no `CMakeLists.txt`. A file in a `folder D` is not reported again. |
 | `api H F` | Function F of api header H has no definition in the component that implements H (a regex finds the prototypes; macros and function pointers can fool it). |
 | `init H` | Api header H declares no `<H without .h>_init` function. |
 | `undeclared H` | Header H is in the `include/` folder of a component or an api, and the manifest does not declare it (`interfaces` or `api`). |
@@ -125,6 +126,8 @@ The checker reads the manifest folder `.esp-architecture/manifest/` and validate
 | `unused A -> f` | A lists a header in `uses`, but its `.c` files never name function f, which that header or a header it includes declares (full use). Comments do not count. |
 | `verb H f` | Function f of header H does not start with `<H without .h>_`; on the component interface of a component in the layer marked `drivers: true` it must also be `open`, `close`, `read`, `write` or `ioctl_<action>` after the prefix; the header `<id>_close.h` of such a component holds only `<id>_close`. Api headers are not bound to the verbs. |
 | `extern H v` | Header H declares the non-const `extern` variable v. |
+| `ci W` | The project has `.github/workflows/` but not the template's checks in W, `.github/workflows/esp-architecture.yml`: the file is absent, it does not run on `pull_request`, its plugin `ref` is older than the template's, or its job `architecture` differs from the template's in any other way. Only `runs-on` may differ, and `ref` may name a newer release. Branches are not checked. |
+| `hooks S` | The project's Claude Code settings file S (`.claude/settings.json` or `.claude/settings.local.json`) turns the hooks off: `disableAllHooks: true`, or `ESP_ARCHITECTURE_HOOKS` set to `off` in its `env`. |
 | `missing C` | Component C has no `.c` file in its folder yet. Not a violation. |
 
 The report has one line per violation, the list of missing components and a progress line, for example `4 of 12 components have code, 0 violations`. Exit 0 when the only findings are `missing`, 1 on any other finding or an invalid manifest, 2 on bad usage.

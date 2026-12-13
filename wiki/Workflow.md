@@ -73,7 +73,7 @@ The hook before the end of the turn has two limits:
 
 The hooks run the tools of the installed plugin with `python`, which must have the packages of `requirements.txt`.
 
-To turn the hooks off for one session, start Claude Code with the environment variable `ESP_ARCHITECTURE_HOOKS=off`, for example `ESP_ARCHITECTURE_HOOKS=off claude`. CI still runs the checks.
+To turn the hooks off for one session, start Claude Code with the environment variable `ESP_ARCHITECTURE_HOOKS=off`, for example `ESP_ARCHITECTURE_HOOKS=off claude`. CI still runs the checks. If a project settings file in `.claude/` turns the hooks off, the checker reports it as `hooks S`.
 
 ## The CI check
 
@@ -95,3 +95,5 @@ To add the check to a project:
 4. After the merge, make the job `architecture` a required status check in the branch protection rules of the default branch.
 
 To get a newer version of the checks, change `ref` to a newer release tag. If the new checker finds violations, fix them in the same PR.
+
+The checker compares the workflow with the template of its own version (`ci W`). If the project has `.github/workflows/`, the workflow must exist, run on `pull_request`, use a `ref` that is not older than the template's, and have the template's job `architecture`. Only `runs-on` and the branches may differ. GitHub's branch protection is not in the repository, so the checker cannot see if the job is a required check.

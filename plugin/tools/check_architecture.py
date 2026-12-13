@@ -16,6 +16,7 @@ Violations:
                      its `idf_requires` and the api components
   folder D           ESP-IDF component directory D is the folder of no component and no api
   unowned F          source file F is in a component or api folder but belongs to no component
+  outside F          source file F is under components/ but in no component's or api's folder
   api H F            function F of api header H has no definition in the component that implements H
   init H             api header H declares no <H without .h>_init function
   undeclared H       header H is in the include/ folder of a component or an api but the manifest does not declare it
@@ -26,10 +27,15 @@ Violations:
                      component in the layer marked `drivers: true` it must also be <prefix>_open, _close, _read, _write or _ioctl_<action>;
                      the header <id>_close.h holds only the function <id>_close
   extern H v         header H declares the non-const extern variable v
+  ci W               the CI workflow W is absent while .github/workflows/ exists, or its job `architecture`
+                     differs from the template's (only runs-on may differ, and ref may name a newer release)
+  hooks S            the project's Claude Code settings file S turns the hooks off
 Not a violation:
   missing C          component C has no .c file in its folder yet (headers come first)
 """
 import argparse
+import copy
+import json
 import pathlib
 import re
 import sys
@@ -40,6 +46,9 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from validate_manifest import (api_path, component_path, effective_deps, entries, header_table, load, load_world,  # noqa: E402
                                validate)
 
+TEMPLATE = pathlib.Path(__file__).resolve().parent.parent / "templates" / "esp-architecture.yml"
+WORKFLOW = ".github/workflows/esp-architecture.yml"
+PLUGIN_REPO = "jRmx0/esp-architecture"
 DRIVER_VERB = re.compile(r"(open|close|read|write|ioctl_\w+)$")
 HEADER_EXT = {".h", ".hpp", ".hh"}
 SOURCE_EXT = {".c", ".h", ".cpp", ".hpp", ".cc", ".hh"}
@@ -234,8 +243,64 @@ def allowed_requires(manifest, c, table, apis, impls):
     return allowed
 
 
+def release(ref):
+    return tuple(int(n) for n in re.findall(r"\d+", str(ref)))
+
+
+def plugin_ref(job):
+    """Pops and returns the ref of the step that checks out the plugin's repo, or None."""
+    for step in job.get("steps") or []:
+        if isinstance(step, dict) and (step.get("with") or {}).get("repository") == PLUGIN_REPO:
+            return step["with"].pop("ref", None)
+    return None
+
+
+def ci_findings(root):
+    """The `ci` finding when the project has GitHub workflows but not the template's checks."""
+    if not (root / ".github" / "workflows").is_dir():
+        return {}
+    path = root / WORKFLOW
+    if not path.is_file():
+        return {f"ci {WORKFLOW}": f"absent: copy {TEMPLATE.name} from the plugin's templates/"}
+    want = yaml.safe_load(TEMPLATE.read_text(encoding="utf-8"))
+    try:
+        have = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except yaml.YAMLError:
+        have = None
+    job = copy.deepcopy(((have or {}).get("jobs") or {}).get("architecture")) if isinstance(have, dict) else None
+    if not isinstance(job, dict):
+        return {f"ci {WORKFLOW}": "no job architecture"}
+    template_job = copy.deepcopy(want["jobs"]["architecture"])
+    floor, ref = plugin_ref(template_job), plugin_ref(job)
+    job.pop("runs-on", None)
+    template_job.pop("runs-on", None)
+    triggers = have.get("on", have.get(True))  # YAML 1.1 reads the key `on` as true
+    if "pull_request" not in (triggers or {}):
+        return {f"ci {WORKFLOW}": "does not run on pull_request"}
+    if ref is None or release(ref) < release(floor):
+        return {f"ci {WORKFLOW}": f"the plugin ref {ref} is older than the template's {floor}"}
+    if job != template_job:
+        return {f"ci {WORKFLOW}": "the job architecture differs from the template's"}
+    return {}
+
+
+def hooks_findings(root):
+    """The `hooks` finding for each project Claude Code settings file that turns the hooks off."""
+    found = {}
+    for name in ("settings.json", "settings.local.json"):
+        path = root / ".claude" / name
+        try:
+            settings = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(settings, dict) and (settings.get("disableAllHooks") is True or
+                                           (settings.get("env") or {}).get("ESP_ARCHITECTURE_HOOKS") == "off"):
+            found[f"hooks .claude/{name}"] = "turns the esp-architecture hooks off"
+    return found
+
+
 def find_violations(root, manifest):
-    """{finding key: example detail}. Keys start with the kind: include, requires, folder, unowned, api, init, undeclared, absent, verb, extern, unused, missing."""
+    """{finding key: example detail}. Keys start with the kind: include, requires, folder, unowned, outside, ci, hooks, api, init, undeclared, absent, verb, extern, unused, missing."""
     comps = {c["id"]: c for c in manifest["components"]}
     rank = {l["id"]: i for i, l in enumerate(manifest["layers"])}
     where = folders(root, manifest)
@@ -278,6 +343,12 @@ def find_violations(root, manifest):
                 key = f.relative_to(root).as_posix()
                 if key not in owners and not (f.suffix in HEADER_EXT and f.parent.name == "include"):  # that one is `undeclared`
                     found[f"unowned {key}"] = "no component owns it (an api folder holds only the headers of its api)"
+    skip = tuple(rel + "/" for rel in where) + tuple(rel + "/" for rel in set(dirs) - set(where))  # those are `folder`
+    for f in sorted((root / "components").rglob("*")) if (root / "components").is_dir() else []:
+        key = f.relative_to(root).as_posix()
+        if f.is_file() and f.suffix in SOURCE_EXT and not key.startswith(skip):
+            found[f"outside {key}"] = "under components/ but in no component's or api's folder"
+    found |= ci_findings(root) | hooks_findings(root)
     if "main" not in where and (root / "main").is_dir():
         for f in sources_in(root, "main"):
             found[f"unowned {f.relative_to(root).as_posix()}"] = "no component main in the manifest"

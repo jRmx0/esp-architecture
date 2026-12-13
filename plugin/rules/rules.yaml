@@ -6,7 +6,7 @@ rules:
   # --- Layers and dependencies -------------------------------------------------------------------
   - id: RULE-001
     area: dependencies
-    rule: "A component depends only on components in its own layer or a lower one, never on a higher one."
+    rule: "A component depends only on components in a lower layer, or in its own layer unless the manifest sets allow_sideways to false, never on a higher one."
     rationale: "Upper components direct lower ones, the way a manager directs a team. A lower component that reaches up couples the platform to the application, so neither can change or be reused alone."
     checked_by: [validate_manifest, check_architecture]
 
@@ -34,34 +34,22 @@ rules:
 
   - id: RULE-005
     area: dependencies
-    rule: "The main component lists its requirements explicitly."
-    rationale: "Without REQUIRES or PRIV_REQUIRES, ESP-IDF lets main use every component in the build, so nothing stops it from reaching any layer."
-    checked_by: [review]
+    rule: "The main component lists its requirements explicitly, and its code defines only app_main, which starts the features in order."
+    rationale: "Without REQUIRES or PRIV_REQUIRES, ESP-IDF lets main use every component in the build, so nothing stops it from reaching any layer. Logic in main belongs to no feature, so no api, test or layer holds it."
+    checked_by: [check_architecture, review]
     see:
       - https://docs.espressif.com/projects/esp-idf/en/latest/esp32/api-guides/build-system.html#component-requirements
-
-  - id: RULE-006
-    area: dependencies
-    rule: "A component includes headers only from components it depends on, and only their public headers."
-    rationale: "The include is where a dependency becomes real. An include the design does not allow, or one into another component's internals, breaks encapsulation even when the build accepts it."
-    checked_by: [check_architecture, review]
 
   # --- Hardware and drivers ----------------------------------------------------------------------
   - id: RULE-010
     area: hardware
-    rule: "The driver for a communication bus is separate from the driver for each device on it; device drivers sit on top of the bus driver."
-    rationale: "The bus and the chip change for different reasons. Kept apart, a new chip on the same bus, or the same chip on another bus, changes one driver."
-    checked_by: [review]
-
-  - id: RULE-011
-    area: hardware
-    rule: "All devices on one bus go through that bus's single driver, which owns the bus and handles contention. The manifest holds this as structure: one component drives the bus, and the device drivers use its header."
-    rationale: "A shared bus allows one transfer at a time and runs at the pace of its slowest device. Without one owner and a plan, transfers collide and timing becomes unpredictable."
+    rule: "The driver for a communication bus is separate from the driver for each device on it; device drivers sit on top of the bus driver. All devices on one bus go through that bus's single driver, which owns the bus and handles contention: in the manifest, one component drives the bus and the device drivers use its header."
+    rationale: "The bus and the chip change for different reasons. Kept apart, a new chip on the same bus, or the same chip on another bus, changes one driver. A shared bus allows one transfer at a time and runs at the pace of its slowest device; without one owner, transfers collide and timing becomes unpredictable."
     checked_by: [generate_diagrams, review]
 
   - id: RULE-012
     area: hardware
-    rule: "A driver adapts its hardware to a small, uniform interface, and higher components use only that interface. On the component interface of a drivers-layer component, a function is <header>_open, <header>_close, <header>_read, <header>_write or <header>_ioctl_<action> (one typed function per action). Open is safe to call twice, close brings the hardware to its safe state, and recovery is close then open. Close is in its own header <id>_close.h, which holds only <id>_close."
+    rule: "A driver adapts its hardware to a small, uniform interface, and higher components use only that interface. On the component interface of a drivers-layer component, a function is <header>_open, <header>_close, <header>_read, <header>_write or <header>_ioctl_<action> (one typed function per action). Open is safe to call twice, close brings the hardware to its safe state, and recovery is close then open. When another component recovers the driver, close is in its own header <id>_close.h, which holds only <id>_close."
     rationale: "A driver is an adapter. With a stable interface the hardware, or the whole platform, can change below it while the code above stays the same. Stacked adapters cost a little memory and time; that is usually worth it."
     checked_by: [check_architecture, review]
 
@@ -86,7 +74,7 @@ rules:
 
   - id: RULE-022
     area: interfaces
-    rule: "A component initializes the components it depends on, and an init function is safe to call more than once. Every feature api header has a <header>_init function."
+    rule: "A component initializes the components it depends on, and an init function is safe to call more than once. Every api header, of a feature or a core group, has a <header>_init function."
     rationale: "Each component then starts on its own, in any product that uses it. A repeatable init can also bring a module back to a known state after a partial failure."
     checked_by: [check_architecture, review]
 
@@ -104,22 +92,16 @@ rules:
 
   - id: RULE-025
     area: interfaces
-    rule: "An ID is the name in snake_case, and diagrams show it with spaces. A component's header is named <id>.h or <id>_<role>.h, and header names are unique in the project. A function is named <header>_<verb>, with the header's name (without .h) as its prefix."
+    rule: "An ID is the name in snake_case, and diagrams show it with spaces. A component's header is named <id>.h or <id>_<role>.h, and header names are unique in the project. A function is named <header>_<verb>, with the header's name (without .h) as its prefix. The one exception is <id>_close, alone in <id>_close.h (RULE-012)."
     rationale: "One name is used everywhere: manifest, diagrams, folders and includes. A header name that starts with its component's ID tells a reader who owns it, and a unique name keeps an include from reaching the wrong component."
     checked_by: [validate_manifest, check_architecture]
 
   # --- Structure ---------------------------------------------------------------------------------
   - id: RULE-030
     area: structure
-    rule: "Components are grouped into a few subsystems, and the software block diagram draws each subsystem as one block, holding its components when it has several."
-    rationale: "A whole-system drawing of loose components loses the overall picture. Systems are made of subsystems, and drawing each as one block with its components inside keeps both the whole and the parts readable."
-    checked_by: [validate_manifest, generate_diagrams]
-
-  - id: RULE-031
-    area: structure
-    rule: "A subsystem bundles components that are used together; every component has at least one user."
-    rationale: "Components always used together belong behind one interface. A grouping whose members do not interact is a bin, not a subsystem, and a component nobody uses is dead weight or a missing dependency."
-    checked_by: [review]
+    rule: "Components are grouped into a few subsystems, each bundling components that are used together, and the software block diagram draws each subsystem as one block, holding its components when it has several."
+    rationale: "A whole-system drawing of loose components loses the overall picture. Systems are made of subsystems, and drawing each as one block with its components inside keeps both the whole and the parts readable. A grouping whose members do not interact is a bin, not a subsystem."
+    checked_by: [validate_manifest, generate_diagrams, review]
 
   - id: RULE-032
     area: structure
@@ -133,26 +115,20 @@ rules:
     rationale: "Every shared resource adds an interaction to keep in mind and is a common source of conflicts. Making the owner or the access rule explicit keeps it visible."
     checked_by: [generate_diagrams, review]
 
-  # --- Tasks and interrupts ----------------------------------------------------------------------
   - id: RULE-034
     area: structure
     rule: "The code is grouped into features, each with its own requirements and a header-only api. Code that several features use is a core group with its own requirements. A feature may use core and other features, core uses only core, and there is no cycle. A component's folder is derived from its feature or core group, and the folders of the project match the manifest."
     rationale: "Each feature reads as one unit with a small api, and what it needs from outside is named. A cycle between features, or core that reaches up into a feature, ties the parts together so that none can change alone. Derived folders cannot drift from the design."
     checked_by: [validate_manifest, check_architecture]
 
+  # --- Tasks and interrupts ----------------------------------------------------------------------
   - id: RULE-040
     area: concurrency
-    rule: "An interrupt handler stays short; it captures the event and hands the work to a task (queue, task notification), and calls only interrupt-safe functions."
-    rationale: "Long handlers raise the latency of everything else. Calls that block or are not reentrant can deadlock or corrupt state when interrupted."
+    rule: "Use an interrupt only when the timing needs it (a time-critical event, a rare event that is costly to poll, feeding a buffer); otherwise handle the event in a task. An interrupt handler stays short; it captures the event and hands the work to a task (queue, task notification), and calls only interrupt-safe functions."
+    rationale: "Interrupts cost overhead, make the system less deterministic and harder to debug, and tie code to the processor. Long handlers raise the latency of everything else. Calls that block or are not reentrant can deadlock or corrupt state when interrupted."
     checked_by: [review]
     see:
       - https://docs.espressif.com/projects/esp-idf/en/latest/esp32/api-reference/system/freertos_idf.html
-
-  - id: RULE-041
-    area: concurrency
-    rule: "Use an interrupt only when the timing needs it (a time-critical event, a rare event that is costly to poll, feeding a buffer); otherwise handle the event in a task."
-    rationale: "Interrupts cost overhead, make the system less deterministic and harder to debug, and tie code to the processor."
-    checked_by: [review]
 
   - id: RULE-042
     area: concurrency

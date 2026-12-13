@@ -13,7 +13,7 @@ The diagram shows who directs whom. An upper box gives orders to the boxes below
 **Why:** The whole system is one hierarchy; filling it from the top keeps each part under the part that needs it.
 
 ### ORG-03 The same boxes as the block diagram
-Boxes are the code boxes of the software block diagram (`draft/software-block-diagram.md`), with the same names; device boxes and aspects are not drawn. A block that contains blocks there is a box that contains its parts here, styled `owner` (`owner_driver` when it is a driver). Things that every task does, such as feeding the watchdog or logging, are not boxes and get no arrows. A part found here that the block diagram lacks is added there too: tell the developer, and update it with the software block diagram skill.
+Boxes are the code boxes of the software block diagram (`draft/software-block-diagram.md`), with the same names; device boxes and aspects are not drawn. A block that contains blocks there is a box that contains its parts here, styled `owner` (`owner_driver` when it is a driver). A part found here that the block diagram lacks is added there too: tell the developer, and update it with the software block diagram skill.
 
 **Why:** Two views of the same parts show problems neither shows alone; different names would hide them.
 

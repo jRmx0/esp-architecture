@@ -34,7 +34,7 @@ API = "components/core/storage/storage_api"
 
 FILES = {
     "main/CMakeLists.txt": 'idf_component_register(SRCS "ui.c" INCLUDE_DIRS "." PRIV_REQUIRES storage_api flash esp_timer)\n',
-    "main/ui.c": '#include "storage.h"\n#include "esp_timer.h"\nvoid app(void) { storage_init(); storage_read(); }\n',
+    "main/ui.c": '#include "storage.h"\n#include "esp_timer.h"\nvoid app_main(void) { storage_init(); storage_read(); }\n',
     f"{API}/CMakeLists.txt": 'idf_component_register(INCLUDE_DIRS "include")\n',
     f"{API}/include/storage.h": "void storage_init(void);\nint storage_read(void);\n",
     f"{FLASH}/CMakeLists.txt": 'idf_component_register(SRCS "flash.c" PRIV_REQUIRES storage_api esp_driver_spi)\n',
@@ -106,7 +106,7 @@ class Violations(unittest.TestCase):
 
     def test_include_of_a_header_not_in_uses(self):
         with Project() as p:
-            p.write("main/ui.c", '#include "storage.h"\n#include "storage_private.h"\nvoid app(void) { storage_init(); storage_read(); }\n')
+            p.write("main/ui.c", '#include "storage.h"\n#include "storage_private.h"\nvoid app_main(void) { storage_init(); storage_read(); }\n')
             p.write(f"{FLASH}/storage_private.h", "")
             self.assertEqual(p.violations()["include main -> flash"], "main/ui.c:2")
 
@@ -116,7 +116,7 @@ class Violations(unittest.TestCase):
                                                        "description": "m", "uses": ["storage.h"]}])
         with Project(m) as p:
             p.write("components/features/radio/impl/modem/CMakeLists.txt", 'idf_component_register(SRCS "modem.c" PRIV_REQUIRES storage_api)\n')
-            p.write("components/features/radio/impl/modem/modem.c", '#include "storage.h"\n#include "storage_private.h"\nvoid app(void) { storage_init(); storage_read(); }\n')
+            p.write("components/features/radio/impl/modem/modem.c", '#include "storage.h"\n#include "storage_private.h"\nvoid app_main(void) { storage_init(); storage_read(); }\n')
             p.write(f"{FLASH}/storage_private.h", "")
             self.assertEqual(list(p.violations()), ["include modem -> flash"])
 
@@ -142,7 +142,7 @@ class Violations(unittest.TestCase):
                                                        "description": "m", "uses": ["storage.h"]}])
         with Project(m) as p:
             p.write("components/features/radio/impl/modem/CMakeLists.txt", 'idf_component_register(SRCS "modem.c" PRIV_REQUIRES storage_api)\n')
-            p.write("components/features/radio/impl/modem/modem.c", '#include "storage.h"\nvoid app(void) { storage_init(); storage_read(); }\n')
+            p.write("components/features/radio/impl/modem/modem.c", '#include "storage.h"\nvoid app_main(void) { storage_init(); storage_read(); }\n')
             self.assertEqual(p.violations(), {})
             p.write("components/features/radio/impl/modem/CMakeLists.txt", 'idf_component_register(SRCS "modem.c" PRIV_REQUIRES flash)\n')
             self.assertIn("requires modem -> flash", p.violations())
@@ -224,6 +224,12 @@ class Bypasses(unittest.TestCase):
             v = p.violations()
             self.assertNotIn("hooks .claude/settings.json", v)
             self.assertNotIn("hooks .claude/settings.local.json", v)
+
+    def test_main_defines_only_app_main(self):
+        with Project() as p:
+            p.write("main/ui.c", '#include "storage.h"\n/* void old(void) {} */\nstatic int helper(int x)\n{ if (x) { return 1; } return 0; }\n'
+                    'void app_main(void) { storage_init(); storage_read(); helper(0); }\n')
+            self.assertEqual([v for v in p.violations() if v.startswith("main ")], ["main main/ui.c helper"])
 
     def test_unowned_file(self):
         with Project() as p:
@@ -396,14 +402,14 @@ class Interfaces(unittest.TestCase):
         with Project(IFACE, IFACE_FILES) as p:
             p.write(f"{API}/include/storage.h", "void storage_init(void);\nint storage_read(void);\nint other_read(void);\n")
             p.write(f"{FLASH}/flash.c", '#include "storage.h"\nvoid storage_init(void) {}\nint storage_read(void) { return 0; }\nint other_read(void) { return 0; }\n')
-            p.write("main/ui.c", '#include "storage.h"\nvoid app(void) { storage_init(); storage_read(); other_read(); }\n')
+            p.write("main/ui.c", '#include "storage.h"\nvoid app_main(void) { storage_init(); storage_read(); other_read(); }\n')
             self.assertEqual(list(p.violations()), ["verb storage.h other_read"])
 
     def test_an_api_is_not_bound_to_the_driver_verbs(self):
         with Project() as p:
             p.write(f"{API}/include/storage.h", "void storage_init(void);\nint storage_read(void);\nint storage_flush(void);\n")
             p.write(f"{FLASH}/flash.c", '#include "storage.h"\nvoid storage_init(void) {}\nint storage_read(void) { return 0; }\nint storage_flush(void) { return 0; }\n')
-            p.write("main/ui.c", '#include "storage.h"\nvoid app(void) { storage_init(); storage_read(); storage_flush(); }\n')
+            p.write("main/ui.c", '#include "storage.h"\nvoid app_main(void) { storage_init(); storage_read(); storage_flush(); }\n')
             self.assertEqual(p.violations(), {})
 
     def test_non_const_extern(self):

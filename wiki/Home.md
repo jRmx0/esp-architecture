@@ -99,7 +99,7 @@ The interfaces are the real header files, written before the code by the `interf
 - A header is named `<id>.h` or `<id>_<role>.h` (an api header: `<entry>.h` or `<entry>_<role>.h`), unique in the project; a function is `<header without .h>_<verb>`.
 - Full use: a user calls every function its headers declare, including those of the headers they include. A header nobody uses fails, so does a declared header with no file (`absent`) and a header in an `include/` folder that is not declared (`undeclared`).
 - Every api header has `<header>_init`, safe to call twice.
-- On the layer marked `drivers: true`, a component's interface has only `open`, `close`, `read`, `write` and `ioctl_<action>` functions. `close` is in its own header `<id>_close.h`, which holds only `<id>_close` and is included only by the component that recovers it; recovery is close then open.
+- On the layer marked `drivers: true`, a component's interface has only `open`, `close`, `read`, `write` and `ioctl_<action>` functions. When another component recovers the driver, `close` is in its own header `<id>_close.h`, which holds only `<id>_close` (the one exception to the prefix) and is included only by that component; recovery is close then open.
 - A public header declares no non-const `extern` variable.
 
 ## 5. The checker
@@ -126,6 +126,7 @@ The checker reads the manifest folder `.esp-architecture/manifest/` and validate
 | `unused A -> f` | A lists a header in `uses`, but its `.c` files never name function f, which that header or a header it includes declares (full use). Comments do not count. |
 | `verb H f` | Function f of header H does not start with `<H without .h>_`; on the component interface of a component in the layer marked `drivers: true` it must also be `open`, `close`, `read`, `write` or `ioctl_<action>` after the prefix; the header `<id>_close.h` of such a component holds only `<id>_close`. Api headers are not bound to the verbs. |
 | `extern H v` | Header H declares the non-const `extern` variable v. |
+| `main F f` | File F of `main` defines function f. `main` defines only `app_main`, which starts the features; other logic belongs in a component (a regex finds definitions that start in column 0). |
 | `ci W` | The project has `.github/workflows/` but not the template's checks in W, `.github/workflows/esp-architecture.yml`: the file is absent, it does not run on `pull_request`, its plugin `ref` is older than the template's, or its job `architecture` differs from the template's in any other way. Only `runs-on` may differ, and `ref` may name a newer release. Branches are not checked. |
 | `hooks S` | The project's Claude Code settings file S (`.claude/settings.json` or `.claude/settings.local.json`) turns the hooks off: `disableAllHooks: true`, or `ESP_ARCHITECTURE_HOOKS` set to `off` in its `env`. |
 | `missing C` | Component C has no `.c` file in its folder yet. Not a violation. |
@@ -206,11 +207,11 @@ Exit 0 when the requirements trace through the manifest, 1 with one error per li
 
 | Area | Rules | Enforced by a tool |
 |---|---|---|
-| dependencies | 001 layers point down, 002 no cycles, 003 one ESP-IDF component per component, 004 REQUIRES/PRIV_REQUIRES match the design, 005 main lists its requirements, 006 includes only from dependencies | 001–004, 006 (validator, checker); 005 by review |
-| hardware | 010 bus driver apart from device drivers, 011 one driver per shared bus, which owns it, 012 drivers as adapters with a uniform interface, 013 components named for the role, not the chip | 011 is marked `shared` in the hardware block diagram; 012 verbs by the checker, behavior by review; the rest by review |
+| dependencies | 001 layers point down, 002 no cycles, 003 one ESP-IDF component per component, 004 REQUIRES/PRIV_REQUIRES match the design, 005 main lists its requirements and defines only `app_main` | 001–004 (validator, checker); 005 `app_main` only (checker), its requirements by review |
+| hardware | 010 bus driver apart from device drivers, one driver per shared bus, which owns it, 012 drivers as adapters with a uniform interface, 013 components named for the role, not the chip | 010 shared buses are marked `shared` in the hardware block diagram; 012 verbs by the checker, behavior by review; the rest by review |
 | interfaces | 020 private state, 021 public headers (api and component interface) are the interface and the only edges, 022 a component initializes what it depends on and every api has `_init`, 023 small interfaces, 024 application logic testable on a host, 025 snake_case names | 020 no non-const extern (checker), the rest by review; 021, 025 (validator, checker); 022 `_init` (checker), the rest by review; the others by review |
-| structure | 030 subsystems drawn as blocks holding their components, 031 subsystems bundle what is used together, 032 combine or split by use, 033 shared resources have an owner, 034 features and core with derived folders | 030, 034 (validator, checker, generator), 033 marked `shared` in the organigram; 031 is planned as a check ([#15](https://github.com/jRmx0/esp-architecture/issues/15)) |
-| concurrency | 040 short interrupt handlers that hand work to tasks, 041 interrupts only when timing needs them, 042 shared data protected, 043 priorities follow importance | review |
+| structure | 030 subsystems bundle what is used together and are drawn as blocks holding their components, 032 combine or split by use, 033 shared resources have an owner, 034 features and core with derived folders | 030, 034 (validator, checker, generator), 033 marked `shared` in the organigram; whether a subsystem's members are used together is planned as a check ([#15](https://github.com/jRmx0/esp-architecture/issues/15)) |
+| concurrency | 040 interrupts only when timing needs them, with short handlers that hand work to tasks, 042 shared data protected, 043 priorities follow importance | review |
 
 Rules come from published embedded-systems design guidance and the ESP-IDF documentation (§3).
 

@@ -5,7 +5,7 @@ description: Draw an ESP-IDF project's context diagram by hand, from its brief, 
 
 # Context diagram
 
-Draws how the device fits into the world: the device as one box, the people, servers and devices around it, and what flows between them. The drawing is made by hand with the developer, one change at a time, and saved to `.esp-architecture/draft/context-diagram.md`. The manifest skill later writes the manifest from the drafts and checks the generated diagrams against them.
+Draws how the device fits into the world: the device as one box, the people, servers and devices around it, and what flows between them. The drawing is made by hand with the developer, one change at a time, and saved to `.esp-architecture/draft/context-diagram.md`. The manifest skill later writes the manifest from the drafts and checks the generated diagrams against them. This skill is for the first architecture (orchestrator `init`) only. After `init`, the manifest is the only source: a change goes to the manifest skill, and the current diagram is the generated `.esp-architecture/diagrams/context-diagram.md`.
 
 ## Boundaries
 

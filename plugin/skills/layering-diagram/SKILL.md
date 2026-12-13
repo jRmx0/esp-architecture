@@ -5,7 +5,7 @@ description: Draw an ESP-IDF project's layering diagram by hand, from its brief,
 
 # Layering diagram
 
-Draws the layers of the software, from the boxes that go off the processor at the bottom up to the product functions, each box touching what it uses. The drawing is made by hand with the developer, one change at a time, and saved to `.esp-architecture/draft/layering-diagram.md`. The manifest skill later writes the manifest from the drafts and checks the generated diagrams against them.
+Draws the layers of the software, from the boxes that go off the processor at the bottom up to the product functions, each box touching what it uses. The drawing is made by hand with the developer, one change at a time, and saved to `.esp-architecture/draft/layering-diagram.md`. The manifest skill later writes the manifest from the drafts and checks the generated diagrams against them. This skill is for the first architecture (orchestrator `init`) only. After `init`, the manifest is the only source: a change goes to the manifest skill, and the current diagram is the generated `.esp-architecture/diagrams/layering-diagram.md`.
 
 ## Boundaries
 

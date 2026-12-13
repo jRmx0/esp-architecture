@@ -21,7 +21,7 @@ A project keeps its architecture in `.esp-architecture/`, which holds only folde
 | Folder | Holds | Written by |
 |---|---|---|
 | `brief/` | what the project builds: `brief.md`, `world.yaml`, `requirements.md` (§7), `open-questions.md` (§9) | the `brief` skill |
-| `draft/` | hand-written content before it is formalized: the hand-drawn diagrams, `<skill>.md` (§9.2) | the diagram skills |
+| `draft/` | hand-written content before it is formalized: the hand-drawn diagrams, `<skill>.md` (§9.2). Used only in `init` | the diagram skills |
 | `manifest/` | `layers.yaml`, `subsystems.yaml`, `features.yaml`, `aspects.yaml`, `concurrency.yaml`, `components/<id>.yaml` (this section) | the `manifest` skill |
 | `diagrams/` | `<diagram>.md`, one per diagram skill (§6) | `generate_diagrams.py` |
 
@@ -217,10 +217,10 @@ The skills take a project from what it builds to architecture as code, one step 
 
 1. **`brief`**: what the project builds. The only skill that reads the world: it asks the developer and may read example code.
 2. **Diagram skills**, one per diagram (§9.2): they read only the brief and their own rules, and draw by hand with the developer.
-3. **`manifest`**: writes the manifest from the hand-drawn diagrams, generates the diagrams and compares them with the drafts until they match (§4, §6).
+3. **`manifest`**: in `init`, writes the manifest from the hand-drawn diagrams, generates the diagrams and compares them with the drafts until they match (§4, §6). After `init`, the manifest is the only source: a change edits it and generates the diagrams again, with no draft and no comparison.
 4. **`interfaces`**: writes the public headers the manifest declares, before any code: the api of each feature and core group first, then each component's interface (§4.1). It writes no `.c` file and runs `check_architecture.py` until the only findings are missing components (§5).
 
-The **`orchestrator`** skill has two modes ([Workflow](Workflow.md)). `init`, for a project without `.esp-architecture/`, runs the flow from one session: it works out the next step, starts each skill as a worker session the developer opens (one at a time, same checkout and branch; where the host cannot start sessions it names the skill to run), checks what the worker left, and sends open questions back to a `brief` worker before the next step. It writes nothing under `.esp-architecture/` itself and ends with an architecture-only PR. `modify`, for a big change to an existing `.esp-architecture/`, runs the affected skills itself in one session and ends with the architecture commit.
+The **`orchestrator`** skill has two modes ([Workflow](Workflow.md)). `init`, for a project without `.esp-architecture/`, runs the flow from one session: it works out the next step, starts each skill as a worker session the developer opens (one at a time, same checkout and branch; where the host cannot start sessions it names the skill to run), checks what the worker left, and sends open questions back to a `brief` worker before the next step. It writes nothing under `.esp-architecture/` itself and ends with an architecture-only PR. `modify`, for a big change to an existing `.esp-architecture/`, runs the affected skills (`brief`, `manifest`, `interfaces`, never a diagram skill) itself in one session and ends with the architecture commit.
 
 ### 9.1 The brief: `.esp-architecture/brief/`
 

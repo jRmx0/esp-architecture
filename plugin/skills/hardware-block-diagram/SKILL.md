@@ -5,7 +5,7 @@ description: Draw an ESP-IDF project's hardware block diagram by hand, from its 
 
 # Hardware block diagram
 
-Draws the processor and the devices outside it, joined by the buses they use, with no software. The drawing is made by hand with the developer, one change at a time, and saved to `.esp-architecture/draft/hardware-block-diagram.md`. The manifest skill later writes the manifest from the drafts and checks the generated diagrams against them.
+Draws the processor and the devices outside it, joined by the buses they use, with no software. The drawing is made by hand with the developer, one change at a time, and saved to `.esp-architecture/draft/hardware-block-diagram.md`. The manifest skill later writes the manifest from the drafts and checks the generated diagrams against them. This skill is for the first architecture (orchestrator `init`) only. After `init`, the manifest is the only source: a change goes to the manifest skill, and the current diagram is the generated `.esp-architecture/diagrams/hardware-block-diagram.md`.
 
 ## Boundaries
 

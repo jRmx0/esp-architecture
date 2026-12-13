@@ -34,7 +34,7 @@ Before you start, tell the developer which mode you picked and why. A small chan
 | 4 | `software-block-diagram` | `draft/software-block-diagram.md` written, the developer approved |
 | 5 | `organigram` | `draft/organigram.md` written, the developer approved |
 | 6 | `layering-diagram` | `draft/layering-diagram.md` written, the developer approved |
-| 7 | `manifest` | the four checks in the manifest skill's step 3 pass (`compare_diagrams.py --project .` reports no difference), the developer approved |
+| 7 | `manifest` | the four checks in step 3 of the manifest skill's init steps pass (`compare_diagrams.py --project .` reports no difference), the developer approved |
 | 8 | `interfaces` | every declared header exists, and `python <plugin>/tools/check_architecture.py --project .` exits 0 with only missing components, the developer approved |
 
 Before any step after the brief, read `.esp-architecture/brief/open-questions.md`. If it has a question, the next step is `brief`, to answer it. If a question's `Blocks` names an earlier drawing, that drawing's skill runs again after the brief.
@@ -72,9 +72,9 @@ After step 8 passes with no open questions, run `python <plugin>/tools/check_arc
 ## `modify`
 
 1. Ask the developer what changes.
-2. Find the skills that the change touches: the affected drafts and always `manifest`. Add `brief` for a changed requirement or hardware fact.
+2. Find the skills that the change touches: always `manifest`. Add `brief` for a changed requirement or hardware fact. The diagram skills do not run: after `init`, the manifest is the only source, and nobody updates the drafts.
 3. Run them in this session, one after another, in the order of the table. Follow each skill's own rules. Run `interfaces` after `manifest` when a header is added, moved or removed.
-4. Run all checks: `validate_brief.py`, the four checks of the manifest skill, and `check_architecture.py --project .`.
+4. Run all checks: `validate_brief.py`, the three checks of the manifest skill's change mode, and `check_architecture.py --project .`.
 5. If the developer asks for a commit, commit the architecture in one commit.
 6. Tell the developer how the code follows:
    - If the change only adds components, open an architecture-only PR. CI passes with the new components missing.

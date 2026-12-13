@@ -28,7 +28,9 @@ BASH = os.environ.get("EVAL_BASH") or (next(str(p / "bin" / "bash.exe") for p in
 CLAUDE = shutil.which("claude")
 PIO_DIR = Path.home() / ".platformio" / "penv" / "Scripts"
 ARMS = {"pstack": ["pstack"], "esp": ["pstack", "esp-architecture"]}
-LIMIT_RE = re.compile(r"hit your .{0,20}limit|usage limit|rate limit|limit reached|overloaded", re.I)
+LIMIT_RE = re.compile(r"hit your .{0,20}limit", re.I)
+# The user's own CLAUDE.md stays out of every child session.
+USER_SETTINGS = json.dumps({"claudeMdExcludes": [(Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "CLAUDE.md").as_posix()]})
 # The orchestrating session's variables: a child that sees them thinks it is a nested session.
 DROP_ENV = re.compile(r"^(CLAUDECODE|CLAUDE_CODE_(?!GIT_BASH_PATH).*|CLAUDE_PID|CLAUDE_EFFORT|CLAUDE_AGENT_SDK_VERSION|ORCA_.*)$")
 
@@ -73,8 +75,9 @@ def plugin_copy(base):
 
 def child_env(home):
     env = {k: v for k, v in os.environ.items() if not DROP_ENV.match(k)}
-    # A home of its own hides the user's CLAUDE.md; the login stays in CLAUDE_CONFIG_DIR.
+    # A home of its own for the child; the login stays in the real config folder.
     env.update(HOME=str(home), USERPROFILE=str(home), TOOLS=str(TOOLS),
+               CLAUDE_CONFIG_DIR=os.environ.get("CLAUDE_CONFIG_DIR") or str(Path.home() / ".claude"),
                PLATFORMIO_CORE_DIR=str(Path.home() / ".platformio"),
                PATH=os.environ["PATH"] + os.pathsep + str(PIO_DIR))  # last: penv has its own python
     return env
@@ -92,7 +95,8 @@ def sh(cmd, cwd, env, timeout=1800):
 def claude(args, prompt, cwd, env, timeout):
     try:
         p = subprocess.run([CLAUDE, "-p", *args, "--output-format", "json", "--no-session-persistence",
-                            "--setting-sources", "project,local", "--strict-mcp-config"],
+                            "--setting-sources", "project,local", "--strict-mcp-config",
+                            "--settings", USER_SETTINGS],
                            cwd=cwd, env=env, capture_output=True, text=True, encoding="utf-8",
                            errors="replace", timeout=timeout, input=prompt)
         out = p.stdout
@@ -160,6 +164,8 @@ def one_run(case, arm, base, plugins, model, dry=False):
         r = claude(args, case["prompt"], ws, env, int(meta.get("timeout_seconds", 1800)))
         if r.get("is_error") and LIMIT_RE.search(str(r.get("result", ""))):
             return None  # a usage limit is not a result: the caller waits and runs it again
+        if r.get("is_error") and "Not logged in" in str(r.get("result", "")):
+            sys.exit("claude is not logged in for the child session")
     if dry:  # no agent: the checks of the untouched fixture
         r = {"result": "", "num_turns": 0, "total_cost_usd": 0}
     text = str(r.get("result", ""))
@@ -246,7 +252,7 @@ def main():
                     return 2
                 print(f"{case['name']} {arm} {rep + 1}", flush=True)
                 while (r := one_run(case, arm, base, plugins, a.model, a.dry)) is None:
-                    print("  usage limit: waiting 15 min, then the same run again", flush=True)
+                    print(f"  usage limit at {time.strftime('%H:%M')}: waiting 15 min, then the same run again", flush=True)
                     time.sleep(900)
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(json.dumps(r, indent=1), encoding="utf-8")

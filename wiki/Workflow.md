@@ -16,11 +16,15 @@ A violation fails CI. The violations are `include`, `requires`, `folder`, `unown
 
 If the project has no `.esp-architecture/`, the `orchestrator` skill picks `init`. The developer can also ask for `init`. It runs the skills in order, one worker session per skill: `brief`, the five diagram skills, `manifest`, then `interfaces`.
 
+The diagram skills draw the drafts in `draft/` by hand, and the `manifest` skill writes the manifest until the diagrams it generates match the drafts. That comparison is the check of the first manifest.
+
 The last step is a PR to `development` with only the architecture. Every declared header exists as a file (the `interfaces` skill wrote it), and the PR adds the CI check. The PR has no `.c` file. The checker reports every component as missing, and CI passes. Without the headers it fails with `absent`.
 
 ## Changes to the architecture
 
-The architecture can be wrong. A new feature or a better idea can show that it is wrong, and then you change it. Every change goes through the skills: the drafts, the manifest and the generated diagrams. The manifest holds the decision: there is no separate record.
+The architecture can be wrong. A new feature or a better idea can show that it is wrong, and then you change it. The manifest holds the decision: there is no separate record.
+
+After `init`, the manifest is the only source of the architecture. A change edits the manifest and generates the diagrams again. The generated diagrams in `diagrams/` are what a person reads. Nobody updates the drafts in `draft/` after `init`, and `compare_diagrams.py` does not run. The drafts stay as the hand drawings of the first architecture.
 
 A change goes in the same PR as the code that needs it. The architecture commit comes before the code commits. CI fails on one without the other.
 
@@ -29,8 +33,8 @@ A change goes in the same PR as the code that needs it. The architecture commit 
 A small change touches one or two components and adds no subsystem or layer. It does not use the orchestrator. The coding session does these steps:
 
 1. Run the `brief` skill if a requirement or a hardware fact changes. A new feature starts here, with its requirement in the brief. The feature in `features.yaml` cites the requirement ID. The code does not.
-2. Run the skills of the affected drafts.
-3. Run the `manifest` skill, with the generated diagrams and the comparison, and the `interfaces` skill when a header changes.
+2. Run the `manifest` skill. It edits the manifest and generates the diagrams again.
+3. Run the `interfaces` skill when a header changes.
 4. Commit the architecture.
 5. Commit the code, in the same PR.
 
@@ -41,7 +45,7 @@ The agent tells the developer which path it took. The developer can override it.
 If `.esp-architecture/` exists, the `orchestrator` skill picks `modify`. It runs in one session:
 
 1. It asks what changes.
-2. It finds the skills that the change touches (`brief`, the affected drafts, `manifest`) and runs them itself, one after another.
+2. It runs the skills that the change touches (`brief` when a requirement or a hardware fact changes, then `manifest`, then `interfaces` when a header changes) itself, one after another.
 3. It runs all checks.
 4. It ends with the architecture commit.
 

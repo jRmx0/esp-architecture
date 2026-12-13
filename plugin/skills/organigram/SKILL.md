@@ -5,7 +5,7 @@ description: Draw an ESP-IDF project's organigram by hand, from its brief, by th
 
 # Organigram
 
-Draws who directs whom, like an org chart: the hierarchy of control and dependencies from main down to the drivers. The drawing is made by hand with the developer, one change at a time, and saved to `.esp-architecture/draft/organigram.md`. The manifest skill later writes the manifest from the drafts and checks the generated diagrams against them.
+Draws who directs whom, like an org chart: the hierarchy of control and dependencies from main down to the drivers. The drawing is made by hand with the developer, one change at a time, and saved to `.esp-architecture/draft/organigram.md`. The manifest skill later writes the manifest from the drafts and checks the generated diagrams against them. This skill is for the first architecture (orchestrator `init`) only. After `init`, the manifest is the only source: a change goes to the manifest skill, and the current diagram is the generated `.esp-architecture/diagrams/organigram.md`.
 
 ## Boundaries
 

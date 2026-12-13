@@ -1,19 +1,28 @@
 ---
 name: manifest
-description: Write an ESP-IDF project's manifest (the folder .esp-architecture/manifest/) from its hand-drawn diagrams in .esp-architecture/draft/, generate the diagrams from it and compare them with the drafts until they match. Use when the developer has drawn the diagrams and wants the architecture as code, or asks to update the manifest after a draft changed.
+description: Write an ESP-IDF project's manifest (the folder .esp-architecture/manifest/) and generate the diagrams from it. In init, write it from the hand-drawn diagrams in .esp-architecture/draft/ and compare until they match. After init, the manifest is the only source, and a change edits it directly. Use when the developer has drawn the diagrams and wants the architecture as code, or when the architecture changes.
 ---
 
 # Manifest
 
-Turns the hand-drawn diagrams into architecture as code. The drafts in `.esp-architecture/draft/` are the target; the manifest is right when the diagrams generated from it match them.
+Turns the hand-drawn diagrams into architecture as code, and later keeps that code current. The skill has two modes:
+
+| Mode | When | Source |
+|---|---|---|
+| init | `manifest/` does not exist yet, in orchestrator `init` | the drafts in `.esp-architecture/draft/`. The manifest is right when the diagrams generated from it match them |
+| change | `manifest/` exists | the manifest itself. Edit it for the change, then generate the diagrams again. Do not read or update the drafts, and do not run `compare_diagrams.py` |
+
+After init, the manifest is the only source of the architecture. The generated diagrams in `.esp-architecture/diagrams/` are what a person reads.
 
 ## Boundaries
 
-- **Read only the brief and the drafts** (`.esp-architecture/brief/`, `.esp-architecture/draft/`), never the project's code. A fact the manifest needs but neither holds becomes an open question in `brief/open-questions.md` (`- Asked by: manifest`, `- Blocks: ...`).
-- **Write** the manifest folder `.esp-architecture/manifest/` and the generated `.esp-architecture/diagrams/`. Never a draft: a draft that must change goes back to its diagram skill, which runs in this session before the manifest goes on.
+- **Read only the brief and the drafts** in init, **the brief and the manifest** in change mode, never the project's code. A fact the manifest needs but they do not hold becomes an open question in `brief/open-questions.md` (`- Asked by: manifest`, `- Blocks: ...`).
+- **Write** the manifest folder `.esp-architecture/manifest/` and the generated `.esp-architecture/diagrams/`. Never a draft. In init, a draft that must change goes back to its diagram skill, which runs in this session before the manifest goes on.
 - What the project builds (system, context, hardware, interfaces) stays in `brief/world.yaml`; the manifest holds only the design and refers to the brief's ids.
 
 ## From the drafts to the manifest
+
+In change mode, the table still tells what each part of the manifest means in the diagrams.
 
 | Draft | Manifest |
 |---|---|
@@ -62,7 +71,21 @@ project(my_project)
 
 The manifest is the record of the design: its structure, the component and file names hold each decision. Requirements trace through `features.yaml` only: every `F-REQ` is in one feature or core group. Code and comments do not cite requirement IDs.
 
-## Steps
+## Steps in change mode
+
+1. Read the brief and the manifest.
+2. Edit the manifest for the change.
+3. Check it:
+
+   ```
+   python <plugin>/tools/validate_manifest.py .esp-architecture/manifest
+   python <plugin>/tools/check_records.py --project .
+   python <plugin>/tools/generate_diagrams.py --project .
+   ```
+
+4. Fix each finding in the manifest, and repeat until the checks pass. Read the generated diagrams to make sure that they show the change. Commit as in init.
+
+## Steps in init
 
 1. Read the brief and every draft.
 2. Write or update the manifest by the table above.

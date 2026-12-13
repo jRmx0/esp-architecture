@@ -4,6 +4,5 @@ subsystem: firmware
 feature: sensing
 layer: services
 description: Takes the sample
-decisions: [DEC-001]
 uses: [sensing_filter.h, platform.h]
 requirements: [F-REQ-001]

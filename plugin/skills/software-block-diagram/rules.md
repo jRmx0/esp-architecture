@@ -68,7 +68,7 @@ Blocks inside a block sit in a grid of two rows; an odd count leaves one empty `
 **Why:** A grid keeps the outer block compact, so the diagram stays readable at its full size.
 
 ### SWB-14 Only what the brief says
-Devices and connections come from `hardware` and the radio links in `brief/world.yaml`; product functions from the brief's requirements and scenarios. A fact the diagram needs but the brief lacks becomes an open question. How the blocks are cut is design: agree it with the developer and record a design decision when it was a real choice.
+Devices and connections come from `hardware` and the radio links in `brief/world.yaml`; product functions from the brief's requirements and scenarios. A fact the diagram needs but the brief lacks becomes an open question. How the blocks are cut is design: agree it with the developer. The drawing holds the choice.
 
 **Why:** The brief is the ground truth; a diagram that adds facts would split it into two.
 

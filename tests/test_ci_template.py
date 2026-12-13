@@ -50,10 +50,10 @@ class Template(unittest.TestCase):
     def test_passes_with_every_component_missing(self):
         self.assertEqual(set(run_template(self.project).values()), {0})
 
-    def test_fails_on_a_citation_of_a_missing_requirement(self):
-        self.write(".esp-architecture-plugin/wiki/Home.md", "F-REQ-999\n")  # the plugin checkout is not the project
-        self.assertEqual(set(run_template(self.project).values()), {0})
-        self.write("main/ui.c", "// F-REQ-009\n")
+    def test_fails_on_a_requirement_in_no_feature(self):
+        reqs = self.project / ".esp-architecture/brief/requirements.md"
+        self.write(".esp-architecture/brief/requirements.md",
+                   reqs.read_text(encoding="utf-8") + "| F-REQ-099 | Untraced | Text. |\n")
         codes = run_template(self.project)
         self.assertEqual(codes.pop("check_records.py"), 1)
         self.assertEqual(set(codes.values()), {0})

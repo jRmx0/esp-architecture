@@ -10,7 +10,7 @@ Turns the hand-drawn diagrams into architecture as code. The drafts in `.esp-arc
 ## Boundaries
 
 - **Read only the brief and the drafts** (`.esp-architecture/brief/`, `.esp-architecture/draft/`), never the project's code. A fact the manifest needs but neither holds becomes an open question in `brief/open-questions.md` (`- Asked by: manifest`, `- Blocks: ...`).
-- **Write** the manifest folder `.esp-architecture/manifest/`, `.esp-architecture/design-decisions/` and the generated `.esp-architecture/diagrams/`. Never a draft: a draft that must change goes back to its diagram skill, which runs in this session before the manifest goes on.
+- **Write** the manifest folder `.esp-architecture/manifest/` and the generated `.esp-architecture/diagrams/`. Never a draft: a draft that must change goes back to its diagram skill, which runs in this session before the manifest goes on.
 - What the project builds (system, context, hardware, interfaces) stays in `brief/world.yaml`; the manifest holds only the design and refers to the brief's ids.
 
 ## From the drafts to the manifest
@@ -60,12 +60,12 @@ project(my_project)
 
 `main/CMakeLists.txt` requires the api component of each api it includes and, to link them, every component that implements an api; a component requires only the api components it includes, never the component behind an api. PlatformIO needs `src_dir = main` under `[platformio]`.
 
-Every subsystem, layer and component cites the design decisions behind it (`decisions: [DEC-nnn]`), each a record in `design-decisions/DEC-nnn-slug.md` that cites the requirements it serves. Write a record for each real choice the drafts made; ask the developer for the alternatives when the drafts do not show them.
+The manifest is the record of the design: its structure, the component and file names hold each decision. Requirements trace through `features.yaml` only: every `F-REQ` is in one feature or core group. Code and comments do not cite requirement IDs.
 
 ## Steps
 
 1. Read the brief and every draft.
-2. Write or update the manifest by the table above, and the design decision records.
+2. Write or update the manifest by the table above.
 3. Check it:
 
    ```
@@ -76,6 +76,6 @@ Every subsystem, layer and component cites the design decisions behind it (`deci
    ```
 
 4. Read each difference `compare_diagrams.py` reports and fix it in the manifest. When the manifest cannot express what a draft shows, the gap is in the generator or the schema: tell the developer and open an issue in the plugin's repository rather than bending the manifest.
-5. Repeat until every diagram matches. When the developer approves and asks to commit (for example "Approved, commit"), commit the manifest, the records and the generated diagrams; without that, leave them uncommitted. The project's CI can then keep them in step with `generate_diagrams.py --check`.
+5. Repeat until every diagram matches. When the developer approves and asks to commit (for example "Approved, commit"), commit the manifest and the generated diagrams; without that, leave them uncommitted. The project's CI can then keep them in step with `generate_diagrams.py --check`.
 
 The comparison is by graph: boxes by their labels and nesting, lines with their kind and label, and classes. Ids, layout, empty pad boxes, invisible links and the order of lines do not count. A draft's `<br/>` line breaks inside a title or a line's label are spaces, so wrapping does not count; the two parts of a two-way label, split by `<hr>`, are compared in order.

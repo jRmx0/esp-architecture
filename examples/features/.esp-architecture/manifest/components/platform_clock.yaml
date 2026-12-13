@@ -4,6 +4,5 @@ subsystem: firmware
 feature: platform
 layer: platform
 description: Uptime from esp_timer
-decisions: [DEC-001]
 idf_requires: [esp_timer]
 requirements: [NF-REQ-003]

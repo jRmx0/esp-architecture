@@ -1,11 +1,11 @@
-/* led_driver.h: the user LED on GPIO 12 (F-REQ-005). */
+/* led_driver.h: the user LED on GPIO 12. */
 #include <stdbool.h>
 #include "driver/gpio.h"
 #include "led_driver.h"
 
 #define LED_GPIO GPIO_NUM_12
 
-static bool s_opened; /* shortcut: not safe if two tasks open at once; main opens in order (DEC-010) */
+static bool s_opened; /* shortcut: not safe if two tasks open at once; main opens in order */
 
 esp_err_t led_driver_open(void)
 {

@@ -75,8 +75,7 @@ After step 8 passes with no open questions, run `python <plugin>/tools/check_arc
 2. Find the skills that the change touches: the affected drafts and always `manifest`. Add `brief` for a changed requirement or hardware fact.
 3. Run them in this session, one after another, in the order of the table. Follow each skill's own rules. Run `interfaces` after `manifest` when a header is added, moved or removed.
 4. Run all checks: `validate_brief.py`, the four checks of the manifest skill, and `check_architecture.py --project .`.
-5. If the change is a decision, make sure that a DEC record in `design-decisions/` describes it.
-6. If the developer asks for a commit, commit the architecture in one commit.
-7. Tell the developer how the code follows:
+5. If the developer asks for a commit, commit the architecture in one commit.
+6. Tell the developer how the code follows:
    - If the change only adds components, open an architecture-only PR. CI passes with the new components missing.
    - If the change moves or renames components that have code, the code follows on the same branch, in one or more code sessions. CI fails until the code follows.

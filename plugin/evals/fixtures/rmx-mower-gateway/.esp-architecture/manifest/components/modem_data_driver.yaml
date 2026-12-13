@@ -12,4 +12,3 @@ interfaces:
   - {header: modem_data_driver_tx.h, includes: [modem_data_driver.h]}
 idf_requires: [esp_driver_uart, freertos]
 requirements: [F-REQ-001, NF-REQ-002, NF-REQ-004]
-decisions: [DEC-004]

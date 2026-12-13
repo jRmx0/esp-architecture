@@ -3,9 +3,9 @@
 usage: python generate_diagrams.py [--project DIR] [--world FILE] [--manifest DIR] [--out DIR] [--check]
 
 Reads <project>/.espstack/architecture/brief/world.yaml and the manifest folder .espstack/architecture/manifest/ and writes
-<out>/<diagram>.md (default <project>/.espstack/architecture/diagrams/), one file per diagram skill: context-diagram,
+<out>/<diagram>.md (default <project>/.espstack/architecture/diagrams/), one file per diagram: context-diagram,
 hardware-block-diagram, software-block-diagram, organigram, layering-diagram, interface-diagram. Each is compared with the
-hand-drawn draft of the same name by compare_diagrams.py. Styles come only from each skill's classes.yaml.
+hand-drawn draft of the same name by compare_diagrams.py. Styles come only from plugin/skills/arch-diagrams/classes/.
 --check   exit 1 when a file is missing or differs from what the inputs generate (stale diagrams)
 """
 import argparse
@@ -17,7 +17,7 @@ import sys
 import yaml
 
 TOOLS = pathlib.Path(__file__).resolve().parent
-SKILLS = TOOLS.parent / "skills"
+CLASSES = TOOLS.parent / "skills" / "arch-diagrams" / "classes"
 sys.path.insert(0, str(TOOLS))
 from validate_manifest import (chain, direct_deps, effective_deps, entries, header_table, layer_box,  # noqa: E402
                                layer_lines, load, load_world, shown, validate)
@@ -50,15 +50,15 @@ def box(title, lines=()):
 def classes(diagram):
     if diagram == "interface-diagram":
         return INTERFACE_CLASSES
-    return yaml.safe_load((SKILLS / diagram / "classes.yaml").read_text(encoding="utf-8"))
+    return yaml.safe_load((CLASSES / f"{diagram}.yaml").read_text(encoding="utf-8"))
 
 
 def styled(diagram, assigned):
-    """classDef and class lines for the classes used, in the order of the skill's classes.yaml."""
+    """classDef and class lines for the classes used, in the order of the diagram's classes file."""
     defs, out = classes(diagram), []
     unknown = sorted(c for c, ids in assigned.items() if ids and c not in defs)
     if unknown:
-        raise ValueError(f"{diagram}: no class {', '.join(unknown)} in plugin/skills/{diagram}/classes.yaml")
+        raise ValueError(f"{diagram}: no class {', '.join(unknown)} in plugin/skills/arch-diagrams/classes/{diagram}.yaml")
     for c, d in defs.items():
         if assigned.get(c):
             out += [f"  classDef {c} {d['style']}", f"  class {','.join(dict.fromkeys(assigned[c]))} {c}"]

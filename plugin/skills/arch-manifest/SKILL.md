@@ -1,28 +1,19 @@
 ---
 name: arch-manifest
-description: Write an ESP-IDF project's manifest (the folder .espstack/architecture/manifest/) and generate the diagrams from it. In init, write it from the hand-drawn diagrams in .espstack/architecture/draft/ and compare until they match. After init, the manifest is the only source, and a change edits it directly. Use when the diagrams are drawn and the architecture is wanted as code, or when the architecture changes.
+description: Write an ESP-IDF project's manifest, .espstack/architecture/manifest/, and generate the diagrams from it. In init, from the hand-drawn drafts until the generated diagrams match them. After init, a change edits the manifest directly.
+disable-model-invocation: true
 ---
 
 # Manifest
 
-Turns the hand-drawn diagrams into architecture as code, and later keeps that code current. The skill has two modes:
-
 | Mode | When | Source |
 |---|---|---|
-| init | `manifest/` does not exist yet, in orchestrator `init` | the drafts in `.espstack/architecture/draft/`. The manifest is right when the diagrams generated from it match them |
-| change | `manifest/` exists | the manifest itself. Edit it for the change, then generate the diagrams again. Do not read or update the drafts, and do not run `compare_diagrams.py` |
+| init | `manifest/` does not exist yet | the drafts in `.espstack/architecture/draft/`. The manifest is right when the diagrams generated from it match them |
+| change | `manifest/` exists | the manifest itself. Do not read or update the drafts, and do not run `compare_diagrams.py` |
 
-After init, the manifest is the only source of the architecture. The generated diagrams in `.espstack/architecture/diagrams/` are what a person reads.
-
-## Boundaries
-
-- **Read only the brief and the drafts** in init, **the brief and the manifest** in change mode, never the project's code. A fact the manifest needs but they do not hold becomes an open question in `brief/open-questions.md` (`- Asked by: arch-manifest`, `- Blocks: ...`).
-- **Write** the manifest folder `.espstack/architecture/manifest/` and the generated `.espstack/architecture/diagrams/`. Never a draft. In init, a draft that must change goes back to its diagram skill, which runs in this session before the manifest goes on.
-- What the project builds (system, context, hardware, interfaces) stays in `brief/world.yaml`; the manifest holds only the design and refers to the brief's ids.
+Read the brief, and the drafts in init or the manifest in change mode, never the project's code. Write only `manifest/` and the generated `diagrams/`. In init, a draft that must change goes back to `arch-diagrams` first. What the project builds stays in `brief/world.yaml`: the manifest holds only the design and refers to the brief's ids.
 
 ## From the drafts to the manifest
-
-In change mode, the table still tells what each part of the manifest means in the diagrams.
 
 | Draft | Manifest |
 |---|---|
@@ -35,7 +26,7 @@ In change mode, the table still tells what each part of the manifest means in th
 | a line from a communication box to a block | the block's component `hardware` lists that bus (or the device) |
 | a line between two blocks | a `uses` between components of the two |
 | Organigram: an arrow | the box that directs `uses` a header of the box it points to: that header is in the target component's `interfaces`. The top box is the component `main`, which the software block diagram leaves out with any block that holds only it |
-| an arrow to or from an owner box | an arrow lands on a component, because a header belongs to one, and starts at a component: an owner box gets arrows from its components, each with its own `uses`. When a draft points at or from a whole owner box, send it back to the organigram skill to draw the arrows between components |
+| an arrow to or from an owner box | an arrow lands on a component, because a header belongs to one, and starts at a component: an owner box gets arrows from its components, each with its own `uses`. When a draft points at or from a whole owner box, send it back to `arch-diagrams` to draw the arrows between components |
 | an arrow to a communication box | the component's `hardware` lists that bus |
 | Layering diagram: a layer | a layer in `layers.yaml`, ordered from the top; its label is its `id` with spaces; each component's `layer` |
 | a block drawn as one box | its subsystem's `layer`; the box is labeled with the subsystem's `id`, and its components' lines go to it (`main` is never drawn) |
@@ -83,7 +74,7 @@ The manifest is the record of the design: its structure, the component and file 
    python <plugin>/tools/generate_diagrams.py --project .
    ```
 
-4. Fix each finding in the manifest, and repeat until the checks pass. Read the generated diagrams to make sure that they show the change. Commit the manifest and the generated diagrams (in pair mode, as in init).
+4. Fix each finding in the manifest, and repeat until the checks pass. Read the generated diagrams to make sure that they show the change.
 
 ## Steps in init
 
@@ -98,7 +89,7 @@ The manifest is the record of the design: its structure, the component and file 
    python <plugin>/tools/compare_diagrams.py --project .
    ```
 
-4. Read each difference `compare_diagrams.py` reports and fix it in the manifest. When the manifest cannot express what a draft shows, the gap is in the generator or the schema: open an issue in the plugin's repository and tell the developer, rather than bending the manifest.
-5. Repeat until every diagram matches, then commit the manifest and the generated diagrams. In pair mode, commit only when the developer approves and asks for it (for example "Approved, commit"); without that, leave them uncommitted. The project's CI can then keep them in step with `generate_diagrams.py --check`.
+4. Fix each difference that `compare_diagrams.py` reports in the manifest. If the manifest cannot express what a draft shows, the gap is in the generator or the schema: open an issue in the plugin's repository instead of bending the manifest.
+5. Repeat until every diagram matches. CI then keeps them in step with `generate_diagrams.py --check`.
 
 The comparison is by graph: boxes by their labels and nesting, lines with their kind and label, and classes. Ids, layout, empty pad boxes, invisible links and the order of lines do not count. A draft's `<br/>` line breaks inside a title or a line's label are spaces, so wrapping does not count; the two parts of a two-way label, split by `<hr>`, are compared in order.

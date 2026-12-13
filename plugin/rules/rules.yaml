@@ -141,3 +141,343 @@ rules:
     rule: "Task and interrupt priorities follow the importance of the work, and less important work never holds a resource a more important task waits for."
     rationale: "A medium-priority task can otherwise block a low-priority one that holds what a high-priority task needs: priority inversion."
     checked_by: [review]
+
+  # --- Diagrams (every hand-drawn diagram) -------------------------------------------------------
+  - id: RULE-050
+    area: diagrams
+    rule: "A hand-drawn diagram shows only facts from the brief and the earlier drafts. A fact it needs that they lack becomes an open question, never an invented box or line."
+    rationale: "The brief is the ground truth; a diagram that adds facts would split it into two."
+    checked_by: [review]
+
+  - id: RULE-051
+    area: diagrams
+    rule: "Boxes are styled only through the diagram's classes in plugin/skills/arch-diagrams/classes/<diagram>.yaml. A new kind of box gets a new class there, never an inline style."
+    rationale: "The same class gives the same look in the hand-drawn and the generated diagram, so the two can be compared."
+    checked_by: [generate_diagrams, review]
+
+  # --- Context diagram ---------------------------------------------------------------------------
+  - id: CTX-01
+    area: context-diagram
+    rule: |-
+      Subject. The diagram shows how the device is used: the device, the people who use it, the servers and other devices it deals with, and the other parties of its use cases. It answers what problem the device solves and what goes in and out of it.
+    rationale: |-
+      It keeps the device's goals in view while the design goes deeper, and it helps find the requirements and the likely changes.
+    checked_by: [review]
+
+  - id: CTX-02
+    area: context-diagram
+    rule: |-
+      One box for the device. The device is one box, drawn with the `subject` class and the system's name. Nothing inside it is shown.
+    rationale: |-
+      The diagram is about relationships, not contents; what is inside belongs to the block diagrams.
+    checked_by: [review]
+
+  - id: CTX-03
+    area: context-diagram
+    rule: |-
+      One box per party. Each actor of `brief/world.yaml` is one box with its name only: a person, a system (a server, a service) or a device, each with the class named after its kind. No descriptions in boxes.
+    rationale: |-
+      Names are enough to read relationships; descriptions stay in the brief, where they can change without redrawing.
+    checked_by: [review]
+
+  - id: CTX-04
+    area: context-diagram
+    rule: |-
+      Lines are flows. A line joins two parties that exchange something, the device or two actors. It points the way the flow goes, and carries a short label of what flows. A flow between two actors is drawn when the device's use depends on it.
+
+      Flows both ways between two parties share one double-headed line, `a <-- "..." --> b`. Its label has two parts, separated by `<hr>`: first the `↓` part, the flow from the upper box to the lower one, then the `↑` part. In a left-to-right diagram the parts are `→` (from the left box) and then `←`. Inside a part, a long list wraps with `<br>`:
+
+      ```
+      autopilot <-- "↓ modem bytes, pin commands,<br>flow control, link version<hr>↑ modem bytes, modem status,<br>flow control, link version,<br>counters, logs" --> gw
+      ```
+    rationale: |-
+      Inputs and outputs, to the users and to the system at large, are what the diagram is for; one line per pair keeps it readable, and the separated parts, the downward one first, read in the same order as the diagram.
+    checked_by: [review]
+
+  - id: CTX-05
+    area: context-diagram
+    rule: |-
+      Only what the brief says. Every box and line comes from the brief: `context` in `world.yaml`, checked against the scenarios in `brief.md`.
+    rationale: |-
+      The brief is the ground truth; a diagram that adds facts would split it into two.
+    checked_by: [review]
+
+  - id: CTX-06
+    area: context-diagram
+    rule: |-
+      Top down. The device sits in the middle; the parties that start the scenarios sit above it, the ones the device serves or depends on below it.
+    rationale: |-
+      A reader follows a use case from top to bottom without crossing lines.
+    checked_by: [review]
+
+
+  # --- Hardware block diagram --------------------------------------------------------------------
+  - id: HWB-01
+    area: hardware-block-diagram
+    rule: |-
+      Subject. The diagram shows the processor and the devices it talks to directly, and how each is connected. It shows no software.
+    rationale: |-
+      The physical parts come first and are the easiest to agree on; the software block diagram starts from them.
+    checked_by: [review]
+
+  - id: HWB-02
+    area: hardware-block-diagram
+    rule: |-
+      One box for the processor. The processor is one box, titled with the processor or module from `brief/world.yaml`, with the `processor` class. Nothing is drawn inside it. Flash the firmware stores data in is a device on its bus, even when it sits inside the module. PSRAM is not, and it gets no box: the firmware uses it as plain memory.
+    rationale: |-
+      Inside the processor is software, which belongs to the software block diagram. Flash the firmware stores data in needs code of its own, like any other device; memory used as plain RAM does not.
+    checked_by: [review]
+
+  - id: HWB-03
+    area: hardware-block-diagram
+    rule: |-
+      One box per device the processor talks to. Each device in `hardware.devices` is one box outside the processor, with its name and the `device` class: every device the processor talks to directly, over wires or over its own radio. A party reached through another device is not drawn: a server behind a modem, or a PC behind a USB bridge, belongs to the context diagram.
+    rationale: |-
+      Each device the processor talks to directly needs code that talks to it; what lies beyond is another device's business.
+    checked_by: [review]
+
+  - id: HWB-04
+    area: hardware-block-diagram
+    rule: |-
+      One line per connection. A device is joined to the processor by one line per bus it uses, labelled with the bus's peripheral (`UART2`, `SPI0/1`) or its kind in capitals. A modem on a UART and on GPIO gets two lines; a phone on the processor's Wi-Fi gets one labelled `Wi-Fi`. Lines have no arrows.
+    rationale: |-
+      Each communication method becomes code of its own; drawing each one shows what the software will have to talk to.
+    checked_by: [review]
+
+  - id: HWB-05
+    area: hardware-block-diagram
+    rule: |-
+      Shared buses. A bus used by more than one device is marked: its devices get the `shared` class. Pins, ADC and PWM channels are exempt, because each device uses its own.
+    rationale: |-
+      A shared bus is a resource that needs care: one transfer at a time, locking, and the slowest device setting the pace.
+    checked_by: [review]
+
+  - id: HWB-06
+    area: hardware-block-diagram
+    rule: |-
+      Details stay out. No pin numbers, voltages or wiring details: those stay in the brief and the schematic. A device's name may be its part name (`SIM7600G-H modem`); further part numbers stay out.
+    rationale: |-
+      The goal is to break the system into pieces small enough to fit in a box; details that matter to the system are kept elsewhere.
+    checked_by: [review]
+
+  - id: HWB-07
+    area: hardware-block-diagram
+    rule: |-
+      Only what the brief says. Every box and line comes from `hardware` in `brief/world.yaml`. While the hardware is `open`, the diagram is not drawn: choosing hardware is a question for the developer.
+    rationale: |-
+      The brief is the ground truth; a diagram that adds facts would split it into two.
+    checked_by: [review]
+
+
+  # --- Software block diagram --------------------------------------------------------------------
+  - id: SWB-01
+    area: software-block-diagram
+    rule: |-
+      Subject. The diagram shows every piece from the hardware up to the product function: communication boxes, drivers, and the blocks above them (stores, buffers, command handlers, state machines, algorithms). It has no `main`, and it does not show who controls whom. Better too many boxes at first than too few: they can be merged later.
+    rationale: |-
+      It is where the objects of the design are found; control is the organigram's job.
+    checked_by: [review]
+
+  - id: SWB-02
+    area: software-block-diagram
+    rule: |-
+      Outside boxes. One box per device the processor talks to directly, over wires or over its own radio. A device reached through another device is not drawn: a server behind a modem belongs to the context diagram.
+    rationale: |-
+      Each directly attached device needs code that talks to it; what lies beyond is another device's business.
+    checked_by: [review]
+
+  - id: SWB-03
+    area: software-block-diagram
+    rule: |-
+      Communication boxes. Inside the processor, one box per communication resource (a bus, a set of GPIO pins, the radio), labelled with its peripheral or pins. A bus shared by several devices may be drawn once per device, so its lines stay short.
+    rationale: |-
+      The communication method is separate from the device on it; each is code to write.
+    checked_by: [review]
+
+  - id: SWB-04
+    area: software-block-diagram
+    rule: |-
+      One owner per shared bus. Each shared bus has exactly one driver, and all its communication boxes connect to it. No other box touches the bus.
+    rationale: |-
+      One owner controls access, so contention is handled in one place.
+    checked_by: [review]
+
+  - id: SWB-05
+    area: software-block-diagram
+    rule: |-
+      Lines. A line means that two boxes belong next to each other, because one uses the other directly. It has no arrow and no label, and does not tell data from control. A shared block (SWB-15) has no lines: badges stand for them.
+    rationale: |-
+      In a drawn diagram lines replace position; direction and who calls whom are the organigram's job.
+    checked_by: [review]
+
+  - id: SWB-06
+    area: software-block-diagram
+    rule: |-
+      Aspects. An aspect is one thing about an outside device that the firmware stores, exchanges, switches or senses. Every connection (one bus, however many wires, or one GPIO pin) has at least one aspect of its own. Stored: one aspect per region with its own purpose. Exchanged: one per bus, both directions together. Switched or sensed: one per pin.
+    rationale: |-
+      Naming what the firmware does with each connection shows what each driver must offer, without the device's own internals.
+    checked_by: [review]
+
+  - id: SWB-07
+    area: software-block-diagram
+    rule: |-
+      Aspect groups. Inside a device box, the aspects that use the same communication box sit in one inner box. With more than one aspect, the inner box gets a title and a separator line, and the aspects are lines under it; GPIO aspects in pin order.
+    rationale: |-
+      The group shows which aspects travel over which connection.
+    checked_by: [review]
+
+  - id: SWB-08
+    area: software-block-diagram
+    rule: |-
+      Aspect names. An aspect is a lowercase noun of one or two words, not the bus, pin, protocol or device name.
+    rationale: |-
+      The name says what the firmware deals with, which outlives the hardware that carries it.
+    checked_by: [review]
+
+  - id: SWB-09
+    area: software-block-diagram
+    rule: |-
+      Drivers. Each device has one driver, the box next to its communication boxes. It translates between what travels over the connection and what the rest of the firmware asks for. A device with several connections may have one driver per connection when those connections have different users (a modem's data link used by a bridge, its pins by a controller); each is then named after the device and its connection (`modem data driver`). One driver may serve several devices with one purpose (a modem driver that also switches the modem's status light). It is named `<device> driver` after the device's role, never its part number (RULE-013), or `<aspect> driver` when the device only passes bytes on (a USB bridge: console driver); a driver of several devices is named after the main one. The processor may have a driver of its own for its chip-specific code (restart, watchdog, boot counter, load): `<processor> driver`, with no communication box.
+    rationale: |-
+      Drivers hold the device's details, so the blocks above them get a narrow interface; the processor's own features are details of the same kind. A driver per connection, when the connections have different users, keeps a change for one user inside one driver.
+    checked_by: [review]
+
+  - id: SWB-10
+    area: software-block-diagram
+    rule: |-
+      Own code. Inside the processor, every box except the communication boxes is code of this project. Ready-made code is drawn only when it is a device's driver and no driver of this project wraps it; it is then a system driver. The framework's log and flashing are not drawn.
+    rationale: |-
+      The diagram shows what the project must write and own.
+    checked_by: [review]
+
+  - id: SWB-11
+    area: software-block-diagram
+    rule: |-
+      Blocks own what they write. A block inside a block belongs to the block that creates and writes it. Other blocks read it, or change it only in the ways the owner offers (like an RTOS event group: the owner creates it, others set their bits), through the outer block's lines; lines from outside go to the outer block. A block's contents may instead be lines in its box, under a title and a separator, when they are data or actions rather than blocks of their own.
+    rationale: |-
+      One writer per piece of state keeps ownership clear and the interfaces narrow.
+    checked_by: [generate_diagrams, review]
+
+  - id: SWB-12
+    area: software-block-diagram
+    rule: |-
+      Classes. Communication boxes are `bus`, drivers `driver`, system drivers `system_driver`, outer blocks that own inner blocks `owner` (a driver that owns inner blocks: `owner_driver`), device boxes and their aspects `device`, empty layout cells `pad`. Other blocks have no class. Shared blocks are `shared_1`, `shared_2`, ... (SWB-15). The only inline styles (an exception to RULE-051) are the two parts of SWB-15 that a class cannot reach: the badge `<span style='color:...'>` in the color of its shared class, and the `<div style='text-align:center'>` around a container title that has a badge line.
+    rationale: |-
+      The same class gives the same look in the hand-drawn and the generated diagram, so the two can be compared.
+    checked_by: [review]
+
+  - id: SWB-13
+    area: software-block-diagram
+    rule: |-
+      Layout. Blocks inside a block sit in a grid of two rows; an odd count leaves one empty `pad` cell.
+    rationale: |-
+      A grid keeps the outer block compact, so the diagram stays readable at its full size.
+    checked_by: [review]
+
+  - id: SWB-14
+    area: software-block-diagram
+    rule: |-
+      Only what the brief says. Devices and connections come from `hardware` and the radio links in `brief/world.yaml`; product functions from the brief's requirements and scenarios. How the blocks are cut is design, and the drawing holds the choice.
+    rationale: |-
+      The brief is the ground truth; a diagram that adds facts would split it into two.
+    checked_by: [review]
+
+  - id: SWB-15
+    area: software-block-diagram
+    rule: |-
+      Shared blocks. A shared block is a block that nearly every other block uses, such as counters, a log or a task check. It is drawn with no lines to its users. It gets the next free shared class (`shared_1`, `shared_2`, ...), which gives it its own color and a dotted border, and a badge: one circled capital letter in that color, from a word of its name (Ⓒ counters, Ⓛ log, Ⓦ for a task check that feeds the watchdog). The badge stands before the shared block's name: `<span style='color:#d29922'>Ⓒ</span> counters`. Every block that uses a shared block shows that badge on a line of its own under its name, badges in the order of their classes and one space apart. A box puts the line after a `<br/>`; a container wraps its whole title in `<div style='text-align:center'>...</div>`, because Mermaid aligns a container's second title line to the left. A shared block that uses another shared block shows that badge under its name too. In the manifest, the shared subsystem has the shared `class` and its `badge` letter.
+    rationale: |-
+      Lines to a block that everything uses cross the whole diagram and hide the lines that matter; a colored badge keeps the use visible without the tangle.
+    checked_by: [generate_diagrams, review]
+
+
+  # --- Organigram --------------------------------------------------------------------------------
+  - id: ORG-01
+    area: organigram
+    rule: |-
+      Subject. The diagram shows who directs whom. An upper box gives orders to the boxes below it; the lower ones act on them, answer requests and report errors back. Talk goes both ways, but the hierarchy runs one way.
+    rationale: |-
+      Thinking of the firmware as an org chart shows where control flows and where a part answers to more than one boss.
+    checked_by: [review]
+
+  - id: ORG-02
+    area: organigram
+    rule: |-
+      Main at the top. `main` is the single box at the top. Below it come the product features and the algorithm's parts, the most complex ones highest; below them the parts they use, down to the drivers and the communication boxes at the bottom.
+    rationale: |-
+      The whole system is one hierarchy; filling it from the top keeps each part under the part that needs it.
+    checked_by: [generate_diagrams, review]
+
+  - id: ORG-03
+    area: organigram
+    rule: |-
+      The same boxes as the block diagram. Boxes are the code boxes of the software block diagram (`draft/software-block-diagram.md`), with the same names; device boxes and aspects are not drawn. A block that contains blocks there is a box that contains its parts here, styled `owner` (`owner_driver` when it is a driver). A part found here that the block diagram lacks is added there too, and the change is named in the report.
+    rationale: |-
+      Two views of the same parts show problems neither shows alone; different names would hide them.
+    checked_by: [generate_diagrams, review]
+
+  - id: ORG-04
+    area: organigram
+    rule: |-
+      Arrows point down. An arrow goes from the box that directs to the box it directs or uses. No arrow points up: a lower box that must tell an upper one something answers or reports through what the upper box offers. An arrow can start or end on a part inside an owner box, to show which part directs or is used. An arrow to the owner box means the owner as a whole.
+    rationale: |-
+      The hierarchy is the control structure; an upward arrow is a dependency that couples the lower part to the upper one.
+    checked_by: [generate_diagrams, review]
+
+  - id: ORG-05
+    area: organigram
+    rule: |-
+      Shared parts are marked. A box directed by more than one box gets the `shared` class. Each part inside an owner box is judged on its own, by the arrows that end on it. For each one, the design names how contention is avoided (one owner, a lock, a flag), or the conflict becomes an open question.
+    rationale: |-
+      A part with two bosses gets conflicting orders; sharing is often needed, but it is a red flag that makes the system less robust.
+    checked_by: [generate_diagrams, review]
+
+
+  # --- Layering diagram --------------------------------------------------------------------------
+  - id: LAY-01
+    area: layering-diagram
+    rule: |-
+      Subject. The diagram shows the layers of the firmware and what each box uses directly below it. Its purpose is to find boxes that should be merged, grouped behind one interface, or split.
+    rationale: |-
+      Layers show where an interface can hide a group of parts, and where a shared part makes the design harder than it looks.
+    checked_by: [review]
+
+  - id: LAY-02
+    area: layering-diagram
+    rule: |-
+      Build from the bottom. The bottom layer holds the boxes that go off the processor: the communication boxes. Each layer above holds the boxes that use the layer below, up to the product functions at the top. Layers are rows, one subgraph each, named and ordered from the top.
+    rationale: |-
+      Starting from the hardware puts every box above the parts it depends on, so the layers emerge instead of being imposed.
+    checked_by: [review]
+
+  - id: LAY-03
+    area: layering-diagram
+    rule: |-
+      Touching is using. A box is joined by a line to every box it uses in the layer below; boxes that several others use are joined to all of them. Lines have no arrows: the layers give the direction. A line never skips up.
+    rationale: |-
+      In a drawing, touching shows use; a box used by many touches many, which is where the complexity is.
+    checked_by: [review]
+
+  - id: LAY-04
+    area: layering-diagram
+    rule: |-
+      Size shows sharing. A box used by more than one box gets the `large` class, even when its code seems simple; every other box stays the same size. Size follows from the lines, never from a guess at how hard a box is to build.
+    rationale: |-
+      Shared resources add complexity; marking them makes the cost visible before it is paid.
+    checked_by: [review]
+
+  - id: LAY-05
+    area: layering-diagram
+    rule: |-
+      Read the diagram for changes. After drawing, look for boxes that touch only each other (candidates to merge), boxes side by side with the same lines above and below (candidates to merge), groups always used together (candidates for one interface), and a lower box many boxes try to touch (a candidate to split). Make each change that simplifies the design, in every draft it touches, and name the rest in the report.
+    rationale: |-
+      The diagram's value is in the design changes it suggests; a simpler drawing means a simpler design.
+    checked_by: [review]
+
+  - id: LAY-06
+    area: layering-diagram
+    rule: |-
+      The same boxes as the other drafts. Boxes are the code boxes of the software block diagram, and the lines follow the organigram's arrows, with the same names. `main` is not drawn, as in the software block diagram. A block that holds parts may be drawn as one box in one layer, with its name, when the boxes around it use it as a whole: the lines of its parts go to that box, and lines between its parts are not drawn. Draw the parts when boxes use different parts of it.
+    rationale: |-
+      Different views of the same parts show problems neither shows alone; different names would hide them.
+    checked_by: [review]

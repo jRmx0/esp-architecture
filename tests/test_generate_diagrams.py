@@ -115,7 +115,7 @@ class Render(unittest.TestCase):
     def test_one_file_per_diagram_skill(self):
         self.assertEqual(tuple(self.files), gd.DIAGRAMS)
         for d in gd.DIAGRAMS:  # the interface diagram has no skill yet: its classes are in the generator
-            self.assertTrue((ROOT / "plugin" / "skills" / d / "classes.yaml").is_file() or d == "interface-diagram", d)
+            self.assertTrue((ROOT / "plugin" / "skills" / "arch-diagrams" / "classes" / f"{d}.yaml").is_file() or d == "interface-diagram", d)
 
     def test_styles_only_from_classes(self):
         for d, text in self.files.items():

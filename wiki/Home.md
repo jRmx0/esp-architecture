@@ -21,16 +21,16 @@ A project keeps its architecture in `.espstack/architecture/`, which holds only 
 | Folder | Holds | Written by |
 |---|---|---|
 | `brief/` | what the project builds: `brief.md`, `world.yaml`, `requirements.md` (§7), `open-questions.md` (§9) | the `arch-brief` skill |
-| `draft/` | hand-written content before it is formalized: the hand-drawn diagrams, `<skill>.md` (§9.2). Used only in `init` | the diagram skills |
+| `draft/` | hand-written content before it is formalized: the hand-drawn diagrams, `<diagram>.md` (§9.2). Used only in `init` | the `arch-diagrams` skill |
 | `manifest/` | `layers.yaml`, `subsystems.yaml`, `features.yaml`, `aspects.yaml`, `concurrency.yaml`, `components/<id>.yaml` (this section) | the `arch-manifest` skill |
-| `diagrams/` | `<diagram>.md`, one per diagram skill (§6) | `generate_diagrams.py` |
+| `diagrams/` | `<diagram>.md`, one per diagram (§6) | `generate_diagrams.py` |
 
 A folder of small files describes the design, one schema per kind of file; what the project builds (system, context, hardware, interfaces) is in the brief's `world.yaml` (§9.1), and the manifest refers to its ids. The validator, the checker and the diagram generator read both. Every file has `version: 1`. `plugin/tools/load_manifest.py` loads the folder and joins the files for the validator, the checker, the diagram generator, the requirements check and the hooks. Schemas: `plugin/schema/<kind>.schema.json` (editors with the YAML language server pick one up from a `# yaml-language-server: $schema=...` first line). Example: `examples/gateway/world.yaml` and `examples/gateway/manifest/`, transcribed from rmx-mower-gateway; not a reviewed design.
 
 | File | Holds | Feeds |
 |---|---|---|
 | `aspects.yaml` | Per device and bus of the brief, the `names` of what the firmware stores, exchanges, switches or senses there, with a `title` when more than one | Software block diagram |
-| `subsystems.yaml` | Mandatory, at least one: the blocks of the software block diagram, each an `id`, `class` (from the software block diagram skill's `classes.yaml`) and, for a shared block (`shared_N` class, SWB-15), its `badge` letter and `description`. A subsystem with several components is a container of them; with one it is one box | Software block diagram |
+| `subsystems.yaml` | Mandatory, at least one: the blocks of the software block diagram, each an `id`, `class` (from `plugin/skills/arch-diagrams/classes/software-block-diagram.yaml`) and, for a shared block (`shared_N` class, SWB-15), its `badge` letter and `description`. A subsystem with several components is a container of them; with one it is one box | Software block diagram |
 | `features.yaml` | `features` and `core`, the grouping of the code (§4.1). Each entry: `id`, `description`, `requirements` (at least one; a requirement in at most one entry) and `api: [{header, includes, implemented_by}]` | Folders, scope of headers, checker |
 | `layers.yaml` | `layers`, ordered from the top (application) to the bottom (platform), each with an optional `drivers: true` (at most one layer; the layer of the drivers); and `allow_sideways` | Layering diagram, validator |
 | `components/<id>.yaml` | One component; the file name is its `id`. `subsystem` (mandatory, a declared subsystem), `feature` (a feature or core group of `features.yaml`; required for every component except `main`), optional `lines` (contents shown as lines in its box), layer, `interfaces` (its public headers, each `{header, includes}`; `includes` lists headers of the same component), `uses` (headers of other components it includes), `idf_requires` (ESP-IDF or managed components), `hardware` (buses or devices of the brief), `requirements` (`F-REQ-nnn` or `NF-REQ-nnn`) | `uses` gives the component's edges: the organigram and the lines of the block and layering diagrams |
@@ -155,7 +155,7 @@ python plugin/tools/generate_diagrams.py --project <project root> --check
 python plugin/tools/compare_diagrams.py --project <project root> [DIAGRAM ...]
 ```
 
-The generator writes one Mermaid flowchart per diagram skill (§9.2) into `--out` (default `.espstack/architecture/diagrams/`), each file named after its skill: `context-diagram.md`, `hardware-block-diagram.md`, `software-block-diagram.md`, `organigram.md`, `layering-diagram.md`, `interface-diagram.md`. It reads the brief's `world.yaml` for the system, context and hardware, and the manifest for the design. Styles come only from each skill's `classes.yaml` (the interface diagram has no skill yet, so its three classes `entry`, `api` and `main` are in `generate_diagrams.py`) (class name → `classDef`); nothing is styled inline except the badges of shared blocks (SWB-15), so the generated and the hand-drawn diagram use the same classes. A shared block gets no lines: it shows its badge before its name, and each block that depends on it shows the badge on a line under its name.
+The generator writes one Mermaid flowchart per diagram (§9.2) into `--out` (default `.espstack/architecture/diagrams/`), each file named after its diagram: `context-diagram.md`, `hardware-block-diagram.md`, `software-block-diagram.md`, `organigram.md`, `layering-diagram.md`, `interface-diagram.md`. It reads the brief's `world.yaml` for the system, context and hardware, and the manifest for the design. Styles come only from `plugin/skills/arch-diagrams/classes/<diagram>.yaml` (the interface diagram is not hand-drawn, so its three classes `entry`, `api` and `main` are in `generate_diagrams.py`) (class name → `classDef`); nothing is styled inline except the badges of shared blocks (SWB-15), so the generated and the hand-drawn diagram use the same classes. A shared block gets no lines: it shows its badge before its name, and each block that depends on it shows the badge on a line under its name.
 
 The interface diagram (`flowchart LR`) draws each feature and core group as a dashed box. Inside it sit its api headers (class `api`, blue border) and its components; a component with interface headers is a box holding them, one without is a plain box. `main` stands outside every group. A solid arrow goes from each component to each header in its `uses`, a dashed arrow from a header to each header it includes, and a thick arrow `implements` from the component that implements an api header. Arrows between groups end only on api headers, because the checker fails any other. `--check` and `compare_diagrams.py` cover it like the other diagrams.
 
@@ -203,7 +203,7 @@ Exit 0 when the requirements trace through the manifest, 1 with one error per li
 
 ## 8. Rule catalog
 
-`plugin/rules/rules.yaml` holds the architecture rules, each with an ID (`RULE-nnn`), an area, the rule, its rationale, `checked_by` (the tool that enforces it, or `review` when a person or agent must judge it) and, where public, Espressif links in `see`.
+`plugin/rules/rules.yaml` is the one home of every rule, each with an ID (`RULE-nnn`, or `CTX-nn`, `HWB-nn`, `SWB-nn`, `ORG-nn`, `LAY-nn` for a diagram's rules), an area, the rule, its rationale, `checked_by` (the tool that enforces it, or `review` when a person or agent must judge it) and, where public, Espressif links in `see`.
 
 | Area | Rules | Enforced by a tool |
 |---|---|---|
@@ -211,21 +211,25 @@ Exit 0 when the requirements trace through the manifest, 1 with one error per li
 | hardware | 010 bus driver apart from device drivers, one driver per shared bus, which owns it, 012 drivers as adapters with a uniform interface, 013 components named for the role, not the chip | 010 shared buses are marked `shared` in the hardware block diagram; 012 verbs by the checker, behavior by review; the rest by review |
 | interfaces | 020 private state, 021 public headers (api and component interface) are the interface and the only edges, 022 a component initializes what it depends on and every api has `_init`, 023 small interfaces, 024 application logic testable on a host, 025 snake_case names | 020 no non-const extern (checker), the rest by review; 021, 025 (validator, checker); 022 `_init` (checker), the rest by review; the others by review |
 | structure | 030 subsystems bundle what is used together and are drawn as blocks holding their components, 032 combine or split by use, 033 shared resources have an owner, 034 features and core with derived folders | 030, 034 (validator, checker, generator), 033 marked `shared` in the organigram; whether a subsystem's members are used together is planned as a check ([#15](https://github.com/jRmx0/espstack/issues/15)) |
+| diagrams | 050 a hand-drawn diagram shows only facts from the brief and earlier drafts, 051 boxes styled only by class; one area per diagram (`context-diagram`, `hardware-block-diagram`, `software-block-diagram`, `organigram`, `layering-diagram`) with that diagram's rules | 051 and the rules the generator draws by (generator); the rest by review |
 | concurrency | 040 interrupts only when timing needs them, with short handlers that hand work to tasks, 042 shared data protected, 043 priorities follow importance | review |
 
 Rules come from published embedded-systems design guidance and the ESP-IDF documentation (§3).
 
 ## 9. Skills
 
-The skills take a project from what it builds to architecture as code, one step at a time. Skills run in any session, one after another. A diagram skill that finds a gap in the brief runs the `arch-brief` skill in the same session. Every skill is autonomous by default: a step is done when its check passes, the agent commits it, and the PR is the human review. The developer approves only the requirements and the hardware facts, in the `arch-brief` skill, which gives the options and a recommendation for each. Pair mode, on request, is the old way: the developer works with each skill until satisfied, and a skill commits only when the developer asks for it (for example "Approved, commit").
+You start with `/espstack:esp-mode`, the one entry point. It reads pstack's `poteto-mode` first, then adds the ESP-IDF triggers: which playbook or skill runs when, and which rule areas each one applies. Every skill is hidden (`disable-model-invocation: true`): `esp-mode` reads the `arch-*` skills by path. A step is done when its check passes, the agent commits it, and the PR is the human review. The developer approves only the requirements and the hardware facts, in `arch-brief`. Pair mode, on request: the agent waits for approval after each step, and commits only when the developer asks.
 
-1. **`arch-brief`**: what the project builds. The only skill that reads the world: it asks the developer and may read example code.
-2. **Diagram skills**, one per diagram (§9.2): they read only the brief and their own rules. The agent draws by the rules alone, or with the developer in pair mode.
-3. **`arch-manifest`**: in `init`, writes the manifest from the drafts, generates the diagrams and compares them with the drafts until they match (§4, §6). After `init`, the manifest is the only source: a change edits it and generates the diagrams again, with no draft and no comparison.
-4. **`arch-interfaces`**: writes the public headers the manifest declares, before any code: the api of each feature and core group first, then each component's interface (§4.1). It writes no `.c` file and runs `check_architecture.py` until the only findings are missing components (§5).
-5. **`arch-work-packages`**: turns the missing components into work packages, one issue per component, in build order. `plugin/tools/work_packages.py` derives the order from the `uses` graph, so lower layers and core come first and `main` comes last. Each package runs as one task on its own branch and PR ([Workflow](Workflow.md)).
-
-The **`orchestrator`** skill has two modes ([Workflow](Workflow.md)). `init`, for a project without `.espstack/architecture/`, runs every step in one session, checks each step, commits it, sends open questions back to `arch-brief` before the next step, and ends with an architecture-only PR. In pair mode it starts each skill as a worker session the developer opens instead (one at a time, same checkout and branch; where the host cannot start sessions it names the skill to run), checks what the worker left, and writes nothing under `.espstack/architecture/` itself. `modify`, for a big change to an existing `.espstack/architecture/`, runs the affected skills (`arch-brief`, `arch-manifest`, `arch-interfaces`, never a diagram skill) itself in one session and ends with the architecture commit.
+| Part | Does |
+|---|---|
+| playbook `arch-init` | The first architecture: `arch-brief`, `arch-diagrams`, `arch-manifest`, `arch-interfaces`, each checked and committed, then an architecture-only PR ([Workflow](Workflow.md)) |
+| playbook `arch-change` | A change to an existing architecture: `arch-brief` if a requirement or hardware fact changes, `arch-manifest`, `arch-interfaces` if a header changes |
+| `arch-brief` | What the project builds. The only skill that asks the developer about the product or reads example code |
+| `arch-diagrams` | The five hand-drawn diagrams of `init` (§9.2) |
+| `arch-manifest` | In `init`, writes the manifest from the drafts until the generated diagrams match them (§4, §6). After `init`, a change edits the manifest directly |
+| `arch-interfaces` | The public headers the manifest declares, before any code (§4.1), until the only findings are missing components (§5) |
+| `arch-work-packages` | One issue per missing component, in the build order of `plugin/tools/work_packages.py` |
+| `esp-mode/worker.md`, agent `esp-agent` | A spawned agent reads `esp-mode`, then `poteto-mode` |
 
 ### 9.1 The brief: `.espstack/architecture/brief/`
 
@@ -250,11 +254,11 @@ python plugin/tools/validate_brief.py --project <project root>
 
 Exit 0 when the brief is well formed, 1 with one error per line: `world.yaml` against its schema, ids unique, references declared (a device's buses, a flow's actors, an interface's `between`), hardware with devices or `open: true`; `brief.md`'s four sections and unique scenario IDs; requirement rows present and unique; each open question with both lines.
 
-### 9.2 Diagram skills: `.espstack/architecture/draft/`
+### 9.2 Diagrams: `.espstack/architecture/draft/`
 
-Each diagram has its own skill, with its own self-contained rules (`plugin/skills/<skill>/rules.md`, each rule `### ABC-nn Title`, the rule and a `**Why:**` line) and its own classes (`plugin/skills/<skill>/classes.yaml`: class name → Mermaid `classDef` style and what it marks; a new kind of box gets a new class, never an inline style). A skill reads only the brief (the organigram and layering skills also the earlier drafts), draws by its rules (in pair mode, with the developer using the mermaid-helper plugin), and writes the final Mermaid source into `.espstack/architecture/draft/<skill>.md`, the place for hand-written content before it is formalized. Information the brief lacks becomes an open question (§9.1), never an invented fact. Rule text follows the catalog's (§3).
+The `arch-diagrams` skill draws five diagrams by hand from the brief, each into `.espstack/architecture/draft/<diagram>.md`, the place for hand-written content before it is formalized. Its rules are in `rules.yaml` (§8), area `diagrams` and one area per diagram. Its classes are in `plugin/skills/arch-diagrams/classes/<diagram>.yaml` (class name → Mermaid `classDef` style and what it marks), which the generator reads too.
 
-| Skill | Draws | Rules |
+| Diagram | Draws | Rules |
 |---|---|---|
 | `context-diagram` | The device as one box, the parties around it and what flows between them | `CTX-nn` |
 | `hardware-block-diagram` | The processor and the devices it talks to directly, wired or over its own radio, one line per bus; no software | `HWB-nn` |

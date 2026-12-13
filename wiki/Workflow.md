@@ -12,15 +12,13 @@ The architecture works like a test in test-driven development. `check_architectu
 
 A violation fails CI. The violations are `include`, `requires`, `folder`, `unowned`, `api`, `init`, `undeclared`, `absent`, `unused`, `verb`, `extern` and `main` ([Home](Home.md) §5). Missing means no `.c` file yet: the headers come first.
 
-## The first architecture: orchestrator `init`
+## The first architecture: playbook `arch-init`
 
-If the project has no `.espstack/architecture/`, the `orchestrator` skill picks `init`. The developer can also ask for `init`. It runs the skills in order, in one session: `arch-brief`, the five diagram skills, `arch-manifest`, then `arch-interfaces`.
+You start with `/espstack:esp-mode`. If the project has no `.espstack/architecture/`, it runs the playbook `arch-init` in one session: `arch-brief`, `arch-diagrams`, `arch-manifest`, then `arch-interfaces`.
 
-The run is autonomous by default. The developer approves only the requirements and the hardware facts, in the `arch-brief` step. For each one that is missing, the agent gives options and a recommendation, and waits for the approval. Every other step is done when its check passes, and the agent commits it and goes on. The PR is the human review: the developer can read the generated diagrams there, but does not have to.
+The developer approves only the requirements and the hardware facts, in the `arch-brief` step. For each one that is missing, the agent gives options and a recommendation, and waits for the approval. Every other step is done when its check passes, and the agent commits it and goes on. The PR is the human review. In pair mode, on request, the agent waits for approval after each step.
 
-Pair mode is on request. The agent builds the architecture with the developer: each skill runs in its own worker session, the developer draws the drafts with the agent, and approves each step.
-
-The diagram skills draw the drafts in `draft/` by their rules, and the `arch-manifest` skill writes the manifest until the diagrams it generates match the drafts. That comparison is the check of the first manifest.
+`arch-diagrams` draws the drafts in `draft/` by their rules, and `arch-manifest` writes the manifest until the diagrams it generates match the drafts. That comparison is the check of the first manifest.
 
 The last step is a PR to `development` with only the architecture. Every declared header exists as a file (the `arch-interfaces` skill wrote it), and the PR adds the CI check. The PR has no `.c` file. The checker reports every component as missing, and CI passes. Without the headers it fails with `absent`.
 
@@ -30,7 +28,7 @@ After the architecture PR, the `arch-work-packages` skill turns the plan into sm
 
 The skill opens one issue per package, with its folder, its headers, the components it uses and the requirements it serves. Then agents implement the packages one after another, each on its own branch and PR. With the pstack plugin, each package is one `/pstack:poteto-mode` task. The hooks and CI keep each package inside the plan. A package is done when the checker no longer reports its component as missing and the firmware builds.
 
-If a package shows that the plan is wrong, the agent changes the manifest in the same PR, by the small change path below. After each merge, the skill runs the tool again and updates the issues to the new order. The order is derived from the manifest and is never stored.
+If a package shows that the plan is wrong, the agent changes the manifest in the same PR, by the playbook `arch-change` below. After each merge, the skill runs the tool again and updates the issues to the new order. The order is derived from the manifest and is never stored.
 
 ## Changes to the architecture
 
@@ -40,32 +38,17 @@ After `init`, the manifest is the only source of the architecture. A change edit
 
 A change goes in the same PR as the code that needs it. The architecture commit comes before the code commits. CI fails on one without the other.
 
-### Small change
+### The change: playbook `arch-change`
 
-A small change touches one or two components and adds no subsystem or layer. It does not use the orchestrator. The coding session does these steps:
+Every change, small or big, runs the same steps:
 
 1. Run the `arch-brief` skill if a requirement or a hardware fact changes. A new feature starts here, with its requirement in the brief. The feature in `features.yaml` cites the requirement ID. The code does not.
 2. Run the `arch-manifest` skill. It edits the manifest and generates the diagrams again.
 3. Run the `arch-interfaces` skill when a header changes.
-4. Commit the architecture.
+4. Run every check, and commit the architecture.
 5. Commit the code, in the same PR.
 
-The agent tells the developer which path it took. The developer can override it.
-
-### Big change: orchestrator `modify`
-
-If `.espstack/architecture/` exists, the `orchestrator` skill picks `modify`. It runs in one session:
-
-1. It reads what changes from the request, and asks only for a requirement or a hardware fact that is not approved.
-2. It runs the skills that the change touches (`arch-brief` when a requirement or a hardware fact changes, then `arch-manifest`, then `arch-interfaces` when a header changes) itself, one after another.
-3. It runs all checks.
-4. It ends with the architecture commit.
-
-Then it tells the developer how the code follows. If the change only adds components, an architecture-only PR is enough, because CI passes with the new components missing. If the change moves or renames components that have code, one or more code sessions follow on the same branch. CI fails until the code follows.
-
-## Sessions
-
-Every skill can run in any session, one after another. A diagram skill that finds a gap in the brief runs the `arch-brief` skill in the same session. One worker session per skill is used only by orchestrator `init` in pair mode, or if the developer asks for it.
+If the change only adds components, an architecture-only PR is enough, because CI passes with the new components missing. If the change moves or renames components that have code, the code follows on the same branch. CI fails until the code follows.
 
 ## The hooks
 

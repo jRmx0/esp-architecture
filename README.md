@@ -20,6 +20,8 @@ In Claude Code:
 
 From a local clone: `/plugin marketplace add <path to clone>`, then `/plugin install espstack@espstack`.
 
+Then start with `/espstack:esp-mode`.
+
 ## License
 
 Apache-2.0, see [LICENSE](LICENSE).

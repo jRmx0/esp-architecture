@@ -10,7 +10,7 @@ You write the architecture before the code. The code starts from an empty tree. 
 
 The architecture works like a test in test-driven development. `check_architecture.py` reports a component without code as `missing`. A missing component is the red test: it shows the work that is left, and it does not fail CI. If a component has code that obeys the manifest, it is green.
 
-A violation fails CI. The violations are `include`, `requires`, `folder`, `unowned`, `api`, `init`, `undeclared`, `absent`, `unused`, `verb` and `extern` ([Home](Home.md) §5). Missing means no `.c` file yet: the headers come first.
+A violation fails CI. The violations are `include`, `requires`, `folder`, `unowned`, `api`, `init`, `undeclared`, `absent`, `unused`, `verb`, `extern` and `main` ([Home](Home.md) §5). Missing means no `.c` file yet: the headers come first.
 
 ## The first architecture: orchestrator `init`
 

@@ -27,6 +27,7 @@ Violations:
                      component in the layer marked `drivers: true` it must also be <prefix>_open, _close, _read, _write or _ioctl_<action>;
                      the header <id>_close.h holds only the function <id>_close
   extern H v         header H declares the non-const extern variable v
+  main F f           file F of main defines function f; main defines only app_main
   ci W               the CI workflow W is absent while .github/workflows/ exists, or its job `architecture`
                      differs from the template's (only runs-on may differ, and ref may name a newer release)
   hooks S            the project's Claude Code settings file S turns the hooks off
@@ -139,6 +140,15 @@ def extern_variables(text):
 
 def defines(text, name):
     return re.search(r"^[ \t]*[\w\s\*]+?\b" + re.escape(name) + r"\s*\([^;{}]*\)\s*\{", clean(text), re.M) is not None
+
+
+DEFINITION = re.compile(r"^[A-Za-z_][\w\s\*]*?\b(\w+)\s*\([^;{}]*\)\s*\{", re.M)
+
+
+def definitions(text):
+    """The names of the functions a C file defines. shortcut: a regex for definitions that start in column 0,
+    the usual C layout; an indented definition is missed."""
+    return DEFINITION.findall(clean(text))
 
 
 def folders(root, manifest):
@@ -300,7 +310,7 @@ def hooks_findings(root):
 
 
 def find_violations(root, manifest):
-    """{finding key: example detail}. Keys start with the kind: include, requires, folder, unowned, outside, ci, hooks, api, init, undeclared, absent, verb, extern, unused, missing."""
+    """{finding key: example detail}. Keys start with the kind: include, requires, folder, unowned, outside, ci, hooks, api, init, undeclared, absent, verb, extern, main, unused, missing."""
     comps = {c["id"]: c for c in manifest["components"]}
     rank = {l["id"]: i for i, l in enumerate(manifest["layers"])}
     where = folders(root, manifest)
@@ -352,6 +362,12 @@ def find_violations(root, manifest):
     if "main" not in where and (root / "main").is_dir():
         for f in sources_in(root, "main"):
             found[f"unowned {f.relative_to(root).as_posix()}"] = "no component main in the manifest"
+    elif "main" in where:
+        for f in sources_in(root, "main"):
+            if f.suffix in DEFINITION_EXT:
+                for fn in definitions(f.read_text(encoding="utf-8", errors="replace")):
+                    if fn != "app_main":
+                        found[f"main {f.relative_to(root).as_posix()} {fn}"] = "main defines only app_main: move it into a component"
 
     files = header_files(root, manifest)
     driver_layers = {l["id"] for l in manifest["layers"] if l.get("drivers")}  # none flagged: no verb check on interfaces

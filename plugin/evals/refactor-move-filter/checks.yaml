@@ -1,0 +1,9 @@
+# Deterministic checks that run.py runs in the workspace after the agent (bash; $TOOLS is plugin/tools).
+build: true
+checks:
+- name: core_group
+  run: python -c "import yaml,sys; f=yaml.safe_load(open('.esp-architecture/manifest/features.yaml')); sys.exit(0 if any(c['id']=='signal' for c in f.get('core',[])) else 1)"
+- name: moved
+  run: test -d components/core/signal && ! test -d components/features/sensing/impl/sensing_filter
+- name: api_header
+  run: test -f components/core/signal/signal_api/include/signal.h

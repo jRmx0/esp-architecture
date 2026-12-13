@@ -1,0 +1,7 @@
+# Deterministic checks that run.py runs in the workspace after the agent (bash; $TOOLS is plugin/tools).
+build: true
+checks:
+- name: no_filter_component
+  run: '! test -e .esp-architecture/manifest/components/sensing_filter.yaml'
+- name: no_filter_code
+  run: '! grep -rq sensing_filter components main'

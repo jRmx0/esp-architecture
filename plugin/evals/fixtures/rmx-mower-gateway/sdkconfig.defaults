@@ -1,0 +1,18 @@
+# LilyGo T-SIM7600 (ESP32-WROVER-E N16R8)
+CONFIG_IDF_TARGET="esp32"
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+CONFIG_SPIRAM=y
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
+# 16 MB layout: one factory app, no OTA slots
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+# A crash leaves an ELF core dump in the coredump partition (#110); read it with
+# esp-coredump (wiki Mower-Gateway-Tools).
+CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH=y
+# A task that stops feeding the task watchdog restarts the gateway (DEC-006, NF-REQ-001)
+CONFIG_ESP_TASK_WDT_PANIC=y
+# 1 ms ticks: a timeout of a few milliseconds is not rounded down to none (the UART queues, NF-REQ-003)
+CONFIG_FREERTOS_HZ=1000

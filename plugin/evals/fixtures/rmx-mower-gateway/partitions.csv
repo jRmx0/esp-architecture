@@ -1,0 +1,7 @@
+# 16 MB flash (ESP32-WROVER-E N16R8): one 4 MB factory app (no OTA), NVS for ESP-IDF itself (no
+# credentials), the core dump of the last crash (#110). The rest of the flash is not used.
+# Name,     Type, SubType,  Offset,    Size
+nvs,        data, nvs,      0x9000,    0x6000
+phy_init,   data, phy,      0xF000,    0x1000
+factory,    app,  factory,  0x10000,   0x400000
+coredump,   data, coredump, 0x410000,  0x20000

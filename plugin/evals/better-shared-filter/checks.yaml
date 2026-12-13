@@ -1,0 +1,7 @@
+# Deterministic checks that run.py runs in the workspace after the agent (bash; $TOOLS is plugin/tools).
+build: true
+checks:
+- name: requirement
+  run: grep -q F-REQ-004 .esp-architecture/brief/requirements.md
+- name: no_private_include
+  run: '! grep -rq ''sensing_filter.h'' components/features/reporting'

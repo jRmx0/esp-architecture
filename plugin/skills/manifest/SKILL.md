@@ -1,6 +1,6 @@
 ---
 name: manifest
-description: Write an ESP-IDF project's manifest (the folder .esp-architecture/manifest/) and generate the diagrams from it. In init, write it from the hand-drawn diagrams in .esp-architecture/draft/ and compare until they match. After init, the manifest is the only source, and a change edits it directly. Use when the developer has drawn the diagrams and wants the architecture as code, or when the architecture changes.
+description: Write an ESP-IDF project's manifest (the folder .esp-architecture/manifest/) and generate the diagrams from it. In init, write it from the hand-drawn diagrams in .esp-architecture/draft/ and compare until they match. After init, the manifest is the only source, and a change edits it directly. Use when the diagrams are drawn and the architecture is wanted as code, or when the architecture changes.
 ---
 
 # Manifest
@@ -83,7 +83,7 @@ The manifest is the record of the design: its structure, the component and file 
    python <plugin>/tools/generate_diagrams.py --project .
    ```
 
-4. Fix each finding in the manifest, and repeat until the checks pass. Read the generated diagrams to make sure that they show the change. Commit as in init.
+4. Fix each finding in the manifest, and repeat until the checks pass. Read the generated diagrams to make sure that they show the change. Commit the manifest and the generated diagrams (in pair mode, as in init).
 
 ## Steps in init
 
@@ -98,7 +98,7 @@ The manifest is the record of the design: its structure, the component and file 
    python <plugin>/tools/compare_diagrams.py --project .
    ```
 
-4. Read each difference `compare_diagrams.py` reports and fix it in the manifest. When the manifest cannot express what a draft shows, the gap is in the generator or the schema: tell the developer and open an issue in the plugin's repository rather than bending the manifest.
-5. Repeat until every diagram matches. When the developer approves and asks to commit (for example "Approved, commit"), commit the manifest and the generated diagrams; without that, leave them uncommitted. The project's CI can then keep them in step with `generate_diagrams.py --check`.
+4. Read each difference `compare_diagrams.py` reports and fix it in the manifest. When the manifest cannot express what a draft shows, the gap is in the generator or the schema: open an issue in the plugin's repository and tell the developer, rather than bending the manifest.
+5. Repeat until every diagram matches, then commit the manifest and the generated diagrams. In pair mode, commit only when the developer approves and asks for it (for example "Approved, commit"); without that, leave them uncommitted. The project's CI can then keep them in step with `generate_diagrams.py --check`.
 
 The comparison is by graph: boxes by their labels and nesting, lines with their kind and label, and classes. Ids, layout, empty pad boxes, invisible links and the order of lines do not count. A draft's `<br/>` line breaks inside a title or a line's label are spaces, so wrapping does not count; the two parts of a two-way label, split by `<hr>`, are compared in order.

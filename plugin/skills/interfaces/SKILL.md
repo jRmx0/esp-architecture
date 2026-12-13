@@ -1,11 +1,11 @@
 ---
 name: interfaces
-description: Write an ESP-IDF project's public headers before any code, from its manifest, with the developer. First the api headers of each feature and core group (<entry>_api/include), then the interface headers of each component (impl/<id>/include). Use after the manifest skill, when the developer wants the interfaces written, or when a header in the manifest has no file yet. Writes no .c files and runs check_architecture.py until the only findings are missing components.
+description: Write an ESP-IDF project's public headers before any code, from its manifest. First the api headers of each feature and core group (<entry>_api/include), then the interface headers of each component (impl/<id>/include). Use after the manifest skill, when the developer wants the interfaces written, or when a header in the manifest has no file yet. Writes no .c files and runs check_architecture.py until the only findings are missing components.
 ---
 
 # Interfaces
 
-Writes the real header files the manifest declares, before any code. The manifest holds the names and the edges; the headers hold the functions and the types. Developer and agent write them together, one header at a time, so that the code that comes later has a contract to meet.
+Writes the real header files the manifest declares, before any code. The manifest holds the names and the edges; the headers hold the functions and the types. The agent writes them one header at a time, so that the code that comes later has a contract to meet. In pair mode, on request, the developer agrees each header.
 
 ## Boundaries
 
@@ -68,7 +68,7 @@ One prototype per declaration, each with a one-line comment that says what it do
 ## Steps
 
 1. Read the brief, the manifest (`features.yaml`, every component file) and any header that already exists. List which declared headers have no file yet; work on those.
-2. **Apis first.** For each feature and core group, write its api headers, in the order the dependencies allow (core first, then the features that use it). For each header, ask the developer what its users need, propose the prototypes and the types, and write the file with `<header>_init`. Agree one header at a time.
+2. **Apis first.** For each feature and core group, write its api headers, in the order the dependencies allow (core first, then the features that use it). For each header, work out from the brief and the manifest what its users need, and write the prototypes and the types with `<header>_init`. In pair mode, propose each header to the developer and agree it before the next.
 3. **Then the components**, one at a time, in the order of the layers from the bottom: for each, its interface headers by the rules above. Before writing a header, check who uses it in the manifest: the functions are what those users call.
 4. After each header, check it:
 
@@ -79,4 +79,4 @@ One prototype per declaration, each with a one-line comment that says what it do
 
    Read the findings. `absent` is a header still to write, `undeclared` a header the manifest lacks, `unused` a function a user does not call (remove it or split the header), `verb` a name against the rules, `extern` a shared variable, `init` an api without its init. A component without a `.c` file is `missing`, which is expected and does not fail.
 5. Repeat until `check_architecture.py` reports only missing components and exits 0. Do not run it while the manifest still changes: finish the manifest skill first.
-6. Commit the headers only when the developer asks for it (for example "Approved, commit"); approval alone means: go on with whatever is left. The code comes next, in a coding session that implements the headers: the checker then fails an api function that has no definition in its implementing component (`api`).
+6. Commit the headers. In pair mode, commit them only when the developer asks for it (for example "Approved, commit"); approval alone means: go on with whatever is left. The code comes next, in a coding session that implements the headers: the checker then fails an api function that has no definition in its implementing component (`api`).

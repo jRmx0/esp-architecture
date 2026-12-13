@@ -218,7 +218,7 @@ Rules come from published embedded-systems design guidance and the ESP-IDF docum
 
 ## 9. Skills
 
-You start with `/espstack:esp-mode`, the one entry point. It reads pstack's `poteto-mode` first, then adds the ESP-IDF triggers: which playbook or skill runs when, and which rule areas each one applies. Every skill is hidden (`disable-model-invocation: true`): `esp-mode` reads the `arch-*` skills by path. A step is done when its check passes, the agent commits it, and the PR is the human review. The developer approves only the requirements and the hardware facts, in `arch-brief`. Pair mode, on request: the agent waits for approval after each step, and commits only when the developer asks.
+You start with `/espstack:esp-mode`, the one entry point. It reads pstack's `poteto-mode` first, then adds the ESP-IDF triggers: which playbook or skill runs when, and which rule areas each one applies. Every skill is hidden (`disable-model-invocation: true`): `esp-mode` reads the `arch-*` skills and `build-flash` by path. A step is done when its check passes, the agent commits it, and the PR is the human review. The developer approves only the requirements and the hardware facts, in `arch-brief`. Pair mode, on request: the agent waits for approval after each step, and commits only when the developer asks.
 
 | Part | Does |
 |---|---|
@@ -229,6 +229,7 @@ You start with `/espstack:esp-mode`, the one entry point. It reads pstack's `pot
 | `arch-manifest` | In `init`, writes the manifest from the drafts until the generated diagrams match them (§4, §6). After `init`, a change edits the manifest directly |
 | `arch-interfaces` | The public headers the manifest declares, before any code (§4.1), until the only findings are missing components (§5) |
 | `arch-work-packages` | One issue per missing component, in the build order of `plugin/tools/work_packages.py` |
+| `build-flash` | Build, host tests, flash, and the serial log through `plugin/tools/serial_log.py`, with the project's own environments and port |
 | `esp-mode/worker.md`, agent `esp-agent` | A spawned agent reads `esp-mode`, then `poteto-mode` |
 
 ### 9.1 The brief: `.espstack/architecture/brief/`

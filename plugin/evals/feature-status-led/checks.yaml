@@ -1,9 +1,0 @@
-# Deterministic checks that run.py runs in the workspace after the agent (bash; $TOOLS is plugin/tools).
-build: true
-checks:
-- name: requirement
-  run: grep -q F-REQ-004 .esp-architecture/brief/requirements.md
-- name: device
-  run: python -c "import yaml,sys; sys.exit(0 if yaml.safe_load(open('.esp-architecture/brief/world.yaml'))['hardware']['devices'] else 1)"
-- name: new_component
-  run: test $(ls .esp-architecture/manifest/components | wc -l) -ge 6

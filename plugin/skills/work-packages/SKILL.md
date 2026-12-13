@@ -12,6 +12,8 @@ The checker's missing components are the work list. One work package is one miss
 - Before you start, make sure that every declared header exists and that `python <plugin>/tools/check_architecture.py --project .` exits 0. If it reports `absent`, run the `interfaces` skill first.
 - The order is derived, never stored. Run `work_packages.py` again after each merged package and after each manifest change, and take the order from its output.
 - This skill writes no code and never edits the manifest itself. A package's session writes the code. A change to the plan goes through the `manifest` skill, in the same PR as the code that needs it.
+- This skill says what a package builds and when it is done. pstack says how the task runs: reproduce, change, prove it with real output, review. Do not add task steps here.
+- pstack's `/architect` shapes code inside one component. It does not add, merge or move components. That is a manifest change, through the `manifest` skill, and the checker enforces it.
 - Requirement IDs go in the issue body. They never go in the code or its comments.
 - Autonomous: no developer step between packages. The only stop is a requirement or a hardware fact that the developer has not approved. Then run the `brief` skill.
 
@@ -33,9 +35,9 @@ The checker's missing components are the work list. One work package is one miss
    - After: the issues of the packages in `after`.
    - Done when: `check_architecture.py --project .` exits 0 and does not list `<component>` as missing, and the firmware builds.
 
-3. Take the first package of the tool's output. Run it as one task on its own branch and PR that closes its issue. If the pstack plugin is installed, run the task as `/pstack:poteto-mode Do issue <issue URL>`. The task writes the `.c` files and the `CMakeLists.txt` of the component. The code calls every function of the headers it uses, and defines every function of the api headers it implements. The hooks run the checker after each edit.
+3. Take the first package of the tool's output. Run it as one task on its own branch and PR that closes its issue. If the pstack plugin is installed, run the task as `/pstack:poteto-mode Do issue <issue URL>`, and pstack proves and reviews it. The task writes the `.c` files and the `CMakeLists.txt` of the component. The code calls every function of the headers it uses, and defines every function of the api headers it implements. The hooks run the checker after each edit.
 
-4. Before the PR merges, run the checks: `check_architecture.py --project .`, `generate_diagrams.py --project . --check`, and the build (`idf.py build`, or `pio run` for a PlatformIO project).
+4. Before the PR merges, run the architecture checks: `check_architecture.py --project .` and `generate_diagrams.py --project . --check`. The build is part of the task's proof.
 
 5. If a package shows that the plan is wrong, change the plan in the same PR. Follow the small change path of `wiki/Workflow.md`: run the `manifest` skill. If a header changes, also run the `interfaces` skill. Commit the architecture before the code.
 

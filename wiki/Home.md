@@ -261,3 +261,16 @@ Each diagram has its own skill, with its own self-contained rules (`plugin/skill
 | `organigram` | Who directs whom, from `main` down to the drivers; parts with more than one boss marked | `ORG-nn` |
 | `layering-diagram` | The layers from the communication boxes up, each box joined to what it uses; candidates to merge, group or split | `LAY-nn` |
 
+## 10. Use with pstack
+
+esp-architecture and the pstack plugin work together. Each plugin owns one layer.
+
+| Plugin | Owns |
+|---|---|
+| esp-architecture | What the firmware must do and where code lives: the requirements and hardware facts (brief), the manifest, the public headers, the blocking checker and its hooks, and the work packages. |
+| pstack | How one task runs: reproduce, change, prove it with real output, review. It also owns the rules for comments (`/pstack:no-comments`). |
+
+- A work package is one `/pstack:poteto-mode` task ([Workflow](Workflow.md)). The package issue says what to build and when it is done. pstack runs the task.
+- pstack's `/architect` shapes the code inside one component. It does not add, merge or move components. That is a change to the manifest, through the `manifest` skill, and the checker enforces it.
+- No esp-architecture skill repeats a pstack step. A skill names its own checks (validators, checker, generator) and leaves the proof and the review of code to pstack.
+- The eval suite installs pstack in every arm, so it measures what esp-architecture adds on top of pstack ([Evals](Evals.md)).

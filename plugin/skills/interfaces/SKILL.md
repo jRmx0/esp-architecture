@@ -49,13 +49,11 @@ Follow all of them; name the rule's ID when you explain a choice.
 extern "C" {
 #endif
 
-/** A sample: the type is part of the interface. */
 typedef struct { int value; } sensing_sample_t;
 
 /** Prepare the feature. Safe to call twice. */
 esp_err_t sensing_init(void);
 
-/** Read the latest sample into `out`. */
 esp_err_t sensing_read(sensing_sample_t *out);
 
 #ifdef __cplusplus
@@ -63,7 +61,7 @@ esp_err_t sensing_read(sensing_sample_t *out);
 #endif
 ```
 
-One prototype per declaration, each with a one-line comment that says what it does and, where it matters, what the caller must do before or after. The checker reads prototypes with a regex over the text without comments, so keep declarations plain: no function-like macros that expand to a declaration, no function-pointer-returning prototypes, no declarations hidden behind `#if`.
+One prototype per declaration. The only comment this skill requires is the one RULE-022 asks for on `_init`. Other comments follow pstack's `/pstack:no-comments`. The checker reads prototypes with a regex over the text without comments, so keep declarations plain: no function-like macros that expand to a declaration, no function-pointer-returning prototypes, no declarations hidden behind `#if`.
 
 ## Steps
 

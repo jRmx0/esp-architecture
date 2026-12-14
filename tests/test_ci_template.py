@@ -33,6 +33,7 @@ class Template(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.project = pathlib.Path(self.tmp.name) / "p"
         shutil.copytree(FIXTURE, self.project)
+        subprocess.run(["git", "init", "-q"], cwd=self.project, check=True)  # hub_links.py lists files with git
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -45,7 +46,7 @@ class Template(unittest.TestCase):
     def test_runs_every_check(self):
         self.assertEqual([t for t, _ in template_commands()],
                          ["validate_brief.py", "validate_manifest.py", "check_records.py",
-                          "generate_diagrams.py", "check_architecture.py"])
+                          "generate_diagrams.py", "hub_links.py", "check_architecture.py"])
 
     def test_passes_with_every_component_missing(self):
         self.assertEqual(set(run_template(self.project).values()), {0})

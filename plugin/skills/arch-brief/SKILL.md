@@ -10,6 +10,7 @@ The brief says what the project builds. Every later step works only from it.
 
 - Example code is any code the developer points to: the project's old code, a tag, other projects. It saves questions. It is never truth and never a starting point for the new code. When code and developer disagree, the developer wins.
 - If the developer can say a line without any design in mind, it belongs in the brief. "The modem is on UART1" is brief. "The router owns the link state" is design.
+- A hardware fact that the esp-knowledge hub holds is a link to its section, `https://github.com/jRmx0/esp-knowledge/blob/main/<file>.md#<anchor>`, never a copy. `hub_links.py check` keeps the link whole.
 - The developer approves each requirement and hardware fact. Ask one at a time, with the options and your recommendation. A fact that the developer's input already calls approved needs no question. Write the rest of the brief from the approved facts, without a question.
 
 ## Steps

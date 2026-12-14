@@ -1,3 +1,5 @@
+> **Moved.** This plugin now lives in [jRmx0/plugins](https://github.com/jRmx0/plugins), folder `plugins/espstack`. Install it with `claude plugin marketplace add jRmx0/plugins` and `claude plugin install espstack@plugins`. This repo is archived.
+
 # espstack
 
 A Claude Code plugin that makes the architecture of an ESP-IDF project code that agents cannot quietly break. A project describes its layers, components and allowed dependencies in the manifest folder `.espstack/architecture/manifest/`; the ESP-IDF build and a blocking checker enforce it, every decision is backed by requirements and rules, and diagrams (context, block, organigram, layering) are generated from the same file.

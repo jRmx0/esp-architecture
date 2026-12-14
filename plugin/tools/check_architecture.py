@@ -28,14 +28,13 @@ Violations:
                      the header <id>_close.h holds only the function <id>_close
   extern H v         header H declares the non-const extern variable v
   main F f           file F of main defines function f; main defines only app_main
-  ci W               the CI workflow W is absent while .github/workflows/ exists, or its job `architecture`
-                     differs from the template's (only runs-on may differ; ref must be development)
+  ci W               the CI workflow W is absent while .github/workflows/ exists, does not run on pull_request,
+                     or no job of it calls the espstack workflow at @development
   hooks S            the project's Claude Code settings file S turns the hooks off
 Not a violation:
   missing C          component C has no .c file in its folder yet (headers come first)
 """
 import argparse
-import copy
 import json
 import pathlib
 import re
@@ -49,6 +48,7 @@ from validate_manifest import (api_path, component_path, effective_deps, entries
 
 TEMPLATE = pathlib.Path(__file__).resolve().parent.parent / "templates" / "espstack.yml"
 WORKFLOW = ".github/workflows/espstack.yml"
+REUSABLE = "jRmx0/espstack/.github/workflows/espstack.yml@development"
 DRIVER_VERB = re.compile(r"(open|close|read|write|ioctl_\w+)$")
 HEADER_EXT = {".h", ".hpp", ".hh"}
 SOURCE_EXT = {".c", ".h", ".cpp", ".hpp", ".cc", ".hh"}
@@ -253,28 +253,24 @@ def allowed_requires(manifest, c, table, apis, impls):
 
 
 def ci_findings(root):
-    """The `ci` finding when the project has GitHub workflows but not the template's checks."""
+    """The `ci` finding when the project has GitHub workflows but does not call the espstack checks."""
     if not (root / ".github" / "workflows").is_dir():
         return {}
     path = root / WORKFLOW
     if not path.is_file():
         return {f"ci {WORKFLOW}": f"absent: copy {TEMPLATE.name} from the plugin's templates/"}
-    want = yaml.safe_load(TEMPLATE.read_text(encoding="utf-8"))
     try:
         have = yaml.safe_load(path.read_text(encoding="utf-8"))
     except yaml.YAMLError:
         have = None
-    job = copy.deepcopy(((have or {}).get("jobs") or {}).get("architecture")) if isinstance(have, dict) else None
-    if not isinstance(job, dict):
-        return {f"ci {WORKFLOW}": "no job architecture"}
-    template_job = copy.deepcopy(want["jobs"]["architecture"])
-    job.pop("runs-on", None)
-    template_job.pop("runs-on", None)
+    if not isinstance(have, dict):
+        return {f"ci {WORKFLOW}": "not a workflow"}
     triggers = have.get("on", have.get(True))  # YAML 1.1 reads the key `on` as true
     if "pull_request" not in (triggers or {}):
         return {f"ci {WORKFLOW}": "does not run on pull_request"}
-    if job != template_job:
-        return {f"ci {WORKFLOW}": "the job architecture differs from the template's"}
+    jobs = have.get("jobs") if isinstance(have.get("jobs"), dict) else {}
+    if not any(isinstance(j, dict) and j.get("uses") == REUSABLE for j in jobs.values()):
+        return {f"ci {WORKFLOW}": f"no job uses {REUSABLE}"}
     return {}
 
 

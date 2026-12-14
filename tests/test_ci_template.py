@@ -10,19 +10,19 @@ import unittest
 import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-TEMPLATE = ROOT / "plugin" / "templates" / "espstack.yml"
+WORKFLOW = ROOT / ".github" / "workflows" / "espstack.yml"
 FIXTURE = ROOT / "tests" / "ci_project"
 COMMAND = re.compile(r'python "\$TOOLS/([\w.]+\.py)"([^\n)]*)')
 
 
 def template_commands():
-    """[(tool, args)] of every check the template runs, in order."""
-    steps = yaml.safe_load(TEMPLATE.read_text(encoding="utf-8"))["jobs"]["architecture"]["steps"]
+    """[(tool, args)] of every check the reusable workflow runs, in order."""
+    steps = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["architecture"]["steps"]
     return [(m[1], m[2].split()) for s in steps for m in COMMAND.finditer(s.get("run", ""))]
 
 
 def run_template(project):
-    """{tool: exit code} for the template's checks run in project, with this checkout's tools."""
+    """{tool: exit code} for the workflow's checks run in project, with this checkout's tools."""
     return {tool: subprocess.run([sys.executable, str(ROOT / "plugin" / "tools" / tool), *args],
                                  cwd=project, capture_output=True).returncode
             for tool, args in template_commands()}

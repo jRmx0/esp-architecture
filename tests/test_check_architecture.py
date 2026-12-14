@@ -185,21 +185,18 @@ class Bypasses(unittest.TestCase):
             p.write(".github/workflows/build.yml", "on: push\n")
             self.assertIn(f"ci {ca.WORKFLOW}", self.ci(p))
 
-    def test_the_template_passes_and_may_change_branches_and_runner(self):
+    def test_the_template_passes_and_may_change_branches(self):
         text = ca.TEMPLATE.read_text(encoding="utf-8")
         with Project() as p:
             p.write(ca.WORKFLOW, text)
             self.assertEqual(self.ci(p), {})
-            p.write(ca.WORKFLOW, text.replace("[development, main]", "[master]")
-                    .replace("ubuntu-latest", "self-hosted"))
+            p.write(ca.WORKFLOW, text.replace("[development, main]", "[master]"))
             self.assertEqual(self.ci(p), {})
 
     def test_a_changed_workflow(self):
         text = ca.TEMPLATE.read_text(encoding="utf-8")
-        changes = {"ref pinned": ("ref: development", "ref: v0.1.24"),
-                   "job optional": ("    runs-on: ubuntu-latest", "    runs-on: ubuntu-latest\n    continue-on-error: true"),
-                   "check dropped": ('run: python "$TOOLS/check_records.py" --project .', "run: true"),
-                   "exit hidden": ("exit $status", "exit 0"),
+        changes = {"ref pinned": ("@development", "@v0.1.24"),
+                   "other workflow": ("espstack.yml@", "other.yml@"),
                    "no pull_request": ("  pull_request:\n", "")}
         for name, (old, new) in changes.items():
             with self.subTest(name), Project() as p:

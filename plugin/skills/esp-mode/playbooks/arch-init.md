@@ -15,4 +15,4 @@ After each step:
 2. Read `brief/open-questions.md`. A question sends you to `arch-brief`. If its `Blocks` names a drawn draft, draw that draft again after the brief.
 3. Commit the step, one commit per step.
 
-After step 4, with no open question, open a PR to `development` with `.espstack/architecture/`, the headers and the CI check from `<plugin>/templates/espstack.yml`. The PR has no `.c` file: CI passes because every component is missing. The code comes next, in `arch-work-packages`.
+After step 4, with no open question, open a PR to `development` with `.espstack/architecture/`, the headers and the CI caller `<plugin>/templates/espstack.yml`. The PR has no `.c` file: CI passes because every component is missing. The code comes next, in `arch-work-packages`.

@@ -8,7 +8,7 @@ AI agents that write ESP-IDF firmware tend to ignore architecture. The plugin ma
 
 ## 2. Current state
 
-The plugin installs in Claude Code. Its skills (§9) take a project from what it builds to architecture as code, and its hooks run the checks while an agent codes ([Workflow](Workflow.md)). It ships the manifest schema and its validator (§4), the checker that compares the code with the manifest (§5), the diagram generator (§6), the requirements check (§7), the rule catalog (§8) and a CI workflow that runs the checks ([Workflow](Workflow.md)). The open work is in the epic's sub-issues.
+The plugin installs in Claude Code. Its skills (§9) take a project from what it builds to architecture as code, and its hooks run the checks while an agent codes ([Workflow](Workflow.md)). It ships the manifest schema and its validator (§4), the checker that compares the code with the manifest (§5), the diagram generator (§6), the requirements check (§7), the rule catalog (§8) and a reusable CI workflow that runs the checks, which a project calls with a short caller ([Workflow](Workflow.md)). The open work is in the epic's sub-issues.
 
 ## 3. Rule text
 
@@ -127,7 +127,7 @@ The checker reads the manifest folder `.espstack/architecture/manifest/` and val
 | `verb H f` | Function f of header H does not start with `<H without .h>_`; on the component interface of a component in the layer marked `drivers: true` it must also be `open`, `close`, `read`, `write` or `ioctl_<action>` after the prefix; the header `<id>_close.h` of such a component holds only `<id>_close`. Api headers are not bound to the verbs. |
 | `extern H v` | Header H declares the non-const `extern` variable v. |
 | `main F f` | File F of `main` defines function f. `main` defines only `app_main`, which starts the features; other logic belongs in a component (a regex finds definitions that start in column 0). |
-| `ci W` | The project has `.github/workflows/` but not the template's checks in W, `.github/workflows/espstack.yml`: the file is absent, it does not run on `pull_request`, or its job `architecture` differs from the template's. Only `runs-on` may differ, so the plugin `ref` must be `development`. Branches are not checked. |
+| `ci W` | The project has `.github/workflows/` but W, `.github/workflows/espstack.yml`, does not call the checks: the file is absent, it does not run on `pull_request`, or no job uses `jRmx0/espstack/.github/workflows/espstack.yml@development`. Branches are not checked. |
 | `hooks S` | The project's Claude Code settings file S (`.claude/settings.json` or `.claude/settings.local.json`) turns the hooks off: `disableAllHooks: true`, or `ESPSTACK_HOOKS` set to `off` in its `env`. |
 | `missing C` | Component C has no `.c` file in its folder yet. Not a violation. |
 
@@ -288,7 +288,7 @@ The [esp-knowledge hub](https://github.com/jRmx0/esp-knowledge) holds reusable h
 
 | Mode | Runs in | Exit 1 when |
 |---|---|---|
-| `check --project .` | a project, in the CI template | a hub link names a file or section that is not at hub `main` |
+| `check --project .` | a project, in the reusable CI workflow | a hub link names a file or section that is not at hub `main` |
 | `refs --base <ref>` | the hub | a section that the working tree removes or renames against `<ref>` is still linked from a project. It prints every link to a changed or removed section. |
 | `pr-body --base <ref> --body-file <file>` | the hub | the PR body has no `## References` section, the section is empty, or a line of it does not name a hit of `refs` (project and `<file>.md#<anchor>`) with an issue URL or `no change: <reason>`. A PR that changes no linked section writes `none`. |
 

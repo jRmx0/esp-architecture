@@ -68,7 +68,7 @@ To turn the hooks off for one session, start Claude Code with the environment va
 
 ## The CI check
 
-The plugin ships a GitHub Actions workflow, `plugin/templates/espstack.yml`. It runs the checks in CI on every pull request and on pushes to `development` and `main`:
+This repo holds one reusable GitHub Actions workflow, `.github/workflows/espstack.yml`. A project calls it with the short caller `plugin/templates/espstack.yml`, on every pull request and on pushes to `development` and `main`. The workflow runs these checks:
 
 1. `validate_brief.py`: the brief is well formed.
 2. `validate_manifest.py`: the manifest is valid.
@@ -77,24 +77,24 @@ The plugin ships a GitHub Actions workflow, `plugin/templates/espstack.yml`. It 
 5. `hub_links.py check`: every link to the esp-knowledge hub names a file and section that exist ([Home §11](Home.md#11-links-to-the-esp-knowledge-hub)).
 6. `check_architecture.py`: the code obeys the manifest. Missing components pass, violations fail.
 
-The workflow gets the tools from the `development` branch of this repo, so it always runs the newest checks. The plugin has no releases. The workflow does not use the plugin that is installed on the developer's computer. The checker's report (the missing components and the progress line) shows in the job summary.
+The caller calls the workflow at `@development`, and the workflow gets the tools from the same branch. So a project always runs the newest checks, and the caller never needs an update. The plugin has no releases. The workflow does not use the plugin that is installed on the developer's computer. The checker's report (the missing components and the progress line) shows in the job summary.
 
 To add the check to a project:
 
-1. Copy `plugin/templates/espstack.yml` to `.github/workflows/espstack.yml` in the project.
+1. Copy `plugin/templates/espstack.yml` to `.github/workflows/espstack.yml` in the project, once.
 2. If the project's branches are not `development` and `main`, change `branches`.
 3. Add the workflow in the first architecture-only PR. CI passes, because every component is missing.
-4. After the merge, make the job `architecture` a required status check in the branch protection rules of the default branch.
+4. After the merge, make the check `architecture / architecture` a required status check in the branch protection rules of the default branch.
 
-If a newer checker finds violations, fix them in the next PR. A project that copied an older template pins `ref` to a release tag. Copy the template again, once.
+If a newer checker finds violations, fix them in the next PR.
 
-The checker compares the workflow with the template of its own version (`ci W`). If the project has `.github/workflows/`, the workflow must exist, run on `pull_request`, and have the template's job `architecture`, with `ref: development`. Only `runs-on` and the branches may differ. GitHub's branch protection is not in the repository, so the checker cannot see if the job is a required check.
+The checker looks at the caller (`ci W`). If the project has `.github/workflows/`, the caller must exist, run on `pull_request`, and have a job that uses `jRmx0/espstack/.github/workflows/espstack.yml@development`. GitHub's branch protection is not in the repository, so the checker cannot see if the job is a required check.
 
 ## Moving a project from esp-architecture
 
 The plugin was called esp-architecture before it became espstack. A project that used it makes these changes once, in one PR:
 
 1. Move the folder `.esp-architecture/` to `.espstack/architecture/` with `git mv`.
-2. Delete `.github/workflows/esp-architecture.yml`, then copy `plugin/templates/espstack.yml` to `.github/workflows/espstack.yml`.
+2. Delete `.github/workflows/esp-architecture.yml`, then copy the caller `plugin/templates/espstack.yml` to `.github/workflows/espstack.yml`.
 3. If the project settings set `ESP_ARCHITECTURE_HOOKS`, rename it to `ESPSTACK_HOOKS`.
-4. Make the job `architecture` of the new workflow the required check again.
+4. Make the check `architecture / architecture` of the new workflow the required check again.

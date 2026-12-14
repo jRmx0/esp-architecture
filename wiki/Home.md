@@ -279,3 +279,17 @@ espstack and the pstack plugin work together. Each plugin owns one layer.
 - A work package is one `/pstack:poteto-mode` task ([Workflow](Workflow.md)). The package issue says what to build and when it is done. pstack runs the task.
 - pstack's `/architect` shapes the code inside one component. It does not add, merge or move components. That is a change to the manifest, through the `arch-manifest` skill, and the checker enforces it.
 - No espstack skill repeats a pstack step. A skill names its own checks (validators, checker, generator) and leaves the proof and the review of code to pstack.
+
+## 11. Links to the esp-knowledge hub
+
+The [esp-knowledge hub](https://github.com/jRmx0/esp-knowledge) holds reusable hardware facts. A project links to a hub section and never copies the fact. Only one link form counts: `https://github.com/jRmx0/esp-knowledge/blob/main/<file>.md#<section-anchor>`.
+
+`plugin/tools/hub_links.py` keeps these links whole from both sides:
+
+| Mode | Runs in | Exit 1 when |
+|---|---|---|
+| `check --project .` | a project, in the CI template | a hub link names a file or section that is not at hub `main` |
+| `refs --base <ref>` | the hub | a section that the working tree removes or renames against `<ref>` is still linked from a project. It prints every link to a changed or removed section. |
+| `pr-body --base <ref> --body-file <file>` | the hub | the PR body has no `## References` section, the section is empty, or a line of it does not name a hit of `refs` (project and `<file>.md#<anchor>`) with an issue URL or `no change: <reason>`. A PR that changes no linked section writes `none`. |
+
+The projects are the `owner/repo` names in the table under `## Projects that use this hub` in the hub's `INDEX.md`. The tool clones each one, so `refs` and `pr-body` need read access to private projects. `check` needs no token, because the hub is public.

@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Build and flash
 
-Project facts come from the project, never from this skill. Read the environments in `platformio.ini` and the tool paths, the board's port and the fallbacks in the project's `CLAUDE.md`. If the port is not written down, list the ports and take the one board that is plugged in. With two or more, do not flash. Report the ports and go on with the build and the tests.
+Project facts come from the project, never from this skill. Board facts (pins, boot wiring, ports) come from the esp-knowledge hub: link the hub section, never copy the fact. Read the environments in `platformio.ini` and the tool paths, the board's port and the fallbacks in the project's `CLAUDE.md`. If the port is not written down, list the ports and take the one board that is plugged in. With two or more, do not flash. Report the ports and go on with the build and the tests.
 
 ## Steps
 

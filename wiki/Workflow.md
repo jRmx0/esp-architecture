@@ -74,7 +74,8 @@ The plugin ships a GitHub Actions workflow, `plugin/templates/espstack.yml`. It 
 2. `validate_manifest.py`: the manifest is valid.
 3. `check_records.py`: every functional requirement is in a feature or core group, and every requirement ID in the manifest exists.
 4. `generate_diagrams.py --check`: the generated diagrams are up to date.
-5. `check_architecture.py`: the code obeys the manifest. Missing components pass, violations fail.
+5. `hub_links.py check`: every link to the esp-knowledge hub names a file and section that exist ([Home §11](Home.md#11-links-to-the-esp-knowledge-hub)).
+6. `check_architecture.py`: the code obeys the manifest. Missing components pass, violations fail.
 
 The workflow gets the tools from the `development` branch of this repo, so it always runs the newest checks. The plugin has no releases. The workflow does not use the plugin that is installed on the developer's computer. The checker's report (the missing components and the progress line) shows in the job summary.
 

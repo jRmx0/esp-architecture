@@ -1,6 +1,6 @@
 {
   "name": "espstack",
-  "version": "0.1.31",
+  "version": "0.1.32",
   "description": "Architecture as code for ESP-IDF projects: rules, a blocking checker and generated diagrams.",
   "author": { "name": "jRmx0" },
   "homepage": "https://github.com/jRmx0/espstack",
